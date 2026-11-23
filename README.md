@@ -86,3 +86,8 @@ Testes (unitários e de integração com Testcontainers):
 O projeto segue *Spec-Driven Development*: cada entrega tem spec, plano e
 tarefas em [specs/](specs/), e as decisões ficam em ADRs. Veja
 [docs/sdd.md](docs/sdd.md).
+
+## Licença
+
+[MIT](LICENSE). As Comprehensive Rules usadas na demo são da Wizards of the
+Coast, não fazem parte do repositório e não estão cobertas por esta licença.
