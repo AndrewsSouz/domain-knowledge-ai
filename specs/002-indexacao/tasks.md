@@ -50,7 +50,7 @@ versionadas.
 
 ## T2 — Texto
 
-- [x] T201 `TextExtractor` (Tika, uma seção por página no PDF, limite de
+- [x] T201 (bd47b90) `TextExtractor` (Tika, uma seção por página no PDF, limite de
   caracteres), `TextExtractionException`, `NoExtractableTextException`.
   Teste com as fixtures: páginas certas no PDF, seção única no DOCX,
   `blank.pdf` e `not-a-docx.docx` com a exceção certa (base do A3 e A4).
@@ -58,7 +58,11 @@ versionadas.
   do XHTML conta (o `<head>` traz o título dos metadados, e o `blank.pdf`
   "tinha" o texto `untitled`). Fixture nova `protected.pdf` (senha) no
   script, cobrindo o PDF protegido do RF2. 7 testes.*
-- [ ] T202 `TextChunker` (plan §7). **A8.**
+- [x] T202 `TextChunker` (plan §7). **A8.** *Mais o conserto de parágrafo
+  partido pelo PDF (sem pontuação final + próximo em minúscula = um
+  parágrafo só, inclusive na virada de página), visto na 702.19b do
+  recorte. Política de viagens: 5 trechos; recorte 702: 18 trechos.
+  `TokenEstimator` em `shared.util`. 14 testes.*
 
 ## T3 — Embeddings
 

@@ -226,9 +226,16 @@ pageStart, pageEnd)`.
    do último; `null` no DOCX.
 6. Texto curto vira um trecho só; texto vazio, nenhum (A8). Espaços
    repetidos e hifenização de quebra de linha do PDF são normalizados antes.
+7. **Parágrafo partido pelo PDF** (visto na T202): o Tika às vezes vê fim de
+   parágrafo no meio de uma frase, por espaçamento irregular ou na virada
+   de página. Parágrafo que termina sem pontuação final, seguido de outro
+   que começa com minúscula, vira um só; o trecho cita as duas páginas.
 
-O tamanho final (500/50) se confirma na D1 com o recorte 702: conferir se
-a 702.19 inteira (trample) cabe num trecho e se a D3 acha a regra.
+Medido na T202 com 500/50: a política de viagens dá 5 trechos; o recorte
+702 dá 18. A 702.19 inteira (trample, ~4.300 caracteres com os exemplos)
+não cabe num trecho de ~2 mil: a 702.19a fecha um trecho e a 702.19b fica
+inteira no seguinte (páginas 7 e 8 do recorte). A D3 confirma se a busca
+acha esses trechos.
 
 ## 8. Indexação passo a passo (`DocumentIndexingService`)
 
