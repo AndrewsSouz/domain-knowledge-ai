@@ -28,7 +28,7 @@ versionadas.
   aceito como DOCX (antes, recusado); ZIP qualquer chamado `.docx`
   continua passando e falha na extração (A4). Chave forçada vazia nos
   testes pelo `build.gradle` (RNF1), já que o `.env` agora tem uma.*
-- [x] T003 Fixtures (plan §13): texto da política de viagens em
+- [x] T003 (40e1b79) Fixtures (plan §13): texto da política de viagens em
   `scripts/fixtures/travel-policy.md`, `generate_fixtures.py` (reportlab
   5.1.0 + python-docx 1.2.0, `uv run --with`), gerando
   `travel-policy.pdf`, `travel-policy.docx`, `blank.pdf` e
@@ -40,11 +40,13 @@ versionadas.
 
 ## T1 — Banco
 
-- [ ] T101 Migration `V2__create_chunk.sql` (extensão `vector`, tabela
+- [x] T101 Migration `V2__create_chunk.sql` (extensão `vector`, tabela
   `chunk`, unique, HNSW), `NewChunk`, `ChunkRepository` com `JdbcTemplate`:
   inserir em lote, apagar por documento e versão, página por documento,
   busca por similaridade com `JOIN` em `document`. Teste de integração do
   repositório (inclui o `on delete cascade` e o filtro de status e modelo).
+  *Leitura por `Chunk` (sem o vetor) e busca por `SimilarChunk`; 11 testes,
+  inclusive vetor de outra dimensão recusado pelo banco.*
 
 ## T2 — Texto
 
