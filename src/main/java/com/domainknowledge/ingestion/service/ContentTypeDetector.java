@@ -15,13 +15,13 @@ import org.springframework.stereotype.Component;
  * Quando o conteúdo e o nome discordam, vale o conteúdo: um texto renomeado
  * pra {@code .pdf} continua sendo texto.
  *
- * <p>Limites do {@code tika-core}, conferidos na versão 4.2.0:
+ * <p>Com o módulo de parser do Office no classpath (fatia 2), o Tika abre o
+ * pacote OOXML e reconhece um DOCX mesmo sem a extensão ou com o nome de
+ * outro tipo. Limites, conferidos na versão 4.2.0:
  * <ul>
- *   <li>Ele reconhece um pacote do Office, mas não distingue DOCX de XLSX sem
- *       a extensão; DOCX sem {@code .docx} no nome é recusado.</li>
- *   <li>Ele não abre o ZIP pra conferir o conteúdo: um ZIP qualquer chamado
- *       {@code .docx} passa aqui e falha na extração de texto (fatia 2), que
- *       traz os módulos completos do Tika.</li>
+ *   <li>Um ZIP qualquer chamado {@code .docx} não tem a estrutura do Office
+ *       pra o Tika negar, então o nome decide e ele passa aqui; falha na
+ *       extração de texto (spec 002, RF2).</li>
  *   <li>Arquivo vazio não tem bytes pra ler, então o nome decide. Por isso o
  *       upload barra arquivo vazio antes de chamar este detector.</li>
  * </ul>

@@ -113,6 +113,12 @@ infrastructure/ai/   (novo)
   - Texto vazio depois de tirar espaço (PDF escaneado ou em branco, A3) →
     `NoExtractableTextException` ("o documento não tem texto extraível;
     PDF escaneado precisa de OCR, fora do escopo").
+- Efeito na fatia 1 (visto na T002): com o módulo do Office no classpath,
+  o `ContentTypeDetector` abre o pacote OOXML. DOCX sem extensão, ou
+  renomeado pra `.pdf`, passa a ser aceito como DOCX (vale o conteúdo, como
+  a spec 001 RF1 pede); antes era recusado. Um ZIP qualquer chamado `.docx`
+  não tem a estrutura do Office, o nome decide, e ele segue passando no
+  upload e falhando aqui (A4).
 - A conferência do SHA-256 da fatia 1 continua: o `EmbeddingIndexer` lê o
   original do storage uma vez, guarda os bytes (até 20 MB, limite do
   upload), confere o hash e só então extrai.

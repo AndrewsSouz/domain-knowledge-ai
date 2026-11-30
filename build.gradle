@@ -27,6 +27,7 @@ repositories {
 dependencyManagement {
     imports {
         mavenBom 'software.amazon.awssdk:bom:2.57.11'
+        mavenBom 'org.apache.tika:tika-bom:4.2.0'
     }
 }
 
@@ -53,7 +54,10 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-kafka'
     implementation 'org.flywaydb:flyway-database-postgresql'
     implementation 'software.amazon.awssdk:s3'
-    implementation 'org.apache.tika:tika-core:4.2.0'
+    // Tika: detecção de tipo (core) e extração de texto de PDF e DOCX.
+    implementation 'org.apache.tika:tika-core'
+    implementation 'org.apache.tika:tika-parser-pdf-module'
+    implementation 'org.apache.tika:tika-parser-microsoft-module'
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
@@ -78,4 +82,7 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
     jvmArgs += "-javaagent:${configurations.mockitoAgent.asPath}"
+    // Nenhum teste chama o provedor de IA (RNF1, ADR 0006): a chave fica vazia
+    // mesmo que o .env tenha uma, e a aplicação sobe com o embedding fake.
+    systemProperty 'ai.gemini.api-key', ''
 }

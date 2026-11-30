@@ -33,9 +33,14 @@ class ContentTypeDetectorTest {
     }
 
     @Test
-    void rejectsDocxRenamedToPdf() throws IOException {
-        // O conteúdo é ZIP e o nome diz PDF: os dois discordam, então não é PDF.
-        assertThat(detect("sample.docx", "regras.pdf")).isEmpty();
+    void docxRenamedToPdfIsDetectedByContent() throws IOException {
+        // O nome diz PDF, mas o Tika abre o pacote e acha um DOCX: vale o conteúdo.
+        assertThat(detect("sample.docx", "regras.pdf")).contains(DocumentType.DOCX);
+    }
+
+    @Test
+    void docxIsDetectedByContentEvenWithoutExtension() throws IOException {
+        assertThat(detect("sample.docx", "regras")).contains(DocumentType.DOCX);
     }
 
     private Optional<DocumentType> detect(String fixture, String filename) throws IOException {

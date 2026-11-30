@@ -10,7 +10,7 @@ executado e confirmado.
 Fim do bloco: números do provedor medidos, dependências no build, fixtures
 versionadas.
 
-- [x] T001 Medição com o Gemini (plan §3), com a `GEMINI_API_KEY` do
+- [x] T001 (3e5e6c7) Medição com o Gemini (plan §3), com a `GEMINI_API_KEY` do
   `.env`: dois lotes de 60 textos no mesmo minuto (o lote conta como uma
   requisição?), corpo do `429` guardado, prefixo e `outputDimensionality:
   768` conferidos. Script fora do repositório. Resultado no plan §15;
@@ -20,10 +20,14 @@ versionadas.
   vetores de 768 já normalizados; `429` sem `Retry-After`, tempo no
   `RetryInfo`; chave inválida volta `400`. Tamanho máximo do lote não
   medido (irrelevante: o limite por minuto barra antes).*
-- [ ] T002 `tika-bom` por `mavenBom`, módulos de parser de PDF e DOCX
+- [x] T002 `tika-bom` por `mavenBom`, módulos de parser de PDF e DOCX
   (nomes conferidos no Tika 4.2.0), `GEMINI_API_KEY` no `.env.example`,
   propriedades do plan §11 em records com `@ConfigurationProperties`.
-  `./gradlew build` verde.
+  `./gradlew build` verde. *Com o módulo do Office, a detecção da fatia 1
+  passa a abrir o pacote: DOCX sem extensão ou renomeado pra `.pdf` é
+  aceito como DOCX (antes, recusado); ZIP qualquer chamado `.docx`
+  continua passando e falha na extração (A4). Chave forçada vazia nos
+  testes pelo `build.gradle` (RNF1), já que o `.env` agora tem uma.*
 - [ ] T003 Fixtures (plan §13): texto da política de viagens em
   `scripts/fixtures/travel-policy.md`, `generate_fixtures.py` (reportlab +
   python-docx, versões fixas, `uv run --with`), gerando

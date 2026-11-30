@@ -87,3 +87,30 @@ storage:
   access-key: ${STORAGE_ACCESS_KEY:dka-access}
   secret-key: ${STORAGE_SECRET_KEY:dka-secret-change-me}
   create-bucket: true
+
+# Provedor de IA (ADR 0006 e 0007). Sem GEMINI_API_KEY, embedding fake.
+ai:
+  embedding:
+    dimensions: 768
+    # Cada trecho do lote conta como uma requisição no Gemini (plan 002, §15).
+    batch-size: 20
+    # Limites do plano gratuito (100 requisições e 30 mil tokens por minuto)
+    # com 10% de folga.
+    requests-per-minute: 90
+    tokens-per-minute: 27000
+    max-rate-limit-retries: 5
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    base-url: https://generativelanguage.googleapis.com/v1beta
+    embedding-model: gemini-embedding-2
+
+indexing:
+  chunk:
+    target-tokens: 500
+    overlap-tokens: 50
+  extraction:
+    max-chars: 5000000
+
+search:
+  default-top-k: 5
+  max-top-k: 20

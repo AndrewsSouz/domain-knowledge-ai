@@ -14,6 +14,9 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ### Alterado
 
+- Upload: DOCX é reconhecido pelo conteúdo mesmo sem a extensão ou com o
+  nome de outro tipo (antes, recusado), efeito dos módulos de extração do
+  Tika.
 - Roadmap: busca semântica (`POST /v1/search`) e espera no `429` do
   provedor passam pra fatia 2; retomar a indexação de onde parou entra no
   backlog.
