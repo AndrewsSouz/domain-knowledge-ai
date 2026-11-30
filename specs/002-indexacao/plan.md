@@ -98,8 +98,15 @@ infrastructure/ai/   (novo)
 
 ## 5. Extração (`TextExtractor`, RF1, RF2)
 
-- `AutoDetectParser` do Tika com um `ContentHandler` próprio que acompanha
-  os `<div class="page">` que o parser de PDF emite: cada página vira uma
+- Parser escolhido pelo tipo gravado no upload (`PDFParser` ou
+  `OOXMLParser`), não o `AutoDetectParser`. O tipo já foi decidido na
+  fatia 1, e detectar de novo esconde erro: com o `AutoDetectParser`, o ZIP
+  com nome `.docx` vira texto vazio sem exceção; com o `OOXMLParser`
+  direto, lança `TikaException` ("Error creating OOXML extractor"). Visto
+  na T003. No Tika 4, o `parse` recebe `TikaInputStream`, não
+  `InputStream`.
+- Um `ContentHandler` próprio acompanha os `<div class="page">` que o
+  parser de PDF emite: cada página vira uma
   `TextSection(page, text)`. DOCX não tem página: uma seção só, com
   `page = null`.
 - Limite de caracteres no handler (`indexing.extraction.max-chars`,
@@ -423,7 +430,7 @@ records com `@ConfigurationProperties` e `@Validated`, como o
 
 - **Fixtures novas** em `src/test/resources/fixtures/`:
   `travel-policy.pdf` e `travel-policy.docx` (política de viagens
-  fictícia, 3 a 4 páginas), `blank.pdf` (uma página sem texto) e
+  fictícia, ~1.200 palavras, 9 seções; o PDF tem 4 páginas), `blank.pdf` (uma página sem texto) e
   `not-a-docx.docx` (ZIP qualquer). Gerados por um script Python
   (`scripts/fixtures/generate_fixtures.py`, com `reportlab` pro PDF e
   `python-docx` pro DOCX, versões fixas, rodado com

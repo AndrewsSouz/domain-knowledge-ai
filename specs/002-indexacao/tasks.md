@@ -20,7 +20,7 @@ versionadas.
   vetores de 768 já normalizados; `429` sem `Retry-After`, tempo no
   `RetryInfo`; chave inválida volta `400`. Tamanho máximo do lote não
   medido (irrelevante: o limite por minuto barra antes).*
-- [x] T002 `tika-bom` por `mavenBom`, módulos de parser de PDF e DOCX
+- [x] T002 (2c9a5ef) `tika-bom` por `mavenBom`, módulos de parser de PDF e DOCX
   (nomes conferidos no Tika 4.2.0), `GEMINI_API_KEY` no `.env.example`,
   propriedades do plan §11 em records com `@ConfigurationProperties`.
   `./gradlew build` verde. *Com o módulo do Office, a detecção da fatia 1
@@ -28,11 +28,15 @@ versionadas.
   aceito como DOCX (antes, recusado); ZIP qualquer chamado `.docx`
   continua passando e falha na extração (A4). Chave forçada vazia nos
   testes pelo `build.gradle` (RNF1), já que o `.env` agora tem uma.*
-- [ ] T003 Fixtures (plan §13): texto da política de viagens em
-  `scripts/fixtures/travel-policy.md`, `generate_fixtures.py` (reportlab +
-  python-docx, versões fixas, `uv run --with`), gerando
+- [x] T003 Fixtures (plan §13): texto da política de viagens em
+  `scripts/fixtures/travel-policy.md`, `generate_fixtures.py` (reportlab
+  5.1.0 + python-docx 1.2.0, `uv run --with`), gerando
   `travel-policy.pdf`, `travel-policy.docx`, `blank.pdf` e
-  `not-a-docx.docx` em `src/test/resources/fixtures/`.
+  `not-a-docx.docx` em `src/test/resources/fixtures/`. *Conferido com o
+  Tika 4.2.0: PDF de 4 páginas e DOCX com ~7.300 caracteres extraídos;
+  `blank.pdf` sem texto; `not-a-docx.docx` detectado como DOCX pelo nome,
+  vazio no `AutoDetectParser` e com `TikaException` no `OOXMLParser`
+  (parser escolhido pelo tipo, plan §5).*
 
 ## T1 — Banco
 
