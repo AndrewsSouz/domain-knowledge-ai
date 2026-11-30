@@ -178,7 +178,8 @@ mensagem = `documentId` (garante ordem por documento na mesma partição).
   versão; em `PROCESSING` ele processa de novo (a aplicação pode ter caído no
   meio), o que é seguro porque os trechos têm id determinístico
   (`documentId:version:index`).
-- **Limite do provedor (429):** fatia 4, com backoff e limite de concorrência
-  no consumidor.
+- **Limite do provedor (429):** fatia 2. A indexação respeita os limites
+  por minuto, espera e repete no `429`, e vai pra `FAILED` quando a cota do
+  dia acaba (spec 002, RF7).
 - **Máquina de desenvolvimento modesta (~8 GB de RAM):** Kafka em modo KRaft com um nó e heap
   limitado, sem Kafka UI nem Zookeeper; detalhe no plan da fatia 1.

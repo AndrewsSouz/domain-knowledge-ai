@@ -8,6 +8,15 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 ### Adicionado
 
 - Licença MIT.
+- Spec 002 (fatia 2, indexação) com plan e tasks.
+- ADR 0007 (embeddings com o Gemini Embedding 2, 768 dimensões, pela API
+  REST) e ADR 0008 (tabela própria de trechos com JDBC).
+
+### Alterado
+
+- Roadmap: busca semântica (`POST /v1/search`) e espera no `429` do
+  provedor passam pra fatia 2; retomar a indexação de onde parou entra no
+  backlog.
 
 ## [0.1.0] - 2026-11-23
 
