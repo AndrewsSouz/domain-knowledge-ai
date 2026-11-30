@@ -13,6 +13,7 @@ Gera em src/test/resources/fixtures/:
 - travel-policy.pdf e travel-policy.docx: a política de viagens fictícia de
   travel-policy.md, com várias páginas no PDF;
 - blank.pdf: uma página sem texto (PDF escaneado sem OCR se comporta igual);
+- protected.pdf: PDF que só abre com senha;
 - not-a-docx.docx: um ZIP qualquer com nome de DOCX.
 """
 
@@ -23,6 +24,7 @@ import zipfile
 from docx import Document
 from docx.shared import Pt
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.pdfencrypt import StandardEncryption
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.pdfgen import canvas
@@ -83,6 +85,14 @@ def write_blank_pdf(path):
     pdf.save()
 
 
+def write_protected_pdf(path):
+    encryption = StandardEncryption(userPassword="segredo", ownerPassword="dono")
+    pdf = canvas.Canvas(str(path), pagesize=A4, invariant=1, encrypt=encryption)
+    pdf.drawString(2 * cm, 27 * cm, "Documento confidencial, protegido por senha.")
+    pdf.showPage()
+    pdf.save()
+
+
 def write_not_a_docx(path):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
@@ -97,8 +107,10 @@ def main():
     write_pdf(title, blocks, OUT / "travel-policy.pdf")
     write_docx(title, blocks, OUT / "travel-policy.docx")
     write_blank_pdf(OUT / "blank.pdf")
+    write_protected_pdf(OUT / "protected.pdf")
     write_not_a_docx(OUT / "not-a-docx.docx")
-    for name in ("travel-policy.pdf", "travel-policy.docx", "blank.pdf", "not-a-docx.docx"):
+    for name in ("travel-policy.pdf", "travel-policy.docx", "blank.pdf", "protected.pdf",
+                 "not-a-docx.docx"):
         print(f"{name}: {(OUT / name).stat().st_size} bytes")
 
 

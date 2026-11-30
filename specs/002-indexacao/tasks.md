@@ -40,7 +40,7 @@ versionadas.
 
 ## T1 — Banco
 
-- [x] T101 Migration `V2__create_chunk.sql` (extensão `vector`, tabela
+- [x] T101 (a9d509a) Migration `V2__create_chunk.sql` (extensão `vector`, tabela
   `chunk`, unique, HNSW), `NewChunk`, `ChunkRepository` com `JdbcTemplate`:
   inserir em lote, apagar por documento e versão, página por documento,
   busca por similaridade com `JOIN` em `document`. Teste de integração do
@@ -50,10 +50,14 @@ versionadas.
 
 ## T2 — Texto
 
-- [ ] T201 `TextExtractor` (Tika, uma seção por página no PDF, limite de
+- [x] T201 `TextExtractor` (Tika, uma seção por página no PDF, limite de
   caracteres), `TextExtractionException`, `NoExtractableTextException`.
   Teste com as fixtures: páginas certas no PDF, seção única no DOCX,
   `blank.pdf` e `not-a-docx.docx` com a exceção certa (base do A3 e A4).
+  *Parser pelo tipo do upload (`PDFParser`/`OOXMLParser`); só o `<body>`
+  do XHTML conta (o `<head>` traz o título dos metadados, e o `blank.pdf`
+  "tinha" o texto `untitled`). Fixture nova `protected.pdf` (senha) no
+  script, cobrindo o PDF protegido do RF2. 7 testes.*
 - [ ] T202 `TextChunker` (plan §7). **A8.**
 
 ## T3 — Embeddings
