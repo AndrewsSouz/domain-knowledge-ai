@@ -418,10 +418,14 @@ records com `@ConfigurationProperties` e `@Validated`, como o
 
 - **Fixtures novas** em `src/test/resources/fixtures/`:
   `travel-policy.pdf` e `travel-policy.docx` (política de viagens
-  fictícia, 3 a 4 páginas, escrita no LibreOffice e exportada nos dois
-  formatos), `blank.pdf` (uma página sem texto) e `not-a-docx.docx` (ZIP
-  qualquer). O texto fonte da política também fica versionado
-  (`travel-policy.md`), pra quem quiser regenerar.
+  fictícia, 3 a 4 páginas), `blank.pdf` (uma página sem texto) e
+  `not-a-docx.docx` (ZIP qualquer). Gerados por um script Python
+  (`scripts/fixtures/generate_fixtures.py`, com `reportlab` pro PDF e
+  `python-docx` pro DOCX, versões fixas, rodado com
+  `uv run --with ...` sem instalar nada), a partir do texto em
+  `scripts/fixtures/travel-policy.md`. Ferramentas diferentes do PDFBox e
+  do POI que o Tika usa pra ler: o teste prova a extração, não a ida e
+  volta da mesma biblioteca. Script e texto versionados, pra regenerar.
 - Testes do `TextChunker` e do fake não sobem Spring.
 - O build continua sem rede externa e sem chave (RNF1): o perfil de teste
   força `ai.gemini.api-key` vazia.

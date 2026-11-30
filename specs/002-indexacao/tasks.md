@@ -1,0 +1,101 @@
+# Tasks — Fatia 2, indexação (spec 002)
+
+`[ ]` pendente, `[~]` em andamento, `[x]` concluída (com o hash do commit),
+`[-]` cancelada. Task com critério A fecha quando o teste passa no
+`./gradlew build`; task com critério D fecha quando o roteiro manual é
+executado e confirmado.
+
+## T0 — Preparação
+
+Fim do bloco: números do provedor medidos, dependências no build, fixtures
+versionadas.
+
+- [ ] T001 Medição com o Gemini (plan §3), com a `GEMINI_API_KEY` do
+  `.env`: dois lotes de 60 textos no mesmo minuto (o lote conta como uma
+  requisição?), corpo do `429` guardado, prefixo e `outputDimensionality:
+  768` conferidos, tamanho máximo do lote. Script fora do repositório.
+  Resultado no plan §15; `batch-size` e `requests-per-batch` fixados no
+  plan §11. Corpos de resposta reais (sem a chave) guardados em
+  `src/test/resources/gemini/` pros testes do adaptador.
+- [ ] T002 `tika-bom` por `mavenBom`, módulos de parser de PDF e DOCX
+  (nomes conferidos no Tika 4.2.0), `GEMINI_API_KEY` no `.env.example`,
+  propriedades do plan §11 em records com `@ConfigurationProperties`.
+  `./gradlew build` verde.
+- [ ] T003 Fixtures (plan §13): texto da política de viagens em
+  `scripts/fixtures/travel-policy.md`, `generate_fixtures.py` (reportlab +
+  python-docx, versões fixas, `uv run --with`), gerando
+  `travel-policy.pdf`, `travel-policy.docx`, `blank.pdf` e
+  `not-a-docx.docx` em `src/test/resources/fixtures/`.
+
+## T1 — Banco
+
+- [ ] T101 Migration `V2__create_chunk.sql` (extensão `vector`, tabela
+  `chunk`, unique, HNSW), `NewChunk`, `ChunkRepository` com `JdbcTemplate`:
+  inserir em lote, apagar por documento e versão, página por documento,
+  busca por similaridade com `JOIN` em `document`. Teste de integração do
+  repositório (inclui o `on delete cascade` e o filtro de status e modelo).
+
+## T2 — Texto
+
+- [ ] T201 `TextExtractor` (Tika, uma seção por página no PDF, limite de
+  caracteres), `TextExtractionException`, `NoExtractableTextException`.
+  Teste com as fixtures: páginas certas no PDF, seção única no DOCX,
+  `blank.pdf` e `not-a-docx.docx` com a exceção certa (base do A3 e A4).
+- [ ] T202 `TextChunker` (plan §7). **A8.**
+
+## T3 — Embeddings
+
+Fim do bloco: `EmbeddingService` funciona com o fake e com o adaptador do
+Gemini em teste, sem rede.
+
+- [ ] T301 `EmbeddingIntegration`, `EmbeddingPurpose`,
+  `FakeEmbeddingIntegration`, escolha por chave na configuração com aviso
+  no log, checagem da dimensão (768) na subida. **A9**, RNF2.
+- [ ] T302 `EmbeddingRateLimiter` (janela de 60 s, requisições e tokens,
+  espera interrompível). Teste unitário com `Clock` controlado.
+- [ ] T303 `EmbeddingService`: divide em lotes, passa pelo limitador,
+  espera e repete no `429` por minuto (até 5), repete `5xx` (2, 4, 8 s),
+  sobe o resto. Exceções `EmbeddingException` e filhas. Teste unitário com
+  dublê.
+- [ ] T304 `GeminiEmbeddingIntegration` (`RestClient`, chave no
+  cabeçalho, um `content` por texto, prefixo de tarefa, timeouts, tradução
+  de erro). `@RestClientTest` com os corpos guardados na T001.
+
+## T4 — Indexação
+
+Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
+
+- [ ] T401 `EmbeddingIndexer` (substitui o `ChecksumOnlyIndexer`),
+  `DocumentIndexer` devolvendo os trechos, `ChunkWriter`
+  (`markIndexed` + apagar + inserir numa transação), error handler com as
+  novas não retentáveis, `max.poll.records` e `max.poll.interval.ms`.
+  **A1, A2, A3, A4, A5, A6, A7, A10.**
+- [ ] T402 Log de progresso com o `documentId` (trechos, lotes, tempo,
+  esperas por limite). RNF5.
+
+## T5 — API
+
+- [ ] T501 `ChunkQueryService`, `ChunkController`
+  (`GET /v1/documents/{id}/chunks`), `ChunkResponse`. **A11.**
+- [ ] T502 `query`: `SearchController` (`POST /v1/search`),
+  `SearchRequest`, `SearchResult`, `SemanticSearchService`; `400` pra
+  `query` vazia e `topK` fora da faixa, `503` com `Retry-After` quando o
+  provedor recusa. **A12.**
+
+## T6 — Demo e fechamento
+
+- [ ] T601 Recorte 702 (comando no plan §15), parte nova do
+  `docs/demo.http` (trechos e busca) e README (chave do Gemini, como gerar
+  o recorte).
+- [ ] T602 **D1:** upload do recorte 702 com a chave, progresso no log até
+  `INDEXED`, quantidade de trechos, páginas e tempo total. Conferir se a
+  702.19 inteira cabe num trecho (tamanho 500/50 do plan §7).
+- [ ] T603 **D3:** "como funciona trample?" e outras perguntas no
+  `/v1/search` → 702.19 entre os primeiros, à frente de *first strike* e
+  *deathtouch*.
+- [ ] T604 **D2:** regras completas, aplicação derrubada no meio da
+  indexação e subida de novo → `INDEXED` sem trecho duplicado; espera por
+  limite e consumidor vivo aparecendo no log. Uma tentativa por dia (cota).
+- [ ] T605 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
+  README, CHANGELOG), `VERSION` e Gradle em 0.2.0, spec com
+  `implementacao: "0.2.0"` e `congelada`. Tag `v0.2.0`.
