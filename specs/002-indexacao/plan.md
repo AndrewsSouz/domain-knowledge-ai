@@ -6,13 +6,13 @@ própria de trechos). Nomes de código em inglês.
 
 ## 1. Respostas ao §8 da spec
 
-1. **O lote conta como uma requisição?** O código não depende da resposta:
-   os trechos vão sempre em lote (`batchEmbedContents`), e o limitador conta
-   requisições e tokens como o provedor contar. A resposta só muda dois
-   números de configuração (tamanho do lote e quantas requisições cada lote
-   vale), medidos na T001 antes de qualquer código (§3). O tempo de
-   indexação das regras completas não muda: quem manda nele é o limite de
-   tokens por minuto (~220 mil ÷ 30 mil ≈ 8 min), não o de requisições.
+1. **O lote conta como uma requisição?** Não: medido na T001 (§15), cada
+   trecho do lote conta como uma requisição, no limite por minuto e na cota
+   do dia. O lote (`batchEmbedContents`) continua, porque economiza ida e
+   volta HTTP, mas não economiza cota: indexar as regras completas gasta
+   ~500 da cota de 1.000 por dia, como a spec já previa. O tempo também não
+   muda: quem manda nele é o limite de tokens por minuto (~250 mil ÷ 27 mil
+   ≈ 9 min).
 2. **Consumidor vivo durante minutos:** uma mensagem por `poll`
    (`max.poll.records=1`) e `max.poll.interval.ms` de 30 min no consumidor
    da indexação (§9). Alternativas no §9.
@@ -52,8 +52,7 @@ que lê a chave do `.env` sem imprimir:
    disso).
 4. **Tamanho máximo do lote** aceito pela API (o adaptador corta abaixo).
 
-O resultado vira uma nota no fim deste plan (§15) e fixa o
-`requests-per-batch` e o `batch-size` do §11.
+O resultado está no §15 e fixou o `batch-size` do §11.
 
 ## 4. Pacotes e classes novas
 
@@ -170,11 +169,12 @@ Uma chamada = um lote. Quem divide em lotes e respeita limite é o
   Janela deslizante de 60 s com o que foi gasto (requisições e tokens
   estimados). Antes de cada lote, espera até os dois caberem. Limites
   configurados com 10% de folga: 90 requisições e 27 mil tokens por minuto.
-  O lote vale `requests-per-batch` requisições (1 ou `batch-size`,
-  conforme a T001).
-- **Tokens estimados** por caractere: `ceil(chars / 4)`. Medido no corpus:
-  ~985 mil caracteres pra ~220 mil tokens (4,5 por token); dividir por 4
-  superestima um pouco, a favor da folga.
+  **Cada trecho do lote conta como uma requisição** (medido na T001, §15):
+  um lote de 20 gasta 20 do limite por minuto e 20 da cota do dia.
+- **Tokens estimados** por caractere: `ceil(chars / 4)`. Medido na T001
+  com o `countTokens` do próprio modelo: o recorte 702 tem 27.665
+  caracteres e 6.922 tokens, 4,00 por token. A estimativa acerta; quem dá
+  a folga é o limite configurado 10% abaixo do real.
 - **Erros que o adaptador traduz:**
 
   | Resposta | Exceção | O que acontece |
@@ -182,7 +182,7 @@ Uma chamada = um lote. Quem divide em lotes e respeita limite é o
   | `429` de cota por minuto | `EmbeddingRateLimitedException(retryAfter)` | O `EmbeddingService` espera o `RetryInfo` (ou 60 s) e repete o lote; até 5 vezes. |
   | `429` de cota por dia (`QuotaFailure` com "PerDay" no id da cota) | `EmbeddingQuotaExhaustedException` | Sobe direto: `FAILED` com "cota diária do provedor de embedding esgotada; reenvie o documento amanhã" (RF7, A10). |
   | `5xx`, timeout | `EmbeddingUnavailableException` | O `EmbeddingService` repete com espera de 2, 4 e 8 s; depois sobe. |
-  | `400`, `401`, `403` | `EmbeddingRequestException` | Sobe direto (chave errada, pedido inválido). |
+  | outro `4xx` (chave inválida volta `400` com `API_KEY_INVALID`, não `401`) | `EmbeddingRequestException` | Sobe direto (chave errada, pedido inválido). |
 
 - **Todas as `EmbeddingException` são não retentáveis no error handler do
   Kafka.** O `EmbeddingService` já esperou e repetiu o que valia a pena.
@@ -336,8 +336,7 @@ spring:
 ai:
   embedding:
     dimensions: 768
-    batch-size: 20               # fixado na T001
-    requests-per-batch: 20       # 1 se o lote contar como uma requisição (T001)
+    batch-size: 20               # cada trecho conta como uma requisição (T001)
     requests-per-minute: 90      # limite do plano gratuito (100) com folga
     tokens-per-minute: 27000     # limite (30 mil) com folga
     max-rate-limit-retries: 5
@@ -409,7 +408,7 @@ records com `@ConfigurationProperties` e `@Validated`, como o
 | A5 | Integração | Indexa, devolve o documento pra `PROCESSING` à mão e publica o evento de novo: mesma quantidade de trechos, mesmos ids. |
 | A6 | Integração | `ChunkWriter` com falha injetada no meio do insert (dublê do repositório que lança no 2º lote): nenhum trecho, documento não `INDEXED`. |
 | A7, A10 | Integração | `@TestConfiguration` troca o `EmbeddingIntegration` por um dublê roteirizado: `429` por minuto duas vezes e depois responde → `INDEXED`; `429` de cota do dia → `FAILED` com a mensagem, uma chamada só. Espera do `429` configurada pra milissegundos no teste. |
-| A7, A10 (adaptador) | Fatia HTTP | `@RestClientTest` do `GeminiEmbeddingIntegration` com `MockRestServiceServer` e o corpo de `429` guardado na T001: traduz cota por minuto, cota por dia, `5xx`, `401`; confere cabeçalho da chave, prefixos e um `content` por texto. |
+| A7, A10 (adaptador) | Fatia HTTP | `@RestClientTest` do `GeminiEmbeddingIntegration` com `MockRestServiceServer` e os corpos guardados na T001 (`src/test/resources/gemini/`): traduz cota por minuto, cota por dia, `5xx`, chave inválida; confere cabeçalho da chave, prefixos e um `content` por texto. |
 | A8 | Unitário | `TextChunker`: alvo, sobreposição, parágrafo preservado, frase gigante, página de início e fim, texto curto, texto vazio. |
 | A9 | Unitário | `FakeEmbeddingIntegration`. |
 | A11 | Integração + `@WebMvcTest` | Trechos em ordem e sem vetor; `404`; documento não indexado → vazio. |
@@ -456,9 +455,42 @@ records com `@ConfigurationProperties` e `@Validated`, como o
   `pdftotext -f N -l N comprehensive-rules.pdf -`.
 - D2 com as regras completas gasta cerca de metade da cota do dia, mais o
   que já tinha sido gasto antes de derrubar a aplicação (o reprocessamento
-  gera tudo de novo). Se o lote contar como uma requisição (T001), isso
-  deixa de pesar.
-- Resultado da T001: _(preenchido na T001)_.
+  gera tudo de novo): derrubar lá pela metade soma ~750 da cota.
+
+**Resultado da T001** (30/11/2026, plano gratuito, `gemini-embedding-2`):
+
+- `GET /models/gemini-embedding-2`: limite de 8.192 tokens por texto;
+  métodos `embedContent`, `countTokens` e `asyncBatchEmbedContent` (o
+  `batchEmbedContents` síncrono não aparece na lista, mas funciona).
+- Lote de 3 textos com `outputDimensionality: 768`: `200` em 0,6 s, vetores
+  de 768 posições **já normalizados** (norma 1,0000).
+- Prefixos: trecho de trample (`title: none | text: ...`) × pergunta "how
+  does trample work?" (`task: search result | query: ...`) = cosseno
+  0,814; × pergunta sem relação (capital da França) = 0,475. Faixa útil
+  pra pensar o limiar da fatia 3: relacionado ~0,8, sem relação ~0,5.
+- **Lote conta por trecho:** dois lotes de 60 no mesmo minuto; o primeiro
+  `200` (1,6 s), o segundo `429` na hora, cota
+  `EmbedContentRequestsPerMinutePerUserPerProjectPerModel-FreeTier`, valor
+  100. Gasto da medição: ~65 da cota do dia.
+- Corpo do `429`: `error.status = RESOURCE_EXHAUSTED`, com detalhes
+  `QuotaFailure` (`quotaId`, `quotaValue`) e `RetryInfo`
+  (`retryDelay: "34s"`). **Sem cabeçalho `Retry-After`**: o tempo vem só
+  do `RetryInfo`.
+- Lote vazio: `400 INVALID_ARGUMENT`. Chave inválida: `400
+  INVALID_ARGUMENT` com `ErrorInfo.reason = API_KEY_INVALID` (não `401`).
+- Tokens: recorte 702 com 27.665 caracteres = 6.922 tokens (4,00 por
+  token). As regras completas (~985 mil caracteres) dão ~250 mil tokens,
+  um pouco acima dos ~220 mil estimados na spec: ~9 min no limite por
+  minuto, ~500 trechos.
+- Tamanho máximo do lote: não medido. Com cada trecho contando como uma
+  requisição, um lote acima de 100 nunca passa no limite por minuto; o
+  `batch-size` 20 fica bem abaixo.
+- Respostas guardadas em `src/test/resources/gemini/`:
+  `rate-limit-per-minute.json` e `invalid-api-key.json` reais;
+  `quota-per-day.json` **derivado** do primeiro, trocando o `quotaId` por
+  `EmbedContentRequestsPerDayPerUserPerProjectPerModel-FreeTier` (esgotar a
+  cota de verdade custaria o dia). O adaptador reconhece a cota do dia por
+  `PerDay` no `quotaId`; a D2 é a chance de ver a resposta real.
 
 ## 16. Riscos
 

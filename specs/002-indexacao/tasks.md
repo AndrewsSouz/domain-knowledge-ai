@@ -10,13 +10,16 @@ executado e confirmado.
 Fim do bloco: números do provedor medidos, dependências no build, fixtures
 versionadas.
 
-- [ ] T001 Medição com o Gemini (plan §3), com a `GEMINI_API_KEY` do
+- [x] T001 Medição com o Gemini (plan §3), com a `GEMINI_API_KEY` do
   `.env`: dois lotes de 60 textos no mesmo minuto (o lote conta como uma
   requisição?), corpo do `429` guardado, prefixo e `outputDimensionality:
-  768` conferidos, tamanho máximo do lote. Script fora do repositório.
-  Resultado no plan §15; `batch-size` e `requests-per-batch` fixados no
-  plan §11. Corpos de resposta reais (sem a chave) guardados em
-  `src/test/resources/gemini/` pros testes do adaptador.
+  768` conferidos. Script fora do repositório. Resultado no plan §15;
+  `batch-size` fixado no plan §11. Corpos de resposta reais (sem a chave)
+  guardados em `src/test/resources/gemini/` pros testes do adaptador.
+  *Feita em 30/11/2026: cada trecho do lote conta como uma requisição;
+  vetores de 768 já normalizados; `429` sem `Retry-After`, tempo no
+  `RetryInfo`; chave inválida volta `400`. Tamanho máximo do lote não
+  medido (irrelevante: o limite por minuto barra antes).*
 - [ ] T002 `tika-bom` por `mavenBom`, módulos de parser de PDF e DOCX
   (nomes conferidos no Tika 4.2.0), `GEMINI_API_KEY` no `.env.example`,
   propriedades do plan §11 em records com `@ConfigurationProperties`.
