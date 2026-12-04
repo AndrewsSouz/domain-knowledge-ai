@@ -131,8 +131,9 @@ spring.ai.model.chat: ${AI_CHAT_PROVIDER:none}
 - `none` (padrão): o autoconfig de nenhum provedor liga, e a
   `ChatConfiguration` registra o `FakeChatModel` com um aviso no log.
 - `google-genai`: o autoconfig do Google liga e usa o `Client` do §6.2.
-  Sem `GEMINI_API_KEY`, a subida falha com a mensagem do Spring AI
-  ("Provide 'api-key'...").
+  Sem `GEMINI_API_KEY`, a subida falha dizendo que
+  `AI_CHAT_PROVIDER=google-genai` precisa dela (o `Client` é o nosso,
+  §6.2, então a mensagem também).
 
 **Por que uma variável, e não a presença da chave como no embedding:** o
 embedding tem um provedor só (ADR 0007); o chat foi feito pra trocar. Com a

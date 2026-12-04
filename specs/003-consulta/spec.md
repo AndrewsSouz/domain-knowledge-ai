@@ -122,7 +122,7 @@ gastar a cota de amanhã.
 determinístico e avisa no log, como o embedding sem chave (ADR 0006). O
 fake responde citando o primeiro trecho recebido; serve pra testar o
 encanamento, não a qualidade. Provedor escolhido sem a chave dele não
-sobe: a subida falha com a mensagem do Spring AI, em vez de cair no fake
+sobe: a subida falha dizendo que falta a chave, em vez de cair no fake
 calado.
 
 ## 4. Requisitos não funcionais
