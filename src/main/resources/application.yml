@@ -42,6 +42,11 @@ spring:
           model: gemini-3.8-flash
           # Baixa: resposta presa aos trechos, sem variar à toa.
           temperature: 0.2
+          # Os Gemini 3 "pensam" antes de responder, e o padrão é pensar muito.
+          # Responder a partir de trechos prontos pede pouco raciocínio: low
+          # responde mais rápido e gasta menos tokens (os do raciocínio contam
+          # no limite por minuto).
+          thinking-level: low
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:

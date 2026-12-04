@@ -18,10 +18,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.AdvisorParams;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
@@ -42,6 +44,7 @@ class GeminiChatClientTest {
 
     private final Queue<Reply> replies = new ConcurrentLinkedQueue<>();
     private final AtomicInteger requests = new AtomicInteger();
+    private final List<String> requestBodies = new CopyOnWriteArrayList<>();
     private final List<Duration> sleeps = new ArrayList<>();
     private HttpServer server;
     private ChatClient chatClient;
@@ -51,6 +54,7 @@ class GeminiChatClientTest {
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/", exchange -> {
             requests.incrementAndGet();
+            requestBodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             Reply reply = replies.poll();
             if (reply == null) {
                 reply = new Reply(500, "{}", Duration.ZERO);
@@ -97,6 +101,28 @@ class GeminiChatClientTest {
         assertThat(response.getResult().getOutput().getText()).isEqualTo("resposta");
         assertThat(response.getMetadata().getUsage().getPromptTokens()).isEqualTo(120);
         assertThat(requests).hasValue(1);
+    }
+
+    /**
+     * Saída estruturada nativa (plan §6.4): o JSON Schema vai pro Gemini como
+     * {@code responseJsonSchema}, e não como texto no fim da mensagem (que é o
+     * caminho de reserva, pra provedor sem suporte).
+     */
+    @Test
+    void structuredOutputGoesAsNativeSchema() {
+        replies.add(new Reply(200, """
+                {"candidates": [{"content": {"role": "model", "parts": [{"text": "{\\"answer\\": \\"ok\\"}"}]},
+                                 "finishReason": "STOP"}],
+                 "modelVersion": "gemini-3.8-flash"}""", Duration.ZERO));
+
+        Answer answer = chatClient.prompt().user("pergunta")
+                .advisors(AdvisorParams.ENABLE_NATIVE_STRUCTURED_OUTPUT)
+                .call().entity(Answer.class);
+
+        assertThat(answer).isEqualTo(new Answer("ok"));
+        assertThat(requestBodies.getFirst())
+                .contains("\"responseJsonSchema\"", "\"responseMimeType\":\"application/json\"")
+                .doesNotContain("Your response should be in JSON format");
     }
 
     /** Espera longa: uma requisição só, e o erro sai com a espera do corpo. */
@@ -161,5 +187,8 @@ class GeminiChatClientTest {
     }
 
     private record Reply(int status, String body, Duration delay) {
+    }
+
+    private record Answer(String answer) {
     }
 }

@@ -159,9 +159,13 @@ houver outro (`@ConditionalOnMissingBean`). O nosso tem:
 - `HttpOptions.timeout` = `ai.chat.timeout` (30 s): sem resposta nesse
   tempo, `GenAiIOException` → `503`.
 
-Modelo e temperatura ficam nas propriedades do próprio starter
-(`spring.ai.google.genai.chat.model: gemini-3.8-flash`, `temperature:
-0.2`): são do provedor, e a troca de provedor troca essas linhas junto.
+Modelo, temperatura e raciocínio ficam nas propriedades do próprio
+starter (`spring.ai.google.genai.chat.model: gemini-3.8-flash`,
+`temperature: 0.2`, `thinking-level: low`): são do provedor, e a troca de
+provedor troca essas linhas junto. Os Gemini 3 "pensam" antes de
+responder, e o padrão é pensar muito; responder a partir de trechos
+prontos pede pouco, e `low` responde mais rápido e gasta menos tokens
+(achado na T301).
 
 ### 6.3 Prompt (RF5)
 
