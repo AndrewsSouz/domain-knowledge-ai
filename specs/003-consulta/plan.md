@@ -30,7 +30,10 @@ Conferidas nos fontes do Spring AI 2.0.3 e do SDK `google-genai` 1.65.0
    - **SDK do Google:** repete **5 vezes por padrão**, com espera
      exponencial, em `408`, `429`, `500`, `502`, `503` e `504`. Com 20
      requisições por dia, uma pergunta poderia gastar 5. Só desliga criando
-     o `Client` com `HttpRetryOptions.attempts(1)` (§6.2).
+     o `Client` com `HttpRetryOptions` próprio (§6.2): `attempts(1)` e
+     nenhum status repetível. Só o `attempts(1)` não basta: depois da
+     última tentativa num status repetível, o laço do SDK ainda dorme de 0
+     a 2 s à toa (achado na T103, com o teste contra servidor local).
    - **Spring AI:** um `RetryTemplate` de 10 tentativas em volta da chamada.
      No Google ele nunca dispara (a exceção embrulhada não é a que ele
      repete), mas em outros provedores repete erro `5xx`. Fica em zero por
@@ -149,7 +152,8 @@ houver outro (`@ConditionalOnMissingBean`). O nosso tem:
 
 - a chave de `spring.ai.google.genai.api-key` (`${GEMINI_API_KEY:}`, a
   mesma do embedding, RNF2);
-- `HttpRetryOptions.attempts(1)`: sem a repetição do SDK (§1, item 4);
+- `HttpRetryOptions.attempts(1)` com `httpStatusCodes` vazio: sem a
+  repetição do SDK e sem a espera dela (§1, item 4);
 - `HttpOptions.timeout` = `ai.chat.timeout` (30 s): sem resposta nesse
   tempo, `GenAiIOException` → `503`.
 

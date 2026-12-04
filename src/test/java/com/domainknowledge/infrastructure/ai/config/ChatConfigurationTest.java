@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
 import com.domainknowledge.shared.util.Sleeper;
+import com.google.genai.Client;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,7 +34,7 @@ class ChatConfigurationTest {
                     ChatClientAutoConfiguration.class,
                     ToolCallingAutoConfiguration.class,
                     SpringAiRetryAutoConfiguration.class))
-            .withUserConfiguration(ChatConfiguration.class)
+            .withUserConfiguration(ChatConfiguration.class, GeminiChatConfiguration.class)
             .withBean(ChatProperties.class, () -> ChatProperties.builder()
                     .timeout(Duration.ofSeconds(30))
                     .maxRateLimitWait(Duration.ofSeconds(5))
@@ -61,6 +62,8 @@ class ChatConfigurationTest {
                 "spring.ai.google.genai.api-key=test-key").run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context.getBean(ChatModel.class)).isInstanceOf(GoogleGenAiChatModel.class);
+            // O Client é o nosso, sem o retry do SDK, e não o do autoconfig.
+            assertThat(context.getBeanNamesForType(Client.class)).containsExactly("geminiClient");
         });
     }
 
