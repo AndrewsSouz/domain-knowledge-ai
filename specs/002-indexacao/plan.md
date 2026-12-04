@@ -84,13 +84,15 @@ query/               (novo; a fatia 3 acrescenta o LLM aqui)
 infrastructure/ai/   (novo)
   config/       EmbeddingProperties, GeminiProperties,
                 EmbeddingConfiguration    escolhe real ou fake
-  exception/    EmbeddingException e filhas (§6.4)
+  exception/    EmbeddingException e filhas (§6.4),
+                EmbeddingInterruptedException  desligamento no meio de uma espera
   integration/  EmbeddingIntegration (interface, ADR 0006),
                 GeminiEmbeddingIntegration, FakeEmbeddingIntegration
   model/        EmbeddingPurpose (DOCUMENT, QUERY)
   service/      EmbeddingService          lote, limite, espera no 429
                 EmbeddingRateLimiter      janela de 1 min (RPM e TPM)
 shared/util/         TokenEstimator       tokens estimados por caractere (§6.4)
+                     Sleeper              espera injetável, bean ao lado do Clock
 ```
 
 - Propriedades em records com `@ConfigurationProperties`, registrados pelo
@@ -217,8 +219,13 @@ Uma chamada = um lote. Quem divide em lotes e respeita limite é o
   Repetir o documento inteiro pelo Kafka (3 vezes) gastaria de novo todos
   os lotes: nas regras completas, até 4 × ~500 requisições, mais que a cota
   do dia.
-- A espera do limitador é interrompível: no desligamento da aplicação
-  (D2), a thread sai na hora em vez de esperar o fim da janela.
+- Todas as esperas (limitador, `429`, `5xx`) passam pelo `Sleeper`
+  (`shared.util`, bean ao lado do `Clock`): o teste troca por um que só
+  avança o relógio. São interrompíveis: no desligamento da aplicação (D2),
+  a thread sai na hora com `EmbeddingInterruptedException`. Ela fica fora
+  da hierarquia da `EmbeddingException` de propósito: o documento não
+  falhou, só não terminou, e não pode ir pra `FAILED`; a T401 confere o
+  que o error handler faz com ela.
 - Log (RNF5): a cada lote, `lote 7/25, 140 trechos, 41 s`; a cada espera,
   o motivo e quanto tempo.
 
@@ -446,7 +453,7 @@ records com `@ConfigurationProperties` e `@Validated`, como o
 | A3, A4 | Integração | Fixture `blank.pdf` (página sem texto) e o ZIP com nome `.docx`; `FAILED` em menos de 4 s (sem os retries do error handler, como na fatia 1). |
 | A5 | Integração | Indexa, devolve o documento pra `PROCESSING` à mão e publica o evento de novo: mesma quantidade de trechos, mesmos ids. |
 | A6 | Integração | `ChunkWriter` com falha injetada no meio do insert (dublê do repositório que lança no 2º lote): nenhum trecho, documento não `INDEXED`. |
-| A7, A10 | Integração | `@TestConfiguration` troca o `EmbeddingIntegration` por um dublê roteirizado: `429` por minuto duas vezes e depois responde → `INDEXED`; `429` de cota do dia → `FAILED` com a mensagem, uma chamada só. Espera do `429` configurada pra milissegundos no teste. |
+| A7, A10 | Integração | `@TestConfiguration` troca o `EmbeddingIntegration` por um dublê roteirizado: `429` por minuto duas vezes e depois responde → `INDEXED`; `429` de cota do dia → `FAILED` com a mensagem, uma chamada só. A espera vem na exceção (`retryAfter`), então o dublê manda esperar milissegundos. |
 | A7, A10 (adaptador) | Unitário HTTP | `GeminiEmbeddingIntegration` com `MockRestServiceServer` ligado ao `RestClient.Builder`, sem contexto Spring (o adaptador não é bean sozinho: quem cria é a `EmbeddingConfiguration`, então o `@RestClientTest` não o acharia), e os corpos guardados na T001 (`src/test/resources/gemini/`): traduz cota por minuto, cota por dia, `5xx`, timeout, chave inválida; confere cabeçalho da chave, prefixos e um `content` por texto. |
 | A8 | Unitário | `TextChunker`: alvo, sobreposição, parágrafo preservado, frase gigante, página de início e fim, texto curto, texto vazio. |
 | A9 | Unitário | `FakeEmbeddingIntegration`. |
@@ -476,7 +483,7 @@ records com `@ConfigurationProperties` e `@Validated`, como o
 | T0 Preparação | T001 medição com o Gemini (§3, precisa da chave); T002 dependências do Tika e propriedades; T003 fixtures novas. |
 | T1 Banco | T101 migration V2 + `ChunkRepository` (insert, delete, página, similaridade). |
 | T2 Texto | T201 `TextExtractor` (A3, A4 no unitário); T202 `TextChunker` (A8). |
-| T3 Embeddings | T301 interface + fake + seleção por chave (A9, RNF2); T302 limitador; T303 `EmbeddingService` (lote, espera, erros); T304 adaptador Gemini (`@RestClientTest`). |
+| T3 Embeddings | T301 interface + fake + seleção por chave (A9, RNF2); T302 limitador; T303 `EmbeddingService` (lote, espera, erros); T304 adaptador Gemini (teste HTTP com `MockRestServiceServer`). |
 | T4 Indexação | T401 `EmbeddingIndexer` + `ChunkWriter` + error handler + Kafka (A1–A7, A10); T402 log de progresso (RNF5). |
 | T5 API | T501 trechos (A11); T502 busca (A12). |
 | T6 Demo e fechamento | T601 recorte 702 e `demo.http`; T602 D1; T603 D3; T604 D2; T605 README, arquitetura, CHANGELOG, versão 0.2.0. |

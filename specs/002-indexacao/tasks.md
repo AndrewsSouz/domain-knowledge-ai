@@ -89,9 +89,14 @@ Gemini em teste, sem rede.
   pra `FAILED` (a T401 confere o que o error handler faz com ela).
   `ScriptedEmbeddingIntegration` nos testes, pronto pro A7 e o A10 da
   T401. 11 testes.*
-- [ ] T304 `GeminiEmbeddingIntegration` (`RestClient`, chave no
+- [x] T304 (581591a) `GeminiEmbeddingIntegration` (`RestClient`, chave no
   cabeçalho, um `content` por texto, prefixo de tarefa, timeouts, tradução
-  de erro). Teste HTTP com os corpos guardados na T001.
+  de erro). Teste HTTP com os corpos guardados na T001. *`MockRestServiceServer`
+  sem contexto Spring no lugar do `@RestClientTest` (plan §13). `429` sem
+  `RetryInfo` espera 60 s; vetor em número ou dimensão diferente do pedido
+  vira `EmbeddingRequestException`. Com a chave, a configuração sobe com o
+  Gemini. 15 testes (adaptador e escolha por chave). Chamada real só na
+  D1.*
 
 ## T4 — Indexação
 
