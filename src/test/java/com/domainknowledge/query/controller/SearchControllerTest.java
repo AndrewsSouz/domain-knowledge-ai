@@ -78,11 +78,25 @@ class SearchControllerTest {
         verifyNoInteractions(search);
     }
 
+    /** O {@code detail} diz o que está errado, com a mensagem do campo. */
+    @Test
+    void blankQueryExplainsTheProblem() {
+        MvcTestResult result = post("""
+                {"query": ""}""");
+
+        assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Pedido inválido");
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("A pergunta (query) não pode ficar vazia");
+    }
+
     @Test
     void queryTooLongAnswers400() {
         String query = "a".repeat(SearchRequest.MAX_QUERY_LENGTH + 1);
 
-        assertThat(post("{\"query\": \"" + query + "\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+        MvcTestResult result = post("{\"query\": \"" + query + "\"}");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.detail")
+                .isEqualTo("A pergunta (query) passa do limite de 2000 caracteres");
         verifyNoInteractions(search);
     }
 
