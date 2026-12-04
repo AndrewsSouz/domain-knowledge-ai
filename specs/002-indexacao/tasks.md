@@ -132,7 +132,7 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
   Status diferente de `INDEXED` vira página vazia no serviço (o repositório
   não filtra). Integração pelo HTTP, inclusive trecho gravado à mão num
   documento `PROCESSING`, que não aparece. 8 testes.*
-- [ ] T502 `query`: `SearchController` (`POST /v1/search`),
+- [x] T502 (63e0d15) `query`: `SearchController` (`POST /v1/search`),
   `SearchRequest`, `SearchResult`, `SemanticSearchService`; `400` pra
   `query` vazia e `topK` fora da faixa, `503` com `Retry-After` quando o
   provedor recusa. **A12.** *`EmbeddingService.embedQuery`: uma chamada,

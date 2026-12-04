@@ -18,6 +18,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   documento `INDEXED`.
 - Log do progresso da indexação: lotes, tempo e esperas pelo limite do
   provedor.
+- `GET /v1/documents/{id}/chunks`: trechos de um documento indexado, na
+  ordem, com texto e páginas.
+- `POST /v1/search`: busca semântica sem LLM, com os trechos mais parecidos
+  com a pergunta, o documento de origem e o score; `503` com `Retry-After`
+  quando o provedor de embedding está no limite.
 
 ### Alterado
 
