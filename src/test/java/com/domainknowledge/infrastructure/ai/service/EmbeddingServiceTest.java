@@ -170,6 +170,20 @@ class EmbeddingServiceTest {
                         + "esperas pelo limite: 2, tempo esperando: 1 min)");
     }
 
+    /** A pergunta da busca: uma chamada só, sem esperar nem repetir. */
+    @Test
+    void queryIsOneCallWithoutWaitingOrRetrying() {
+        float[] vector = service.embedQuery("como funciona trample?");
+
+        assertThat(vector).hasSize(DIMENSIONS);
+        assertThat(provider.calls()).containsExactly(List.of("como funciona trample?"));
+
+        provider.failNext(rateLimited());
+        assertThatThrownBy(() -> service.embedQuery("de novo")).isInstanceOf(EmbeddingRateLimitedException.class);
+        assertThat(provider.calls()).hasSize(2);
+        assertThat(sleeps).isEmpty();
+    }
+
     @Test
     void reportsTheProviderModel() {
         assertThat(service.model()).isEqualTo("fake");

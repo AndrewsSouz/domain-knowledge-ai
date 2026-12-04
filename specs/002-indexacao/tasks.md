@@ -126,7 +126,7 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
 
 ## T5 — API
 
-- [ ] T501 `ChunkQueryService`, `ChunkController`
+- [x] T501 (bba55f4) `ChunkQueryService`, `ChunkController`
   (`GET /v1/documents/{id}/chunks`), devolvendo o `Chunk` direto. **A11.** *O
   `ChunkQueryService` também expõe o `findSimilar` pra busca da T502.
   Status diferente de `INDEXED` vira página vazia no serviço (o repositório
@@ -135,7 +135,14 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
 - [ ] T502 `query`: `SearchController` (`POST /v1/search`),
   `SearchRequest`, `SearchResult`, `SemanticSearchService`; `400` pra
   `query` vazia e `topK` fora da faixa, `503` com `Retry-After` quando o
-  provedor recusa. **A12.**
+  provedor recusa. **A12.** *`EmbeddingService.embedQuery`: uma chamada,
+  sem limitador nem repetição. `SearchResult` com a lista de
+  `SimilarChunk`. `query` acima de 2.000 caracteres também é `400`
+  (pergunta enorme viraria `400` do provedor e `500` aqui). `503` pro
+  limite por minuto (com `Retry-After`), cota do dia e provedor fora;
+  chave inválida cai no `500` genérico (erro de configuração, não
+  passageiro). A12 pelo HTTP, com um documento `PROCESSING` de trecho
+  idêntico que não aparece. 16 testes.*
 
 ## T6 — Demo e fechamento
 

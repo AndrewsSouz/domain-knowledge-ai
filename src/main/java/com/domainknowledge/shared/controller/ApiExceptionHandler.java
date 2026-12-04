@@ -1,10 +1,14 @@
 package com.domainknowledge.shared.controller;
 
 import com.domainknowledge.document.exception.DocumentNotFoundException;
+import com.domainknowledge.infrastructure.ai.exception.EmbeddingQuotaExhaustedException;
+import com.domainknowledge.infrastructure.ai.exception.EmbeddingRateLimitedException;
+import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableException;
 import com.domainknowledge.infrastructure.storage.exception.StorageException;
 import com.domainknowledge.ingestion.exception.EmptyFileException;
 import com.domainknowledge.ingestion.exception.EventPublishException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
+import com.domainknowledge.query.exception.InvalidSearchException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -66,6 +70,39 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Falha no storage", e);
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Storage indisponível",
                 "Não foi possível guardar o arquivo agora. Tente de novo em instantes.");
+    }
+
+    @ExceptionHandler(InvalidSearchException.class)
+    ProblemDetail invalidSearch(InvalidSearchException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Busca inválida", e.getMessage());
+    }
+
+    /**
+     * Provedor de embedding no limite por minuto (spec 002, RF10): a busca não
+     * espera, responde {@code 503} com o {@code Retry-After} em segundos.
+     */
+    @ExceptionHandler(EmbeddingRateLimitedException.class)
+    ResponseEntity<ProblemDetail> embeddingRateLimited(EmbeddingRateLimitedException e) {
+        long seconds = Math.max(1, Math.ceilDiv(e.getRetryAfter().toMillis(), 1000));
+        ProblemDetail problem = problem(HttpStatus.SERVICE_UNAVAILABLE, "Provedor de embedding no limite",
+                "O provedor de embedding está no limite de pedidos por minuto. Tente de novo em %d s."
+                        .formatted(seconds));
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(problem);
+    }
+
+    @ExceptionHandler(EmbeddingQuotaExhaustedException.class)
+    ProblemDetail embeddingQuotaExhausted(EmbeddingQuotaExhaustedException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Cota do provedor de embedding esgotada",
+                "A cota diária do provedor de embedding acabou; a busca volta quando ela renovar.");
+    }
+
+    @ExceptionHandler(EmbeddingUnavailableException.class)
+    ProblemDetail embeddingUnavailable(EmbeddingUnavailableException e) {
+        log.warn("Provedor de embedding indisponível na busca", e);
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Provedor de embedding indisponível",
+                "Não foi possível processar a pergunta agora. Tente de novo em instantes.");
     }
 
     @Override

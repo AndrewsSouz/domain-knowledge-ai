@@ -1,0 +1,155 @@
+package com.domainknowledge.query;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+import static org.awaitility.Awaitility.await;
+
+import com.domainknowledge.document.DocumentFixtures;
+import com.domainknowledge.document.model.Document;
+import com.domainknowledge.document.model.DocumentStatus;
+import com.domainknowledge.document.repository.DocumentRepository;
+import com.domainknowledge.document.service.DocumentLifecycle;
+import com.domainknowledge.indexing.model.Chunk;
+import com.domainknowledge.indexing.model.NewChunk;
+import com.domainknowledge.indexing.repository.ChunkRepository;
+import com.domainknowledge.indexing.service.ChunkQueryService;
+import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegration;
+import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
+import com.domainknowledge.ingestion.model.UploadRequest;
+import com.domainknowledge.ingestion.service.DocumentUploadService;
+import com.domainknowledge.support.IntegrationTest;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * {@code POST /v1/search} pelo HTTP de verdade (spec 002, A12). Com o
+ * embedding fake, só texto idêntico fica perto: a pergunta igual ao texto de
+ * um trecho acha esse trecho com score 1.
+ */
+@IntegrationTest
+class SearchApiIntegrationTest {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    DocumentUploadService uploadService;
+
+    @Autowired
+    DocumentRepository documents;
+
+    @Autowired
+    DocumentLifecycle lifecycle;
+
+    @Autowired
+    ChunkQueryService chunkQueries;
+
+    @Autowired
+    ChunkRepository chunks;
+
+    private RestClient http;
+
+    @BeforeEach
+    void setUp() {
+        documents.deleteAllInBatch();
+        http = RestClient.builder()
+                .baseUrl("http://localhost:" + port)
+                .defaultStatusHandler(status -> true, (request, response) -> { })
+                .build();
+    }
+
+    /**
+     * A12: a pergunta com o texto exato de um trecho traz esse trecho em
+     * primeiro, com score ~1 e o documento de origem. Um documento em
+     * {@code PROCESSING} com um trecho de texto idêntico nunca aparece.
+     */
+    @Test
+    void exactTextOfAChunkComesFirstAndOnlyFromIndexedDocuments() throws IOException {
+        UUID indexed = upload("fixtures/travel-policy.pdf");
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(documents.findById(indexed).orElseThrow().getStatus()).isEqualTo(DocumentStatus.INDEXED));
+        Chunk target = chunkQueries.findByDocument(indexed, 0, 100).getContent().get(2);
+        UUID processing = processingDocumentWithChunk(target.content());
+
+        ResponseEntity<String> response = search(Map.of("query", target.content(), "topK", 3));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode results = JSON.readTree(response.getBody()).get("results");
+        assertThat(results.size()).isEqualTo(3);
+        JsonNode first = results.get(0);
+        assertThat(first.get("documentId").asString()).isEqualTo(indexed.toString());
+        assertThat(first.get("documentTitle").asString()).isEqualTo("travel-policy.pdf");
+        assertThat(first.get("chunkIndex").asInt()).isEqualTo(2);
+        assertThat(first.get("content").asString()).isEqualTo(target.content());
+        assertThat(first.get("pageStart").asInt()).isEqualTo(target.pageStart());
+        assertThat(first.get("score").asDouble()).isCloseTo(1.0, within(1e-4));
+        assertThat(results.get(1).get("score").asDouble()).isLessThan(first.get("score").asDouble());
+        for (JsonNode result : results) {
+            assertThat(result.get("documentId").asString()).isNotEqualTo(processing.toString());
+        }
+    }
+
+    @Test
+    void withoutIndexedDocumentsTheListIsEmpty() {
+        ResponseEntity<String> response = search(Map.of("query", "reembolso de hospedagem"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(JSON.readTree(response.getBody()).get("results").size()).isZero();
+    }
+
+    /** A12: {@code query} vazia → {@code 400}; {@code topK} acima do máximo → {@code 400} com o limite. */
+    @Test
+    void invalidRequestsAnswer400() {
+        assertThat(search(Map.of("query", "")).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        ResponseEntity<String> tooMany = search(Map.of("query", "reembolso", "topK", 21));
+        assertThat(tooMany.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(JSON.readTree(tooMany.getBody()).get("detail").asString())
+                .isEqualTo("O topK deve ficar entre 1 e 20");
+    }
+
+    /** Documento ainda processando, com um trecho já gravado (inserido à mão). */
+    private UUID processingDocumentWithChunk(String content) {
+        Document document = lifecycle.register(DocumentFixtures.newDocument());
+        lifecycle.claimForProcessing(document.getId());
+        FakeEmbeddingIntegration fake = new FakeEmbeddingIntegration(768);
+        chunks.insertAll(List.of(NewChunk.builder()
+                .documentId(document.getId()).documentVersion(1).index(0).content(content)
+                .embedding(fake.embed(List.of(content), EmbeddingPurpose.DOCUMENT).getFirst())
+                .embeddingModel(fake.model())
+                .build()), Instant.now());
+        return document.getId();
+    }
+
+    private ResponseEntity<String> search(Map<String, Object> body) {
+        return http.post().uri("/v1/search").contentType(MediaType.APPLICATION_JSON)
+                .body(JSON.writeValueAsString(body))
+                .retrieve().toEntity(String.class);
+    }
+
+    private UUID upload(String fixture) throws IOException {
+        ClassPathResource resource = new ClassPathResource(fixture);
+        return uploadService.upload(UploadRequest.builder()
+                .originalFilename(resource.getFilename())
+                .sizeBytes(resource.contentLength())
+                .content(resource)
+                .build()).document().getId();
+    }
+}

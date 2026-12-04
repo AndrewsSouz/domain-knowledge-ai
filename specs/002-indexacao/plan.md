@@ -457,13 +457,19 @@ records com `@ConfigurationProperties` e `@Validated`, como o
 ```
 
 - `query` vazia ou em branco → `400` (Bean Validation, Problem Details da
-  fatia 1). `topK` ausente → `default-top-k`; menor que 1 ou maior que
+  fatia 1); acima de 2.000 caracteres também (pergunta, não documento).
+  `topK` ausente → `default-top-k`; menor que 1 ou maior que
   `max-top-k` → `400`, dizendo o máximo.
-- `SemanticSearchService`: embedding da pergunta (`QUERY`), depois
-  `ChunkQueryService.findSimilar(vetor, modelo, k)`.
-- A pergunta é uma requisição só e não espera o limitador: provedor com
-  `429` → `503` com `Retry-After`; cota do dia esgotada → `503` dizendo
-  isso. Busca não deve prender a requisição por um minuto.
+- `SemanticSearchService`: embedding da pergunta pelo
+  `EmbeddingService.embedQuery` (`QUERY`), depois
+  `ChunkQueryService.findSimilar(vetor, modelo, k)`. Cada resultado é o
+  `SimilarChunk` direto, sem DTO à parte.
+- A pergunta é uma requisição só e não espera o limitador nem repete: o
+  `embedQuery` chama a integração direto. Provedor com `429` → `503` com
+  `Retry-After` (segundos, arredondado pra cima); cota do dia esgotada →
+  `503` dizendo isso; provedor fora → `503`. Busca não deve prender a
+  requisição por um minuto. O limitador não conta a pergunta: a folga de
+  10% e o `429` da indexação cobrem.
 - `score` = similaridade de cosseno (1 = mesmo sentido). Sem limiar de
   corte nesta fatia: a fatia 3 decide (arquitetura §6).
 

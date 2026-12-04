@@ -93,6 +93,19 @@ public class EmbeddingService {
         return vectors;
     }
 
+    /**
+     * Vetor de uma pergunta (spec 002, RF10): uma requisição só, sem esperar o
+     * limitador nem repetir. Quem pergunta está esperando a resposta HTTP;
+     * provedor no limite vira erro na hora, e a API responde {@code 503}
+     * dizendo quando tentar de novo.
+     *
+     * @throws com.domainknowledge.infrastructure.ai.exception.EmbeddingException
+     *         do jeito que o provedor recusou
+     */
+    public float[] embedQuery(String query) {
+        return integration.embed(List.of(query), EmbeddingPurpose.QUERY).getFirst();
+    }
+
     private List<float[]> embedBatch(List<String> batch, EmbeddingPurpose purpose, Waits waits)
             throws InterruptedException {
         int rateLimitRetries = 0;
