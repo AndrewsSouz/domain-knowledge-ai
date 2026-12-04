@@ -1,6 +1,9 @@
 package com.domainknowledge.shared.handler;
 
 import com.domainknowledge.document.exception.DocumentNotFoundException;
+import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
+import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
+import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableException;
@@ -9,6 +12,8 @@ import com.domainknowledge.ingestion.exception.EmptyFileException;
 import com.domainknowledge.ingestion.exception.EventPublishException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
 import com.domainknowledge.query.exception.InvalidSearchException;
+import com.domainknowledge.query.exception.UnreadableAnswerException;
+import java.time.Duration;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -86,13 +91,10 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
      */
     @ExceptionHandler(EmbeddingRateLimitedException.class)
     ResponseEntity<ProblemDetail> embeddingRateLimited(EmbeddingRateLimitedException e) {
-        long seconds = Math.max(1, Math.ceilDiv(e.getRetryAfter().toMillis(), 1000));
-        ProblemDetail problem = problem(HttpStatus.SERVICE_UNAVAILABLE, "Provedor de embedding no limite",
+        long seconds = seconds(e.getRetryAfter());
+        return retryLater(seconds, problem(HttpStatus.SERVICE_UNAVAILABLE, "Provedor de embedding no limite",
                 "O provedor de embedding está no limite de pedidos por minuto. Tente de novo em %d s."
-                        .formatted(seconds));
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
-                .body(problem);
+                        .formatted(seconds)));
     }
 
     @ExceptionHandler(EmbeddingQuotaExhaustedException.class)
@@ -106,6 +108,41 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Provedor de embedding indisponível na busca", e);
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Provedor de embedding indisponível",
                 "Não foi possível processar a pergunta agora. Tente de novo em instantes.");
+    }
+
+    /**
+     * LLM no limite por minuto, com espera maior que a que o advisor aceita
+     * esperar (spec 003, RF7). É {@code 503}, e não {@code 429}: quem estourou
+     * o limite foi a aplicação no provedor, não o cliente da API; o
+     * {@code 429} fica pro limite por usuário da própria API (fatia 4).
+     */
+    @ExceptionHandler(ChatRateLimitedException.class)
+    ResponseEntity<ProblemDetail> chatRateLimited(ChatRateLimitedException e) {
+        long seconds = seconds(e.getRetryAfter());
+        return retryLater(seconds, problem(HttpStatus.SERVICE_UNAVAILABLE, "Provedor do LLM no limite",
+                "O provedor do LLM está no limite de pedidos por minuto. Tente de novo em %d s."
+                        .formatted(seconds)));
+    }
+
+    @ExceptionHandler(ChatQuotaExhaustedException.class)
+    ProblemDetail chatQuotaExhausted(ChatQuotaExhaustedException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Cota do provedor do LLM esgotada",
+                "A cota diária do provedor do LLM acabou; as perguntas voltam quando ela renovar.");
+    }
+
+    @ExceptionHandler(ChatUnavailableException.class)
+    ProblemDetail chatUnavailable(ChatUnavailableException e) {
+        log.warn("Provedor do LLM indisponível", e);
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Provedor do LLM indisponível",
+                "Não foi possível gerar a resposta agora. Tente de novo em instantes.");
+    }
+
+    /** O provedor respondeu, mas não no formato pedido: {@code 502}. */
+    @ExceptionHandler(UnreadableAnswerException.class)
+    ProblemDetail unreadableAnswer(UnreadableAnswerException e) {
+        log.warn("Resposta do LLM fora do formato", e);
+        return problem(HttpStatus.BAD_GATEWAY, "Resposta do LLM fora do formato",
+                "O LLM respondeu fora do formato esperado. Tente de novo.");
     }
 
     /**
@@ -141,6 +178,17 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         log.error("Erro inesperado", e);
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno",
                 "Algo deu errado do nosso lado. Tente de novo; se continuar, avise o suporte.");
+    }
+
+    /** Segundos inteiros pro {@code Retry-After}, arredondados pra cima, no mínimo 1. */
+    private static long seconds(Duration duration) {
+        return Math.max(1, Math.ceilDiv(duration.toMillis(), 1000));
+    }
+
+    private static ResponseEntity<ProblemDetail> retryLater(long seconds, ProblemDetail problem) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(problem);
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {

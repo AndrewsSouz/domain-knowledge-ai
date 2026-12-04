@@ -37,7 +37,7 @@ repetição, e o SDK do Google não repete sozinho.
 Fim do bloco: `POST /v1/questions` responde ponta a ponta com o fake.
 
 - [x] T201 (30cafb0) `PromptBuilder`, `answer-system.st` e `answer-user.st` (RF5).
-- [ ] T202 `QuestionAnsweringService`: limiar, chamada, citações, log
+- [x] T202 (d121583) `QuestionAnsweringService`: limiar, chamada, citações, log
   (A5).
 - [ ] T203 `QuestionController` e handler dos erros do LLM (A4, A6 HTTP).
 - [ ] T204 Integração ponta a ponta (A1, A2, A3).
