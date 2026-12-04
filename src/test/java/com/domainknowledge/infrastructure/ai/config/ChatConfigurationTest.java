@@ -3,11 +3,14 @@ package com.domainknowledge.infrastructure.ai.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
+import com.domainknowledge.shared.util.Sleeper;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
+import org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration;
 import org.springframework.ai.model.google.genai.autoconfigure.chat.GoogleGenAiChatAutoConfiguration;
 import org.springframework.ai.model.tool.autoconfigure.ToolCallingAutoConfiguration;
 import org.springframework.ai.retry.autoconfigure.SpringAiRetryAutoConfiguration;
@@ -27,6 +30,7 @@ class ChatConfigurationTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(
                     GoogleGenAiChatAutoConfiguration.class,
+                    ChatClientAutoConfiguration.class,
                     ToolCallingAutoConfiguration.class,
                     SpringAiRetryAutoConfiguration.class))
             .withUserConfiguration(ChatConfiguration.class)
@@ -35,6 +39,7 @@ class ChatConfigurationTest {
                     .maxRateLimitWait(Duration.ofSeconds(5))
                     .defaultRetryAfter(Duration.ofSeconds(60))
                     .build())
+            .withBean(Sleeper.class, () -> duration -> { })
             .withPropertyValues("spring.ai.retry.max-attempts=0");
 
     @Test
@@ -42,6 +47,7 @@ class ChatConfigurationTest {
         runner.withPropertyValues("spring.ai.model.chat=none").run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context.getBean(ChatModel.class)).isInstanceOf(FakeChatModel.class);
+            assertThat(context).hasSingleBean(ChatClient.class);
             assertThat(output).contains("Sem AI_CHAT_PROVIDER");
             // O retry do Spring AI aceita zero repetições (plan §1, item 4).
             assertThat(context).hasSingleBean(RetryTemplate.class);

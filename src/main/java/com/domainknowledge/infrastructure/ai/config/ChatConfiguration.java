@@ -1,9 +1,14 @@
 package com.domainknowledge.infrastructure.ai.config;
 
+import com.domainknowledge.infrastructure.ai.integration.ChatErrorTranslator;
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
 import com.domainknowledge.infrastructure.ai.integration.GenericChatErrorTranslator;
+import com.domainknowledge.infrastructure.ai.integration.ProviderErrorAdvisor;
+import com.domainknowledge.shared.util.Sleeper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,5 +38,21 @@ class ChatConfiguration {
     @Bean
     GenericChatErrorTranslator genericChatErrorTranslator(ChatProperties properties) {
         return new GenericChatErrorTranslator(properties.defaultRetryAfter());
+    }
+
+    @Bean
+    ProviderErrorAdvisor providerErrorAdvisor(ObjectProvider<ChatErrorTranslator> translators,
+            GenericChatErrorTranslator fallback, Sleeper sleeper, ChatProperties properties) {
+        return new ProviderErrorAdvisor(
+                translators.orderedStream().toList(), fallback, sleeper, properties.maxRateLimitWait());
+    }
+
+    /**
+     * O {@code ChatClient} que a regra de negócio usa: o do provedor ativo,
+     * com o advisor de erro em toda chamada.
+     */
+    @Bean
+    ChatClient chatClient(ChatClient.Builder builder, ProviderErrorAdvisor providerErrorAdvisor) {
+        return builder.defaultAdvisors(providerErrorAdvisor).build();
     }
 }

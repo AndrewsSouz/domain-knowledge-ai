@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
 import com.domainknowledge.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,9 @@ class ChatProviderIntegrationTest {
     @Autowired
     ApplicationContext context;
 
+    @Autowired
+    ChatClient chatClient;
+
     @Test
     void chatModelIsTheFake() {
         assertThat(context.getBeansOfType(ChatModel.class).values())
@@ -30,5 +34,13 @@ class ChatProviderIntegrationTest {
     @Test
     void springAiHasNoEmbeddingModel() {
         assertThat(context.getBeansOfType(EmbeddingModel.class)).isEmpty();
+    }
+
+    /** O {@code ChatClient} da aplicação chega ao fake, passando pelo advisor de erro. */
+    @Test
+    void chatClientAnswersWithTheFake() {
+        String answer = chatClient.prompt().user("Pergunta?\n\n[1] Política\ntexto").call().content();
+
+        assertThat(answer).contains(FakeChatModel.ANSWER);
     }
 }

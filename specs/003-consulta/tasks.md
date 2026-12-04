@@ -25,7 +25,7 @@ arquitetura no build.
 Fim do bloco: todo erro do provedor sai traduzido, com no máximo uma
 repetição, e o SDK do Google não repete sozinho.
 
-- [ ] T101 Exceções `Chat*`, `ChatErrorTranslator`, tradutores Gemini e
+- [x] T101 (74e5405) Exceções `Chat*`, `ChatErrorTranslator`, tradutores Gemini e
   genérico, `GeminiQuotaDetails` extraído do adaptador de embedding (os
   testes da fatia 2 continuam verdes). A6 (Gemini).
 - [ ] T102 `ProviderErrorAdvisor` com o `Sleeper` (A6, repetição).
