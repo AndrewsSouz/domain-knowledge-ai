@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Leitura de documentos (RF3, RF4). O {@code POST} do mesmo caminho fica no
+ * Leitura de documentos (spec 001, RF3 e RF4). O {@code POST} do mesmo caminho fica no
  * {@code DocumentUploadController}, do domínio de ingestão.
  */
 @RestController

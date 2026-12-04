@@ -67,17 +67,7 @@ class S3IntegrationTest {
 
         assertThatThrownBy(() -> storage.get(key))
                 .isInstanceOf(StorageObjectNotFoundException.class)
-                .extracting("key").isEqualTo(key);
-    }
-
-    @Test
-    void existsTellsWhetherTheObjectIsThere() {
-        String key = randomKey();
-        assertThat(storage.exists(key)).isFalse();
-
-        storage.put(upload(key, 1), new ByteArrayInputStream(new byte[] {42}));
-
-        assertThat(storage.exists(key)).isTrue();
+                .hasMessageContaining(key);
     }
 
     private static ObjectUpload upload(String key, long size) {

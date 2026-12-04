@@ -11,7 +11,7 @@ import org.springframework.kafka.listener.ListenerExecutionFailedException;
 import org.springframework.kafka.support.serializer.DeserializationException;
 
 /**
- * Último passo de uma mensagem que falhou (RF7): erro não retentável, ou as
+ * Último passo de uma mensagem que falhou (spec 001, RF7): erro não retentável, ou as
  * tentativas acabaram. Marca o documento {@code FAILED} com o motivo, e a
  * mensagem sai do caminho (o offset é confirmado; a partição segue).
  *

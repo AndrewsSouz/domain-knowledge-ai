@@ -14,7 +14,7 @@ import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
 class IndexingKafkaConfiguration {
 
     /**
-     * Tratamento de erro do consumidor (RF7, plan §7). O Boot liga este bean
+     * Tratamento de erro do consumidor (spec 001, RF7; plan 001 §7). O Boot liga este bean
      * no container do {@code @KafkaListener}.
      *
      * <ul>

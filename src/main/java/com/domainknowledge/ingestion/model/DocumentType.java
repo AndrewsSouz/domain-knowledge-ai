@@ -5,7 +5,7 @@ import java.util.Optional;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-/** Tipos de arquivo aceitos no upload (RF1). */
+/** Tipos de arquivo aceitos no upload (spec 001, RF1). */
 @Getter
 @RequiredArgsConstructor
 public enum DocumentType {

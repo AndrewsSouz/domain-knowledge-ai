@@ -21,6 +21,4 @@ public interface ObjectStorage {
      * @throws StorageObjectNotFoundException se o objeto não existe
      */
     InputStream get(String key);
-
-    boolean exists(String key);
 }

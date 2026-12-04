@@ -58,7 +58,7 @@ versionadas.
   do XHTML conta (o `<head>` traz o título dos metadados, e o `blank.pdf`
   "tinha" o texto `untitled`). Fixture nova `protected.pdf` (senha) no
   script, cobrindo o PDF protegido do RF2. 7 testes.*
-- [x] T202 `TextChunker` (plan §7). **A8.** *Mais o conserto de parágrafo
+- [x] T202 (4d8e3e6) `TextChunker` (plan §7). **A8.** *Mais o conserto de parágrafo
   partido pelo PDF (sem pontuação final + próximo em minúscula = um
   parágrafo só, inclusive na virada de página), visto na 702.19b do
   recorte. Política de viagens: 5 trechos; recorte 702: 18 trechos.
@@ -71,7 +71,8 @@ Gemini em teste, sem rede.
 
 - [ ] T301 `EmbeddingIntegration`, `EmbeddingPurpose`,
   `FakeEmbeddingIntegration`, escolha por chave na configuração com aviso
-  no log, checagem da dimensão (768) na subida. **A9**, RNF2.
+  no log, `EmbeddingDimensionCheck` na subida (dimensão da coluna no banco
+  × `ai.embedding.dimensions`, plan §10). **A9**, RNF2.
 - [ ] T302 `EmbeddingRateLimiter` (janela de 60 s, requisições e tokens,
   espera interrompível). Teste unitário com `Clock` controlado.
 - [ ] T303 `EmbeddingService`: divide em lotes, passa pelo limitador,
@@ -97,7 +98,7 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
 ## T5 — API
 
 - [ ] T501 `ChunkQueryService`, `ChunkController`
-  (`GET /v1/documents/{id}/chunks`), `ChunkResponse`. **A11.**
+  (`GET /v1/documents/{id}/chunks`), devolvendo o `Chunk` direto. **A11.**
 - [ ] T502 `query`: `SearchController` (`POST /v1/search`),
   `SearchRequest`, `SearchResult`, `SemanticSearchService`; `400` pra
   `query` vazia e `topK` fora da faixa, `503` com `Retry-After` quando o
@@ -109,11 +110,12 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
   `docs/demo.http` (trechos e busca) e README (chave do Gemini, como gerar
   o recorte).
 - [ ] T602 **D1:** upload do recorte 702 com a chave, progresso no log até
-  `INDEXED`, quantidade de trechos, páginas e tempo total. Conferir se a
-  702.19 inteira cabe num trecho (tamanho 500/50 do plan §7).
+  `INDEXED`, quantidade de trechos (18 na medição da T202), páginas e
+  tempo total.
 - [ ] T603 **D3:** "como funciona trample?" e outras perguntas no
   `/v1/search` → 702.19 entre os primeiros, à frente de *first strike* e
-  *deathtouch*.
+  *deathtouch*. A 702.19 não cabe num trecho só (plan §7): conferir se os
+  dois, o da 702.19a e o da 702.19b, aparecem.
 - [ ] T604 **D2:** regras completas, aplicação derrubada no meio da
   indexação e subida de novo → `INDEXED` sem trecho duplicado; espera por
   limite e consumidor vivo aparecendo no log. Uma tentativa por dia (cota).

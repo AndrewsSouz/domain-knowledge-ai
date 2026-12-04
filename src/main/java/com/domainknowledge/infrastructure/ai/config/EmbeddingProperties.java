@@ -15,7 +15,7 @@ import org.springframework.validation.annotation.Validated;
  *                            a coluna {@code vector(768)} do banco
  * @param batchSize           trechos por chamada ao provedor. No Gemini, cada
  *                            trecho do lote conta como uma requisição (plan
- *                            002, §15): o lote economiza ida e volta, não cota
+ *                            002 §15): o lote economiza ida e volta, não cota
  * @param requestsPerMinute   teto de requisições por minuto, abaixo do limite
  *                            do provedor (100 no plano gratuito)
  * @param tokensPerMinute     teto de tokens por minuto, abaixo do limite do

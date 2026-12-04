@@ -74,7 +74,7 @@ class DocumentLifecycleIntegrationTest {
 
         assertThatThrownBy(() -> lifecycle.register(newDocument(sha256)))
                 .isInstanceOf(DuplicateDocumentException.class)
-                .extracting("sha256").isEqualTo(sha256);
+                .hasMessageContaining(sha256);
         assertThat(repository.count()).isEqualTo(1);
     }
 

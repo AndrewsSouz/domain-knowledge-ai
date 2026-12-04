@@ -8,7 +8,7 @@ import org.apache.tika.Tika;
 import org.springframework.stereotype.Component;
 
 /**
- * Descobre o tipo do arquivo pelo conteúdo, não só pela extensão (RF1).
+ * Descobre o tipo do arquivo pelo conteúdo, não só pela extensão (spec 001, RF1).
  *
  * <p>O Tika lê os primeiros bytes (a "assinatura" do formato: todo PDF começa
  * com {@code %PDF-}, todo DOCX é um ZIP) e usa o nome do arquivo só como dica.

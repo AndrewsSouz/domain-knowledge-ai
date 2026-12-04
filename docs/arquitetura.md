@@ -13,9 +13,9 @@ Boot** (ADR 0002), não serviços separados. O esboço inicial está em
 | `IngestionProducer` | síncrono | Só publica o evento no Kafka. Não toca no banco. |
 | `IngestionConsumer` | assíncrono | Só recebe o evento e delega. Não toca no banco. |
 | `DocumentIndexingService` | assíncrono | Assume o documento, chama extração, chunking, embeddings e gravação dos vetores, marca o resultado. |
-| `DocumentExtractor` / `DocumentChunker` | assíncrono | Texto do arquivo / divisão em trechos. Separados pra permitir OCR no futuro. |
-| `EmbeddingService` + `EmbeddingIntegration` | assíncrono e consulta | Regra de embedding / adaptador do provedor de IA. |
-| `VectorDbIntegration` | assíncrono e consulta | Grava e busca vetores (pgvector, ADR 0003). |
+| `TextExtractor` / `TextChunker` | assíncrono | Texto do arquivo, página a página (Tika) / divisão em trechos. Separados pra permitir OCR no futuro. |
+| `EmbeddingService` + `EmbeddingIntegration` | assíncrono e consulta | Regra de embedding (lote, limite do provedor) / adaptador do provedor de IA. |
+| `ChunkRepository` + `ChunkQueryService` | assíncrono e consulta | Grava os trechos com os vetores e busca por similaridade (pgvector, ADR 0003 e 0008). Outros pacotes leem pelo `ChunkQueryService`. |
 | `S3Integration` | os dois | Grava o original no upload; lê no processamento (ADR 0005). |
 | `DocumentRepository` + `DocumentLifecycle` + `DocumentQueryService` | os dois | Metadados e ciclo de vida. O `DocumentLifecycle` é a única porta pra mudar status; o `DocumentQueryService`, pra ler. |
 | `QuestionAnsweringService` + `ChatIntegration` | consulta | Busca trechos, monta o prompt, chama o LLM, devolve resposta com fontes (§3). |
@@ -52,12 +52,12 @@ flowchart LR
     cons --> idx[DocumentIndexingService]
     idx -->|status| repo
     idx -->|get original| s3i
-    idx --> ext[DocumentExtractor]
-    idx --> chk[DocumentChunker]
+    idx --> ext[TextExtractor]
+    idx --> chk[TextChunker]
     idx --> emb[EmbeddingService]
     emb --> embi[EmbeddingIntegration]
     embi --> ai[(Gemini)]
-    idx --> vdb[VectorDbIntegration]
+    idx --> vdb[ChunkRepository]
     vdb --> pgv[("PostgreSQL + pgvector")]
 ```
 
@@ -102,13 +102,16 @@ flowchart LR
     client([Cliente]) -->|"POST /v1/questions"| qc[QuestionController]
     qc --> qa[QuestionAnsweringService]
     qa -->|"1. embed pergunta"| emb[EmbeddingService]
-    qa -->|"2. top-k trechos<br/>(+ filtro de permissão, fatia 4)"| vdb[VectorDbIntegration]
+    qa -->|"2. top-k trechos<br/>(+ filtro de permissão, fatia 4)"| vdb[ChunkQueryService]
     vdb --> pgv[("PostgreSQL + pgvector")]
     qa -->|"3. monta prompt<br/>só com os trechos"| pb[PromptBuilder]
     qa -->|"4. gera resposta"| chat[ChatIntegration]
     chat --> llm[(LLM)]
     qa -->|"5. resposta + fontes"| client
 ```
+
+Os passos 1 e 2 já existem na fatia 2 como busca semântica sem LLM
+(`POST /v1/search`); a fatia 3 acrescenta o prompt e o LLM.
 
 Sem trecho acima do limiar de similaridade, a resposta é "não encontrei isso
 nos documentos", sem chamar o LLM. Isso evita resposta inventada e economiza
@@ -155,8 +158,14 @@ mensagem = `documentId` (garante ordem por documento na mesma partição).
 }
 ```
 
-- `eventId`: pra idempotência e rastreio.
-- `sha256`: o consumidor confere se o arquivo que baixou é o mesmo que subiu.
+- `eventId`: pra rastreio (sai no log do consumidor). A idempotência vem do
+  status do documento, não do evento (§6, entrega duplicada).
+- O consumidor usa só `documentId` e `version`: o resto ele lê do banco, que
+  é a fonte da verdade (o evento pode ter sido publicado antes de uma
+  mudança no documento). O SHA-256 que ele confere contra o arquivo baixado
+  é o do banco.
+- `storageKey`, `contentType` e `sha256` descrevem o arquivo pra rastreio e
+  pra outro consumidor do tópico que não tenha acesso ao banco.
 - Sem o conteúdo do arquivo (ADR 0004).
 
 ## 6. Riscos conhecidos (registrados, resolvidos depois)

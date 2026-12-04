@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Única porta para criar um documento e mudar o status dele (plan §5). Cada
+ * Única porta para criar um documento e mudar o status dele (plan 001 §5). Cada
  * transição é um {@code UPDATE} condicional: devolve {@code true} se valeu e
  * {@code false} se o documento não estava num estado de origem aceito (ou não
  * existe). Quem chama decide o que fazer com o {@code false}.
@@ -39,11 +39,11 @@ public class DocumentLifecycle {
     /**
      * {@code RECEIVED}: o consumidor pode ser mais rápido que o upload gravar
      * {@code QUEUED}. {@code PROCESSING}: a aplicação caiu no meio e o Kafka
-     * reentregou a mensagem (RF6).
+     * reentregou a mensagem (spec 001, RF6).
      */
     private static final Set<DocumentStatus> CLAIMABLE = Set.of(RECEIVED, QUEUED, PROCESSING);
 
-    /** {@code RECEIVED}: a publicação falhou. {@code FAILED}: a indexação falhou (RF2). */
+    /** {@code RECEIVED}: a publicação falhou. {@code FAILED}: a indexação falhou (spec 001, RF2). */
     private static final Set<DocumentStatus> RETRYABLE = Set.of(RECEIVED, FAILED);
 
     private final DocumentRepository repository;

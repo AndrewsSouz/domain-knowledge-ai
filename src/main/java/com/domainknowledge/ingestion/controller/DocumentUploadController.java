@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-/** Upload de documento (RF1, RF2). Fino: monta o pedido, chama o serviço, escolhe o status HTTP. */
+/** Upload de documento (spec 001, RF1 e RF2). Fino: monta o pedido, chama o serviço, escolhe o status HTTP. */
 @RestController
 @RequestMapping("/v1/documents")
 @RequiredArgsConstructor

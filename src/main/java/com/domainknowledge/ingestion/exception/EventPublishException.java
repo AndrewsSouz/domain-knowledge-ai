@@ -6,7 +6,7 @@ import lombok.Getter;
 /**
  * O Kafka não confirmou o evento a tempo. O documento fica em
  * {@code RECEIVED} e a API responde {@code 503} com o {@code documentId}
- * (RF8); reenviar o mesmo arquivo tenta de novo (RF2).
+ * (spec 001, RF8); reenviar o mesmo arquivo tenta de novo (RF2).
  */
 @Getter
 public class EventPublishException extends RuntimeException {

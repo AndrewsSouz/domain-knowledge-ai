@@ -5,7 +5,7 @@ import com.domainknowledge.document.model.Document;
 /**
  * Resultado do upload. {@code sealed}: só existem estes dois casos, e um
  * {@code switch} sobre ele que esqueça um caso não compila. O controller usa
- * isso pra escolher entre {@code 202} e {@code 200} (plan §4).
+ * isso pra escolher entre {@code 202} e {@code 200} (plan 001 §4).
  */
 public sealed interface UploadResult {
 

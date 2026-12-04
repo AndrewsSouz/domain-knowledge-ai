@@ -4,7 +4,7 @@ import java.util.UUID;
 import org.slf4j.MDC;
 
 /**
- * Contexto dos logs (RNF3). O MDC é um mapa por thread que o logger põe em
+ * Contexto dos logs (spec 001, RNF3). O MDC é um mapa por thread que o logger põe em
  * cada linha: com o {@code documentId} nele, todas as linhas do fluxo de um
  * documento saem com {@code [id]}, dos dois lados do Kafka, sem repetir o id
  * em cada mensagem. O padrão está no {@code application.yml}

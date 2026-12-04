@@ -3,6 +3,9 @@
 - **Status:** aceito
 - **Data:** 2026-11-30
 - **Spec:** 002-indexacao §5 e §7, item 2
+- **Substitui:** 0003, só no ponto `VectorDbIntegration` (interface própria
+  pro banco vetorial); o resto do 0003 (pgvector no mesmo Postgres,
+  transação conjunta) continua valendo.
 
 ## Contexto
 
@@ -24,6 +27,13 @@ chave estrangeira pro `document` com `on delete cascade`, página de início
 e fim em colunas, versão do documento, modelo do embedding, e índice HNSW
 por distância de cosseno. A busca filtra o status do documento com `JOIN`.
 
+Sem interface na frente (o `VectorDbIntegration` que o ADR 0003 previa): o
+`ChunkRepository` é uma classe concreta, como o `DocumentRepository`. A
+tabela de trechos depende de `JOIN` com `document` e da transação do
+`INDEXED`, coisas que só existem porque os vetores estão no mesmo Postgres;
+uma interface que escondesse isso prometeria uma troca de banco que não sai
+de graça.
+
 ## Alternativas consideradas
 
 - **`VectorStore` do Spring AI:** pouco código, mas a página e o documento
@@ -42,5 +52,7 @@ por distância de cosseno. A busca filtra o status do documento com `JOIN`.
 - A gravação dos trechos e o `INDEXED` são uma transação só.
 - Permissão por documento (fatia 4) vira um `JOIN` a mais na busca.
 - O SQL da busca é nosso, com o operador `<=>` e o cast pra `vector` à mão.
+- Trocar o pgvector por um banco vetorial dedicado deixa de ser trocar uma
+  implementação: muda o repositório, a transação e o filtro de permissão.
 - A dimensão está no tipo da coluna (`vector(768)`): trocar de dimensão é
   migration nova e reindexação.

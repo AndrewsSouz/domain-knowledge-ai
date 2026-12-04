@@ -9,7 +9,7 @@ import com.domainknowledge.document.model.Document;
  *
  * <p>Precisa poder ser repetido sem efeito duplicado: o Kafka entrega "pelo
  * menos uma vez", e um documento em {@code PROCESSING} é processado de novo
- * depois de uma queda (RF6).
+ * depois de uma queda (spec 001, RF6).
  */
 public interface DocumentIndexer {
 

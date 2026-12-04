@@ -51,7 +51,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "Documento não encontrado", e.getMessage());
     }
 
-    /** RF8: o documento ficou {@code RECEIVED}; o {@code documentId} vai na resposta. */
+    /** Spec 001, RF8: o documento ficou {@code RECEIVED}; o {@code documentId} vai na resposta. */
     @ExceptionHandler(EventPublishException.class)
     ProblemDetail publishFailed(EventPublishException e) {
         log.warn("Falha ao publicar o evento do documento {}", e.getDocumentId(), e);

@@ -34,7 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * Orquestra o upload (plan §6): valida, calcula o hash, trata duplicado,
+ * Orquestra o upload (plan 001 §6): valida, calcula o hash, trata duplicado,
  * grava no storage, registra e publica.
  *
  * <p>Ordem storage → banco → Kafka, de propósito, e sem uma transação em volta
@@ -48,7 +48,7 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 public class DocumentUploadService {
 
-    /** Duplicado nesses estados volta pra fila (RF2): a publicação ou a indexação falhou. */
+    /** Duplicado nesses estados volta pra fila (spec 001, RF2): a publicação ou a indexação falhou. */
     private static final Set<DocumentStatus> REQUEUEABLE = Set.of(RECEIVED, FAILED);
 
     private final ContentTypeDetector contentTypeDetector;

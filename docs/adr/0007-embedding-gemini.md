@@ -16,8 +16,8 @@ como a aplicação fala com ele.
 
 O plano gratuito limita o modelo de embedding a 100 requisições e 30 mil
 tokens por minuto e 1.000 requisições por dia (medido em 23/11/2026). As
-regras completas do corpus de demonstração têm ~220 mil tokens: indexar
-leva vários minutos, e a aplicação precisa distinguir "espere um minuto"
+regras completas do corpus de demonstração têm ~250 mil tokens (medido com
+o contador do próprio modelo): indexar leva vários minutos, e a aplicação precisa distinguir "espere um minuto"
 de "a cota do dia acabou", que pedem reações opostas.
 
 ## Decisão

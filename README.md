@@ -6,7 +6,7 @@ conteúdo, e qualquer pessoa autorizada pergunta em linguagem natural e recebe
 a resposta **com as fontes**.
 
 > **Status:** em construção. Fatia 1 de 5 (ingestão) entregue na 0.1.0;
-> a próxima é a indexação. Veja o [roadmap](docs/roadmap.md).
+> a indexação (fatia 2) está em andamento. Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 

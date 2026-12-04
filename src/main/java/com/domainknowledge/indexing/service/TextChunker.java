@@ -1,7 +1,7 @@
 package com.domainknowledge.indexing.service;
 
 import com.domainknowledge.indexing.config.IndexingProperties;
-import com.domainknowledge.indexing.model.TextChunk;
+import com.domainknowledge.indexing.model.Chunk;
 import com.domainknowledge.indexing.model.TextSection;
 import com.domainknowledge.shared.util.TokenEstimator;
 import java.text.BreakIterator;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Quebra o texto de um documento em trechos (<i>chunks</i>) do tamanho
- * configurado (spec 002, RF3; plan §7).
+ * configurado (spec 002, RF3; plan 002 §7).
  *
  * <ul>
  *   <li>Conserta parágrafo partido pelo PDF: o leitor de PDF às vezes vê fim
@@ -48,24 +48,24 @@ public class TextChunker {
 
     private final IndexingProperties properties;
 
-    public List<TextChunk> split(List<TextSection> sections) {
+    public List<Chunk> split(List<TextSection> sections) {
         int targetChars = TokenEstimator.chars(properties.chunk().targetTokens());
         int overlapChars = TokenEstimator.chars(properties.chunk().overlapTokens());
 
-        List<TextChunk> chunks = new ArrayList<>();
+        List<Chunk> chunks = new ArrayList<>();
         List<Piece> current = new ArrayList<>();
-        boolean hasNewText = false;
+        // Nenhum pedaço passa do alvo sozinho (pieces garante): quem estoura é
+        // sempre o pedaço somado ao que já estava no trecho.
         for (Piece piece : pieces(sections, targetChars)) {
             current.add(piece);
-            if (hasNewText && length(current) > targetChars) {
+            if (length(current) > targetChars) {
                 current.removeLast();
                 chunks.add(chunk(chunks.size(), current));
                 current = overlap(current, overlapChars);
                 current.add(piece);
             }
-            hasNewText = true;
         }
-        if (hasNewText) {
+        if (!current.isEmpty()) {
             chunks.add(chunk(chunks.size(), current));
         }
         return chunks;
@@ -144,8 +144,8 @@ public class TextChunker {
         return tail;
     }
 
-    private static TextChunk chunk(int index, List<Piece> pieces) {
-        return TextChunk.builder()
+    private static Chunk chunk(int index, List<Piece> pieces) {
+        return Chunk.builder()
                 .index(index)
                 .content(join(pieces))
                 .pageStart(pieces.getFirst().firstPage())

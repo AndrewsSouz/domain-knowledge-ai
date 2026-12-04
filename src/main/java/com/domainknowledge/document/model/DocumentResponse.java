@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 import lombok.Builder;
 
-/** O documento como a API devolve (plan §4). Não expõe a chave interna do storage. */
+/** O documento como a API devolve (plan 001 §4). Não expõe a chave interna do storage. */
 @Builder
 public record DocumentResponse(
         UUID id,

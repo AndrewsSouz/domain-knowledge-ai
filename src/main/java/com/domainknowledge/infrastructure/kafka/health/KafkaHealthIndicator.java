@@ -10,7 +10,7 @@ import org.springframework.boot.health.contributor.Health;
 import org.springframework.stereotype.Component;
 
 /**
- * Entra no {@code /actuator/health} como {@code kafka} (RNF4). O Spring Boot 4
+ * Entra no {@code /actuator/health} como {@code kafka} (spec 001, RNF4). O Spring Boot 4
  * não traz um indicador de Kafka pronto. Pergunta ao cluster quem são os
  * brokers: se responde em 3 s, está de pé. Qualquer exceção vira {@code DOWN}.
  */

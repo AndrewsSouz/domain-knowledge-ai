@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/** Só recebe o evento e delega; não toca no banco. Grupo {@code indexing} (plan §7). */
+/** Só recebe o evento e delega; não toca no banco. Grupo {@code indexing} (plan 001 §7). */
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -22,7 +22,7 @@ class MarkFailedRecovererTest {
     void marksTheDocumentFailedWithTheListenerReason() {
         UUID id = UUID.randomUUID();
         var failure = new ListenerExecutionFailedException("falhou",
-                new ChecksumMismatchException(id, "a".repeat(64), "b".repeat(64)));
+                new ChecksumMismatchException("a".repeat(64), "b".repeat(64)));
 
         recoverer.accept(record(id.toString()), failure);
 

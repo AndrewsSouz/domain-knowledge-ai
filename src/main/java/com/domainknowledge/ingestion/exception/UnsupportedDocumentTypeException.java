@@ -1,6 +1,6 @@
 package com.domainknowledge.ingestion.exception;
 
-/** Arquivo que não é PDF nem DOCX pelo conteúdo (RF1, {@code 415}). */
+/** Arquivo que não é PDF nem DOCX pelo conteúdo (spec 001, RF1, {@code 415}). */
 public class UnsupportedDocumentTypeException extends RuntimeException {
 
     public UnsupportedDocumentTypeException(String filename) {

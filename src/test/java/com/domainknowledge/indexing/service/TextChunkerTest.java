@@ -3,7 +3,7 @@ package com.domainknowledge.indexing.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.domainknowledge.indexing.config.IndexingProperties;
-import com.domainknowledge.indexing.model.TextChunk;
+import com.domainknowledge.indexing.model.Chunk;
 import com.domainknowledge.indexing.model.TextSection;
 import com.domainknowledge.ingestion.model.DocumentType;
 import java.io.IOException;
@@ -20,9 +20,9 @@ class TextChunkerTest {
 
     @Test
     void shortTextBecomesASingleChunk() {
-        List<TextChunk> chunks = chunker.split(List.of(page(3, "Um parágrafo curto.")));
+        List<Chunk> chunks = chunker.split(List.of(page(3, "Um parágrafo curto.")));
 
-        assertThat(chunks).containsExactly(TextChunk.builder()
+        assertThat(chunks).containsExactly(Chunk.builder()
                 .index(0).content("Um parágrafo curto.").pageStart(3).pageEnd(3).build());
     }
 
@@ -34,10 +34,10 @@ class TextChunkerTest {
 
     @Test
     void chunksStayNearTheTargetSizeAndAreNumberedInOrder() {
-        List<TextChunk> chunks = chunker.split(List.of(page(1, paragraphs(12, 80))));
+        List<Chunk> chunks = chunker.split(List.of(page(1, paragraphs(12, 80))));
 
         assertThat(chunks).hasSizeGreaterThan(3);
-        assertThat(chunks).extracting(TextChunk::index)
+        assertThat(chunks).extracting(Chunk::index)
                 .containsExactlyElementsOf(IntStream.range(0, chunks.size()).boxed().toList());
         // Alvo (200) + sobreposição (40) + separador.
         assertThat(chunks).allSatisfy(chunk -> assertThat(chunk.content().length()).isLessThanOrEqualTo(242));
@@ -45,7 +45,7 @@ class TextChunkerTest {
 
     @Test
     void paragraphsThatFitAreNeverSplit() {
-        List<TextChunk> chunks = chunker.split(List.of(page(1, paragraphs(12, 80))));
+        List<Chunk> chunks = chunker.split(List.of(page(1, paragraphs(12, 80))));
 
         for (int i = 0; i < 12; i++) {
             String paragraph = paragraph(i, 80);
@@ -63,7 +63,7 @@ class TextChunkerTest {
                 Segundo parágrafo, que não cabe junto com o primeiro e por isso abre um novo trecho \
                 com bastante texto pra passar do limite.""";
 
-        List<TextChunk> chunks = chunker.split(List.of(page(1, text)));
+        List<Chunk> chunks = chunker.split(List.of(page(1, text)));
 
         assertThat(chunks).hasSize(2);
         assertThat(chunks.get(0).content()).endsWith("Frase final curta.");
@@ -79,7 +79,7 @@ class TextChunkerTest {
                 Segundo parágrafo, que não cabe junto com o primeiro e por isso abre um novo trecho \
                 com bastante texto pra passar do limite.""";
 
-        List<TextChunk> chunks = chunker.split(List.of(page(1, text)));
+        List<Chunk> chunks = chunker.split(List.of(page(1, text)));
 
         assertThat(chunks).hasSize(2);
         assertThat(chunks.get(1).content()).startsWith("Segundo parágrafo");
@@ -91,7 +91,7 @@ class TextChunkerTest {
                 .mapToObj(i -> "Esta é a frase número %d do parágrafo grande.".formatted(i))
                 .reduce((a, b) -> a + " " + b).orElseThrow();
 
-        List<TextChunk> chunks = chunker.split(List.of(page(1, sentences)));
+        List<Chunk> chunks = chunker.split(List.of(page(1, sentences)));
 
         assertThat(chunks).hasSizeGreaterThan(1);
         assertThat(chunks).allSatisfy(chunk -> {
@@ -104,7 +104,7 @@ class TextChunkerTest {
     void sentenceLongerThanTheTargetIsCutAtASpace() {
         String words = IntStream.range(0, 100).mapToObj(i -> "palavra" + i).reduce((a, b) -> a + " " + b).orElseThrow();
 
-        List<TextChunk> chunks = chunker.split(List.of(page(1, words)));
+        List<Chunk> chunks = chunker.split(List.of(page(1, words)));
 
         assertThat(chunks).hasSizeGreaterThan(1);
         List<String> wordsInChunks = chunks.stream()
@@ -117,7 +117,7 @@ class TextChunkerTest {
 
     @Test
     void chunkRemembersTheFirstAndLastPage() {
-        List<TextChunk> chunks = chunker.split(List.of(
+        List<Chunk> chunks = chunker.split(List.of(
                 page(1, "Fim do capítulo, na primeira página."),
                 page(2, "Começo do próximo, na segunda página.")));
 
@@ -131,7 +131,7 @@ class TextChunkerTest {
 
     @Test
     void docxChunksHaveNoPage() {
-        List<TextChunk> chunks = chunker.split(List.of(TextSection.builder().text(paragraphs(6, 80)).build()));
+        List<Chunk> chunks = chunker.split(List.of(TextSection.builder().text(paragraphs(6, 80)).build()));
 
         assertThat(chunks).isNotEmpty().allSatisfy(chunk -> {
             assertThat(chunk.pageStart()).isNull();
@@ -141,14 +141,14 @@ class TextChunkerTest {
 
     @Test
     void joinsLinesAndHyphenatedWordsOfThePdf() {
-        List<TextChunk> chunks = chunker.split(List.of(page(1, "A infor-\nmação quebrada\nem linhas   e espaços.")));
+        List<Chunk> chunks = chunker.split(List.of(page(1, "A infor-\nmação quebrada\nem linhas   e espaços.")));
 
         assertThat(chunks.getFirst().content()).isEqualTo("A informação quebrada em linhas e espaços.");
     }
 
     @Test
     void joinsAParagraphThatThePdfSplitInTheMiddleOfASentence() {
-        List<TextChunk> chunks = chunker.split(List.of(
+        List<Chunk> chunks = chunker.split(List.of(
                 page(7, "A regra vale para a criatura\n\nque está bloqueando."),
                 page(8, "Esta frase termina sem ponto e\n\nContinua? Não: começa com maiúscula.")));
 
@@ -162,7 +162,7 @@ class TextChunkerTest {
 
     @Test
     void paragraphSplitByThePageBreakKeepsBothPages() {
-        List<TextChunk> chunks = chunker.split(List.of(
+        List<Chunk> chunks = chunker.split(List.of(
                 page(7, "Texto da página sete que continua"),
                 page(8, "na página oito.")));
 
@@ -178,7 +178,7 @@ class TextChunkerTest {
         TextChunker realSize = chunker(500, 50);
         List<TextSection> pages = extractor().extract(fixture("travel-policy.pdf"), DocumentType.PDF);
 
-        List<TextChunk> chunks = realSize.split(pages);
+        List<Chunk> chunks = realSize.split(pages);
 
         assertThat(chunks).hasSizeBetween(3, 6);
         assertThat(chunks.getFirst().pageStart()).isEqualTo(1);

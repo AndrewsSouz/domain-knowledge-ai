@@ -13,7 +13,6 @@ import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 
 /** {@link ObjectStorage} sobre a API S3 (AWS SDK v2). */
 @Component
@@ -49,20 +48,6 @@ class S3Integration implements ObjectStorage {
             throw new StorageObjectNotFoundException(key, e);
         } catch (SdkException e) {
             throw new StorageException("Falha ao ler do storage: " + key, e);
-        }
-    }
-
-    @Override
-    public boolean exists(String key) {
-        try {
-            s3Client.headObject(request -> request.bucket(properties.bucket()).key(key));
-            return true;
-        } catch (SdkException e) {
-            // HEAD não tem corpo, então o "não existe" chega só como 404.
-            if (e instanceof S3Exception s3 && s3.statusCode() == 404) {
-                return false;
-            }
-            throw new StorageException("Falha ao consultar o storage: " + key, e);
         }
     }
 }

@@ -1,6 +1,6 @@
 # Plano técnico — Fatia 2, indexação (spec 002)
 
-Derivado da spec 002 v0.2.0. Aqui fica o "como"; o "por quê" das escolhas
+Derivado da spec 002 v0.2.1. Aqui fica o "como"; o "por quê" das escolhas
 maiores está nos ADRs 0007 (modelo e acesso ao provedor) e 0008 (tabela
 própria de trechos). Nomes de código em inglês.
 
@@ -60,10 +60,14 @@ O resultado está no §15 e fixou o `batch-size` do §11.
 document/            (sem mudança)
 ingestion/           (sem mudança)
 indexing/
+  config/       IndexingProperties, EmbeddingDimensionCheck (§10)
   controller/   ChunkController           GET /v1/documents/{id}/chunks (RF9)
   exception/    TextExtractionException, NoExtractableTextException
-  model/        ExtractedText, TextSection, TextChunk, NewChunk,
-                ChunkResponse, SimilarChunk
+  model/        TextSection               uma página do PDF, ou o DOCX inteiro
+                Chunk                     trecho sem vetor: sai do TextChunker,
+                                          volta na leitura e na API
+                NewChunk                  trecho com vetor, pra gravar
+                SimilarChunk              resultado da busca, com o score
   repository/   ChunkRepository           JdbcTemplate (sem JPA: tipo vector)
   service/      DocumentIndexingService   (muda: transação do RF5)
                 DocumentIndexer           (muda: devolve os trechos)
@@ -73,18 +77,25 @@ indexing/
                 ChunkWriter               grava trechos + INDEXED, uma transação
                 ChunkQueryService         leitura pros outros pacotes
 query/               (novo; a fatia 3 acrescenta o LLM aqui)
+  config/       SearchProperties
   controller/   SearchController          POST /v1/search (RF10)
   model/        SearchRequest, SearchResult
   service/      SemanticSearchService
 infrastructure/ai/   (novo)
-  config/       EmbeddingProperties, EmbeddingConfiguration (escolhe real ou fake)
+  config/       EmbeddingProperties, GeminiProperties,
+                EmbeddingConfiguration    escolhe real ou fake
   exception/    EmbeddingException e filhas (§6.4)
   integration/  EmbeddingIntegration (interface, ADR 0006),
                 GeminiEmbeddingIntegration, FakeEmbeddingIntegration
   model/        EmbeddingPurpose (DOCUMENT, QUERY)
   service/      EmbeddingService          lote, limite, espera no 429
                 EmbeddingRateLimiter      janela de 1 min (RPM e TPM)
+shared/util/         TokenEstimator       tokens estimados por caractere (§6.4)
 ```
+
+- Propriedades em records com `@ConfigurationProperties`, registrados pelo
+  `@ConfigurationPropertiesScan` da aplicação: sem uma classe de
+  configuração por pacote só pra ligar as propriedades.
 
 - Dono da tabela `chunk`: `indexing`. O `query` lê pelo
   `ChunkQueryService`, nunca pelo repositório (ADR 0002).
@@ -137,10 +148,14 @@ infrastructure/ai/   (novo)
 ```java
 public interface EmbeddingIntegration {
     String model();        // "gemini-embedding-2" ou "fake", gravado no trecho (RNF3)
-    int dimensions();      // 768
     List<float[]> embed(List<String> texts, EmbeddingPurpose purpose);
 }
 ```
+
+A dimensão não faz parte da interface: os dois adaptadores leem
+`ai.embedding.dimensions` (o Gemini manda como `outputDimensionality`, o
+fake gera o vetor desse tamanho), e a checagem do §10 compara a propriedade
+com o banco.
 
 Uma chamada = um lote. Quem divide em lotes e respeita limite é o
 `EmbeddingService`; o adaptador só fala HTTP e traduz erro.
@@ -320,9 +335,13 @@ create index idx_chunk_embedding on chunk using hnsw (embedding vector_cosine_op
 
 - **`id` determinístico:** UUID v3 (por nome) de
   `documentId:version:index`, como a arquitetura §5 já previa.
-- **Dimensão no tipo da coluna:** `vector(768)`. Na subida, a aplicação
-  confere se a dimensão do provedor configurado é 768 e falha com mensagem
-  clara se não for. Trocar de dimensão = migration nova + reindexar (RNF3).
+- **Dimensão no tipo da coluna:** `vector(768)`. Na subida, o
+  `EmbeddingDimensionCheck` (em `indexing`, dono da tabela) lê a dimensão
+  da própria coluna (`atttypmod` de `chunk.embedding` no `pg_attribute`) e
+  compara com `ai.embedding.dimensions`; diferente, a subida falha com
+  mensagem clara. O 768 fica escrito só na migration e no `application.yml`,
+  sem um terceiro lugar no Java. Trocar de dimensão = migration nova +
+  reindexar (RNF3).
 - **`embedding_model`** grava o modelo; a busca filtra por ele, então
   vetores de outro modelo nunca são comparados com a pergunta.
 - **HNSW:** índice de vizinhos aproximados. Com dezenas a centenas de
@@ -379,15 +398,15 @@ search:
 
 `.env.example` ganha `GEMINI_API_KEY=` vazia (RNF6). Propriedades em
 records com `@ConfigurationProperties` e `@Validated`, como o
-`StorageProperties`.
+`StorageProperties`, registrados pelo `@ConfigurationPropertiesScan` (§4).
 
 ## 12. API
 
 **`GET /v1/documents/{id}/chunks?page=0&size=20`** (RF9)
 
-- `PagedModel<ChunkResponse>` (o mesmo formato do `GET /v1/documents`),
-  ordenado por `chunk_index`. `ChunkResponse(index, content, pageStart,
-  pageEnd)`, sem o vetor.
+- `PagedModel<Chunk>` (o mesmo formato do `GET /v1/documents`), ordenado
+  por `chunk_index`. O `Chunk(index, content, pageStart, pageEnd)` vai
+  direto na resposta, sem DTO à parte: não tem vetor nem nada interno.
 - Documento inexistente → `404` (o `DocumentNotFoundException` da fatia 1,
   pelo `DocumentQueryService`). Existe mas não está `INDEXED` → página
   vazia.
@@ -437,7 +456,8 @@ records com `@ConfigurationProperties` e `@Validated`, como o
 
 - **Fixtures novas** em `src/test/resources/fixtures/`:
   `travel-policy.pdf` e `travel-policy.docx` (política de viagens
-  fictícia, ~1.200 palavras, 9 seções; o PDF tem 4 páginas), `blank.pdf` (uma página sem texto) e
+  fictícia, ~1.200 palavras, 9 seções; o PDF tem 4 páginas), `blank.pdf` (uma página sem texto),
+  `protected.pdf` (com senha, RF2; acrescentada na T201) e
   `not-a-docx.docx` (ZIP qualquer). Gerados por um script Python
   (`scripts/fixtures/generate_fixtures.py`, com `reportlab` pro PDF e
   `python-docx` pro DOCX, versões fixas, rodado com

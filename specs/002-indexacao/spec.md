@@ -2,10 +2,10 @@
 id: "002"
 slug: indexacao
 titulo: "Fatia 2 — Indexação"
-versao: "0.2.0"
+versao: "0.2.1"
 status: aprovada
 criada_em: 2026-11-23
-revisada_em: 2026-11-30
+revisada_em: 2026-12-03
 implementacao: "—"
 ---
 
@@ -86,7 +86,7 @@ documento vai pra `FAILED` com uma mensagem que diga isso (reenviar no dia
 seguinte), em vez de ficar tentando por horas.
 
 **RF8 — Documento longo.** Indexar um documento grande leva minutos (as
-Comprehensive Rules, ~220 mil tokens, levam pelo menos ~8 min no plano
+Comprehensive Rules, ~250 mil tokens, levam pelo menos ~9 min no plano
 gratuito). Durante esse tempo o consumidor do Kafka não pode ser
 considerado morto pelo grupo, senão a mensagem é entregue de novo pra
 outro consumidor e o documento é processado duas vezes em paralelo.
@@ -134,8 +134,9 @@ provedor não pesa neles. As fixtures de uma página da fatia 1 não bastam pra
 testar trechos, sobreposição e página; esta fatia acrescenta um documento
 corporativo fictício, escrito pelo projeto (sem texto de terceiros): uma
 política de viagens de uma empresa inventada, com 3 a 4 páginas
-(~1.500 palavras) e seções de assunto bem distinto (reembolso, hospedagem,
-adiantamento), em PDF e DOCX gerados por editor de texto e versionados em
+(~1.200 palavras) e seções de assunto bem distinto (reembolso, hospedagem,
+adiantamento), em PDF e DOCX gerados por script a partir de um texto
+versionado (o plan registra como), e versionados em
 `src/test/resources/fixtures/`.
 
 - **A1** Upload da política de viagens em PDF → em até 10 s, `INDEXED` e
@@ -168,10 +169,10 @@ fora do repositório (`docs/corpus/`):
 
 - **Recorte 702:** as páginas das regras 702.1 a 702.22 (habilidades de
   palavra-chave: *flying*, *deathtouch*, *trample*...), recortadas do PDF
-  completo; o plan registra o comando. ~4.500 palavras, ~6 mil tokens,
-  ~12 trechos: indexa em menos de um minuto e cabe dezenas de vezes na cota
+  completo; o plan registra o comando. ~4.500 palavras, ~7 mil tokens,
+  18 trechos: indexa em menos de um minuto e cabe dezenas de vezes na cota
   diária, então dá pra repetir à vontade.
-- **Regras completas:** ~220 mil tokens, ~500 trechos, ≥ ~8 min e cerca de
+- **Regras completas:** ~250 mil tokens, ~500 trechos, ≥ ~9 min e cerca de
   metade da cota diária por indexação (RF7). Só onde o tamanho é o que se
   quer mostrar.
 
@@ -214,7 +215,7 @@ fora do repositório (`docs/corpus/`):
    da cota diária. Trechos menores achariam regras mais específicas, mas não
    cabem na cota. O plan fixa o número depois de um teste com o corpus.
 
-## 8. Em aberto (o plan responde)
+## 8. Em aberto (respondido no plan §1)
 
 1. **O envio em lote conta como uma requisição?** A API aceita vários
    trechos num pedido só (cada um no seu `Content`). Se a cota contar o
