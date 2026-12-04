@@ -1,5 +1,7 @@
-package com.domainknowledge.infrastructure.ai.integration;
+package com.domainknowledge.support;
 
+import com.domainknowledge.infrastructure.ai.integration.EmbeddingIntegration;
+import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegration;
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
 import java.util.ArrayList;
 import java.util.Collections;

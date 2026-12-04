@@ -2,8 +2,8 @@ package com.domainknowledge.ingestion.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.domainknowledge.ingestion.IngestionFixtures;
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
+import com.domainknowledge.support.IngestionFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import com.domainknowledge.support.TopicReader;
 import java.util.List;

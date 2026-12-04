@@ -1,6 +1,6 @@
 package com.domainknowledge.indexing.repository;
 
-import static com.domainknowledge.document.DocumentFixtures.newDocument;
+import static com.domainknowledge.support.DocumentFixtures.newDocument;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;

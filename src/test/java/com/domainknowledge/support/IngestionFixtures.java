@@ -1,4 +1,4 @@
-package com.domainknowledge.ingestion;
+package com.domainknowledge.support;
 
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
 import java.time.Instant;

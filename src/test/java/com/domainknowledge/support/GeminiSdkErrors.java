@@ -1,4 +1,4 @@
-package com.domainknowledge.infrastructure.ai.integration;
+package com.domainknowledge.support;
 
 import com.google.genai.errors.ApiException;
 import java.io.IOException;
@@ -17,17 +17,17 @@ import org.springframework.core.io.ClassPathResource;
  * mensagem como o SDK formata de verdade, não uma imitação; se o SDK mudar
  * o formato num upgrade, o teste quebra.
  */
-final class GeminiSdkErrors {
+public final class GeminiSdkErrors {
 
     private GeminiSdkErrors() {
     }
 
     /** Como o {@code GoogleGenAiChatModel} entrega: a exceção do SDK embrulhada. */
-    static RuntimeException fromFixture(int code, String reason, String fixture) {
+    public static RuntimeException fromFixture(int code, String reason, String fixture) {
         return fromBody(code, reason, read(fixture));
     }
 
-    static RuntimeException fromBody(int code, String reason, String body) {
+    public static RuntimeException fromBody(int code, String reason, String body) {
         Response response = new Response.Builder()
                 .request(new Request.Builder().url("https://generativelanguage.googleapis.com/").build())
                 .protocol(Protocol.HTTP_1_1)

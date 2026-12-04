@@ -1,8 +1,10 @@
-package com.domainknowledge.infrastructure.ai.integration;
+package com.domainknowledge.infrastructure.ai.advisor;
 
 import com.domainknowledge.infrastructure.ai.exception.ChatException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
+import com.domainknowledge.infrastructure.ai.translator.ChatErrorTranslator;
+import com.domainknowledge.infrastructure.ai.translator.GenericChatErrorTranslator;
 import com.domainknowledge.shared.util.DurationFormat;
 import com.domainknowledge.shared.util.Sleeper;
 import java.time.Duration;

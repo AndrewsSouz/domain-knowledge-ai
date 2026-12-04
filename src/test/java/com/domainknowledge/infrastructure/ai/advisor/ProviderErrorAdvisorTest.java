@@ -1,17 +1,20 @@
-package com.domainknowledge.infrastructure.ai.integration;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+package com.domainknowledge.infrastructure.ai.advisor;
 
 import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
+import com.domainknowledge.infrastructure.ai.translator.GeminiChatErrorTranslator;
+import com.domainknowledge.infrastructure.ai.translator.GenericChatErrorTranslator;
 import com.domainknowledge.shared.util.Sleeper;
+import com.domainknowledge.support.GeminiSdkErrors;
+import com.domainknowledge.support.ScriptedChatModel;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Spec 003, A6 (repetição): o advisor num {@code ChatClient} de verdade, sobre

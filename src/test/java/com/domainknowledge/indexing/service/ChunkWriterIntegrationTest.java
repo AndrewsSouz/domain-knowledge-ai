@@ -3,7 +3,6 @@ package com.domainknowledge.indexing.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.domainknowledge.document.DocumentFixtures;
 import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.repository.DocumentRepository;
@@ -11,6 +10,7 @@ import com.domainknowledge.document.service.DocumentLifecycle;
 import com.domainknowledge.indexing.model.NewChunk;
 import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegration;
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
+import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;

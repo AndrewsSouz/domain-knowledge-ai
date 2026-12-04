@@ -1,6 +1,6 @@
 package com.domainknowledge.infrastructure.ai.config;
 
-import com.domainknowledge.infrastructure.ai.integration.GeminiChatErrorTranslator;
+import com.domainknowledge.infrastructure.ai.translator.GeminiChatErrorTranslator;
 import com.google.genai.Client;
 import com.google.genai.types.HttpOptions;
 import com.google.genai.types.HttpRetryOptions;

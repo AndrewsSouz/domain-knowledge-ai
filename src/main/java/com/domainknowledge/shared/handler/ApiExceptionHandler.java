@@ -1,4 +1,4 @@
-package com.domainknowledge.shared.controller;
+package com.domainknowledge.shared.handler;
 
 import com.domainknowledge.document.exception.DocumentNotFoundException;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingQuotaExhaustedException;

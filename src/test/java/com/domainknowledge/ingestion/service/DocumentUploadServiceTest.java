@@ -1,6 +1,6 @@
 package com.domainknowledge.ingestion.service;
 
-import static com.domainknowledge.document.DocumentFixtures.documentIn;
+import static com.domainknowledge.support.DocumentFixtures.documentIn;
 import static com.domainknowledge.document.model.DocumentStatus.FAILED;
 import static com.domainknowledge.document.model.DocumentStatus.QUEUED;
 import static com.domainknowledge.document.model.DocumentStatus.RECEIVED;

@@ -1,7 +1,7 @@
 package com.domainknowledge.ingestion.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static com.domainknowledge.document.DocumentFixtures.documentIn;
+import static com.domainknowledge.support.DocumentFixtures.documentIn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 

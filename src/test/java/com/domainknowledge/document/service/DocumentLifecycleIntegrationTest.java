@@ -5,8 +5,8 @@ import static com.domainknowledge.document.model.DocumentStatus.INDEXED;
 import static com.domainknowledge.document.model.DocumentStatus.PROCESSING;
 import static com.domainknowledge.document.model.DocumentStatus.QUEUED;
 import static com.domainknowledge.document.model.DocumentStatus.RECEIVED;
-import static com.domainknowledge.document.DocumentFixtures.newDocument;
-import static com.domainknowledge.document.DocumentFixtures.randomSha256;
+import static com.domainknowledge.support.DocumentFixtures.newDocument;
+import static com.domainknowledge.support.DocumentFixtures.randomSha256;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

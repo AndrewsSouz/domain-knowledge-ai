@@ -7,8 +7,8 @@ import static org.mockito.Mockito.mock;
 
 import com.domainknowledge.indexing.service.DocumentIndexingService;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingInterruptedException;
-import com.domainknowledge.ingestion.IngestionFixtures;
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
+import com.domainknowledge.support.IngestionFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 

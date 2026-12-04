@@ -1,5 +1,6 @@
-package com.domainknowledge.infrastructure.ai.integration;
+package com.domainknowledge.infrastructure.ai.translator;
 
+import com.domainknowledge.infrastructure.ai.model.GeminiErrorDetail;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -17,11 +18,11 @@ import tools.jackson.databind.json.JsonMapper;
  * LLM (mensagem do SDK): qual cota estourou, quanto esperar, se a chave é
  * inválida. Fica num lugar só pra que os dois decidam do mesmo jeito.
  */
-final class GeminiQuotaDetails {
+public final class GeminiErrorReader {
 
-    static final String RETRY_INFO = "type.googleapis.com/google.rpc.RetryInfo";
-    static final String QUOTA_FAILURE = "type.googleapis.com/google.rpc.QuotaFailure";
-    static final String ERROR_INFO = "type.googleapis.com/google.rpc.ErrorInfo";
+    public static final String RETRY_INFO = "type.googleapis.com/google.rpc.RetryInfo";
+    public static final String QUOTA_FAILURE = "type.googleapis.com/google.rpc.QuotaFailure";
+    public static final String ERROR_INFO = "type.googleapis.com/google.rpc.ErrorInfo";
 
     /** Onde a mensagem de erro do SDK do Google começa a listar os detalhes. */
     private static final String SDK_DETAILS_MARKER = "\nDetails: ";
@@ -30,7 +31,7 @@ final class GeminiQuotaDetails {
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
 
-    private GeminiQuotaDetails() {
+    private GeminiErrorReader() {
     }
 
     /**
@@ -38,7 +39,7 @@ final class GeminiQuotaDetails {
      * estourou é o id da cota no {@code QuotaFailure}
      * ({@code ...PerDay...} ou {@code ...PerMinute...}).
      */
-    static boolean isDailyQuota(List<GeminiErrorDetail> details) {
+    public static boolean isDailyQuota(List<GeminiErrorDetail> details) {
         return ofType(details, QUOTA_FAILURE).stream()
                 .flatMap(detail -> detail.violations() == null ? Stream.<GeminiErrorDetail.Violation>empty() : detail.violations().stream())
                 .map(GeminiErrorDetail.Violation::quotaId)
@@ -46,16 +47,16 @@ final class GeminiQuotaDetails {
     }
 
     /** {@code RetryInfo.retryDelay} ("34s", "34.7s"), arredondado pra cima em segundos. */
-    static Optional<Duration> retryDelay(List<GeminiErrorDetail> details) {
+    public static Optional<Duration> retryDelay(List<GeminiErrorDetail> details) {
         return ofType(details, RETRY_INFO).stream()
                 .map(GeminiErrorDetail::retryDelay)
                 .filter(Objects::nonNull)
                 .filter(delay -> delay.endsWith("s"))
                 .findFirst()
-                .flatMap(GeminiQuotaDetails::seconds);
+                .flatMap(GeminiErrorReader::seconds);
     }
 
-    static boolean isInvalidKey(List<GeminiErrorDetail> details) {
+    public static boolean isInvalidKey(List<GeminiErrorDetail> details) {
         return ofType(details, ERROR_INFO).stream()
                 .anyMatch(detail -> "API_KEY_INVALID".equals(detail.reason()));
     }
@@ -65,7 +66,7 @@ final class GeminiQuotaDetails {
      * de {@code Details:}, um JSON por linha. Linha que não é JSON é ignorada;
      * mensagem sem detalhes dá lista vazia.
      */
-    static List<GeminiErrorDetail> fromSdkMessage(String message) {
+    public static List<GeminiErrorDetail> fromSdkMessage(String message) {
         if (message == null) {
             return List.of();
         }

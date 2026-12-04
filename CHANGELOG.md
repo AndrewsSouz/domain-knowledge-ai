@@ -5,6 +5,14 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Alterado
+
+- Pacotes por papel revistos: o tratamento de erro HTTP sai de
+  `shared.controller` pra `shared.handler`; o advisor e os tradutores de
+  erro do LLM ganham `advisor` e `translator`; dublês e fixtures de teste
+  vão pra `support`. A tabela de papéis passa pro `docs/sdd.md`, e o
+  `ArchitectureTest` falha o build se uma classe ficar fora dela.
+
 ### Adicionado
 
 - Spec 003 (fatia 3, consulta RAG): pergunta respondida pelo LLM só com os

@@ -1,12 +1,12 @@
-package com.domainknowledge.infrastructure.ai.integration;
+package com.domainknowledge.infrastructure.ai.translator;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
+import com.domainknowledge.infrastructure.ai.model.GeminiErrorDetail;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
-class GeminiQuotaDetailsTest {
+class GeminiErrorReaderTest {
 
     @Test
     void readsTheDetailsFromTheSdkMessage() {
@@ -18,24 +18,24 @@ class GeminiQuotaDetailsTest {
                 {"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]}
                 {"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"7.2s"}""";
 
-        List<GeminiErrorDetail> details = GeminiQuotaDetails.fromSdkMessage(message);
+        List<GeminiErrorDetail> details = GeminiErrorReader.fromSdkMessage(message);
 
         assertThat(details).hasSize(3);
-        assertThat(GeminiQuotaDetails.isDailyQuota(details)).isFalse();
-        assertThat(GeminiQuotaDetails.retryDelay(details)).contains(Duration.ofSeconds(8));
+        assertThat(GeminiErrorReader.isDailyQuota(details)).isFalse();
+        assertThat(GeminiErrorReader.retryDelay(details)).contains(Duration.ofSeconds(8));
     }
 
     @Test
     void messageWithoutDetailsHasNone() {
-        assertThat(GeminiQuotaDetails.fromSdkMessage("Resource exhausted")).isEmpty();
-        assertThat(GeminiQuotaDetails.fromSdkMessage(null)).isEmpty();
+        assertThat(GeminiErrorReader.fromSdkMessage("Resource exhausted")).isEmpty();
+        assertThat(GeminiErrorReader.fromSdkMessage(null)).isEmpty();
     }
 
     @Test
     void unreadableDelayIsUnknown() {
         List<GeminiErrorDetail> details = List.of(GeminiErrorDetail.builder()
-                .type(GeminiQuotaDetails.RETRY_INFO).retryDelay("logo-s").build());
+                .type(GeminiErrorReader.RETRY_INFO).retryDelay("logo-s").build());
 
-        assertThat(GeminiQuotaDetails.retryDelay(details)).isEmpty();
+        assertThat(GeminiErrorReader.retryDelay(details)).isEmpty();
     }
 }

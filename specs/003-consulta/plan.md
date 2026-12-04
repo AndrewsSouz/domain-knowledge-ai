@@ -74,12 +74,13 @@ infrastructure/ai/
   config/ChatProperties              timeout, espera curta máxima, espera padrão
   config/GeminiChatConfiguration     Client do Google sem retry e com timeout
   exception/ChatException            base (+ RateLimited, QuotaExhausted, Unavailable)
+  advisor/ProviderErrorAdvisor       traduz erro do provedor e faz a única repetição
   integration/FakeChatModel          LLM fake (RF8)
-  integration/ProviderErrorAdvisor   traduz erro do provedor e faz a única repetição
-  integration/ChatErrorTranslator    interface: erro do provedor → ChatException
-  integration/GeminiChatErrorTranslator
-  integration/GenericChatErrorTranslator  reserva, por status HTTP e Retry-After
-  integration/GeminiQuotaDetails     leitura do QuotaFailure/RetryInfo (embedding e chat)
+  model/GeminiErrorDetail            um item de details do erro do Google
+  translator/ChatErrorTranslator     interface: erro do provedor → ChatException
+  translator/GeminiChatErrorTranslator
+  translator/GenericChatErrorTranslator  reserva, por status HTTP e Retry-After
+  translator/GeminiErrorReader       leitura do QuotaFailure/RetryInfo (embedding e chat)
 src/main/resources/prompts/
   answer-system.st                   instruções de sistema (RF5)
   answer-user.st                     pergunta + trechos numerados
@@ -239,7 +240,7 @@ public interface ChatErrorTranslator {
 
 - **`GeminiChatErrorTranslator`** (`@ConditionalOnClass` do SDK do Google):
   acha a `ApiException` na cadeia de causas. `429` → lê os detalhes pelo
-  `GeminiQuotaDetails`: cota do dia → `ChatQuotaExhaustedException`; senão
+  `GeminiErrorReader`: cota do dia → `ChatQuotaExhaustedException`; senão
   → `ChatRateLimitedException` com o `retryDelay` (sem ele, 60 s). `5xx`,
   `GenAiIOException` → `ChatUnavailableException`. Outros `4xx` (chave
   inválida, pedido recusado) → `ChatUnavailableException` com log `ERROR`:
@@ -251,7 +252,7 @@ public interface ChatErrorTranslator {
   mensagem começando por `429` (o formato `"429 - corpo"` dos módulos HTTP
   do Spring AI); o resto → `ChatUnavailableException`.
 
-`GeminiQuotaDetails` sai do `GeminiEmbeddingIntegration` (hoje privado
+`GeminiErrorReader` sai do `GeminiEmbeddingIntegration` (hoje privado
 nele) e passa a ser usado pelos dois: a regra "cota com `PerDay` no id" e a
 leitura do `retryDelay` ficam num lugar só. O embedding passa os itens do
 corpo; o chat, os JSON depois de `Details:`.
@@ -365,7 +366,7 @@ question:
 | Bloco | Tasks |
 | --- | --- |
 | T0 Preparação | T001 dependências, Boot 4.1.3, propriedades, `FakeChatModel` e escolha do provedor (A7); T002 ArchUnit (A8). |
-| T1 Fronteira do LLM | T101 exceções, tradutores e `GeminiQuotaDetails` (A6 Gemini); T102 `ProviderErrorAdvisor` (A6 repetição); T103 `Client` do Google sem retry e com timeout (A6 sem retry do SDK). |
+| T1 Fronteira do LLM | T101 exceções, tradutores e `GeminiErrorReader` (A6 Gemini); T102 `ProviderErrorAdvisor` (A6 repetição); T103 `Client` do Google sem retry e com timeout (A6 sem retry do SDK). |
 | T2 Consulta | T201 `PromptBuilder` e os prompts; T202 `QuestionAnsweringService` (A5); T203 API e handler (A4, A6 HTTP); T204 integração (A1, A2, A3). |
 | T3 Demo e fechamento | T301 `demo.http` e uma chamada real de fumaça; T302 D1; T303 D2; T304 D3; T305 docs, versão 0.3.0. |
 

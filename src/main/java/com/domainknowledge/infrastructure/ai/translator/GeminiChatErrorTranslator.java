@@ -1,9 +1,10 @@
-package com.domainknowledge.infrastructure.ai.integration;
+package com.domainknowledge.infrastructure.ai.translator;
 
 import com.domainknowledge.infrastructure.ai.exception.ChatException;
 import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
+import com.domainknowledge.infrastructure.ai.model.GeminiErrorDetail;
 import com.google.genai.errors.ApiException;
 import com.google.genai.errors.GenAiIOException;
 import java.time.Duration;
@@ -53,20 +54,20 @@ public class GeminiChatErrorTranslator implements ChatErrorTranslator {
     }
 
     private ChatException translate(ApiException api, Throwable error) {
-        List<GeminiErrorDetail> details = GeminiQuotaDetails.fromSdkMessage(api.message());
+        List<GeminiErrorDetail> details = GeminiErrorReader.fromSdkMessage(api.message());
         if (api.code() == 429) {
-            if (GeminiQuotaDetails.isDailyQuota(details)) {
+            if (GeminiErrorReader.isDailyQuota(details)) {
                 log.warn("Cota diária do Gemini esgotada");
                 return new ChatQuotaExhaustedException(error);
             }
             return new ChatRateLimitedException(
-                    GeminiQuotaDetails.retryDelay(details).orElse(defaultRetryAfter), error);
+                    GeminiErrorReader.retryDelay(details).orElse(defaultRetryAfter), error);
         }
         if (api.code() >= 500) {
             log.warn("Gemini respondeu {} {}", api.code(), api.status());
             return new ChatUnavailableException(error);
         }
-        if (GeminiQuotaDetails.isInvalidKey(details)) {
+        if (GeminiErrorReader.isInvalidKey(details)) {
             log.error("Chave da API do Gemini inválida; confira a GEMINI_API_KEY");
         } else {
             log.error("Gemini recusou o pedido ({} {}); confira o modelo e as propriedades spring.ai.google.genai.*",

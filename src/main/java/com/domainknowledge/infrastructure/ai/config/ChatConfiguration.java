@@ -1,9 +1,9 @@
 package com.domainknowledge.infrastructure.ai.config;
 
-import com.domainknowledge.infrastructure.ai.integration.ChatErrorTranslator;
+import com.domainknowledge.infrastructure.ai.advisor.ProviderErrorAdvisor;
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
-import com.domainknowledge.infrastructure.ai.integration.GenericChatErrorTranslator;
-import com.domainknowledge.infrastructure.ai.integration.ProviderErrorAdvisor;
+import com.domainknowledge.infrastructure.ai.translator.ChatErrorTranslator;
+import com.domainknowledge.infrastructure.ai.translator.GenericChatErrorTranslator;
 import com.domainknowledge.shared.util.Sleeper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;

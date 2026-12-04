@@ -26,7 +26,7 @@ Fim do bloco: todo erro do provedor sai traduzido, com no máximo uma
 repetição, e o SDK do Google não repete sozinho.
 
 - [x] T101 (74e5405) Exceções `Chat*`, `ChatErrorTranslator`, tradutores Gemini e
-  genérico, `GeminiQuotaDetails` extraído do adaptador de embedding (os
+  genérico, `GeminiQuotaDetails` (hoje `GeminiErrorReader`) extraído do adaptador de embedding (os
   testes da fatia 2 continuam verdes). A6 (Gemini).
 - [x] T102 (e83f58b) `ProviderErrorAdvisor` com o `Sleeper` (A6, repetição).
 - [ ] T103 `GeminiChatConfiguration`: `Client` sem retry e com timeout;

@@ -1,4 +1,4 @@
-package com.domainknowledge.infrastructure.ai.integration;
+package com.domainknowledge.infrastructure.ai.translator;
 
 import com.domainknowledge.infrastructure.ai.exception.ChatException;
 import java.util.Optional;

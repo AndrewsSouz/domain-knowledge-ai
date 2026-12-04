@@ -3,9 +3,9 @@ package com.domainknowledge.ingestion.messaging;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.domainknowledge.ingestion.IngestionFixtures;
 import com.domainknowledge.ingestion.exception.EventPublishException;
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
+import com.domainknowledge.support.IngestionFixtures;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;

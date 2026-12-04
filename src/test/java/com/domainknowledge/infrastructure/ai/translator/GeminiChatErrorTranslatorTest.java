@@ -1,11 +1,10 @@
-package com.domainknowledge.infrastructure.ai.integration;
-
-import static org.assertj.core.api.Assertions.assertThat;
+package com.domainknowledge.infrastructure.ai.translator;
 
 import com.domainknowledge.infrastructure.ai.exception.ChatException;
 import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
+import com.domainknowledge.support.GeminiSdkErrors;
 import com.google.genai.errors.GenAiIOException;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
@@ -14,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** Spec 003, A6: os erros do Gemini, como o SDK do Google entrega. */
 @ExtendWith(OutputCaptureExtension.class)

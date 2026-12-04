@@ -8,6 +8,8 @@ import com.domainknowledge.infrastructure.ai.exception.EmbeddingRateLimitedExcep
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingRequestException;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableException;
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
+import com.domainknowledge.infrastructure.ai.model.GeminiErrorDetail;
+import com.domainknowledge.infrastructure.ai.translator.GeminiErrorReader;
 import java.time.Duration;
 import java.util.List;
 import lombok.Builder;
@@ -128,16 +130,16 @@ public class GeminiEmbeddingIntegration implements EmbeddingIntegration {
         List<GeminiErrorDetail> details = error == null ? List.of() : error.details();
         int status = e.getStatusCode().value();
         if (status == HttpStatus.TOO_MANY_REQUESTS.value()) {
-            if (GeminiQuotaDetails.isDailyQuota(details)) {
+            if (GeminiErrorReader.isDailyQuota(details)) {
                 return new EmbeddingQuotaExhaustedException();
             }
             return new EmbeddingRateLimitedException("Limite por minuto do provedor de embedding atingido",
-                    GeminiQuotaDetails.retryDelay(details).orElse(DEFAULT_RETRY_AFTER), e);
+                    GeminiErrorReader.retryDelay(details).orElse(DEFAULT_RETRY_AFTER), e);
         }
         if (e.getStatusCode().is5xxServerError()) {
             return new EmbeddingUnavailableException("Provedor de embedding respondeu " + status, e);
         }
-        if (GeminiQuotaDetails.isInvalidKey(details)) {
+        if (GeminiErrorReader.isInvalidKey(details)) {
             return new EmbeddingRequestException("Chave da API do Gemini inválida; confira a GEMINI_API_KEY", e);
         }
         String message = error != null && error.message() != null ? error.message() : e.getStatusText();

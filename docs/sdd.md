@@ -37,12 +37,42 @@ Cada spec separa dois tipos:
 - Cada fatia entregue é um MINOR (fatia 1 = 0.1.0...). `1.0.0` = fatias 1 a 5.
 - Schema só muda por migration Flyway nova.
 
+## Pacotes
+
+Pacote base `com.domainknowledge`. No primeiro nível ficam os **domínios**
+(`document`, `ingestion`, `indexing`, `query`), organizados por conceito de
+negócio, e o `shared`, com o que é de todos. O que fala com sistema externo
+fica em `infrastructure/<sistema>` (`storage`, `kafka`, `ai`). Dentro de
+cada um, um subpacote por papel da classe, criado quando aparece a primeira:
+
+| Subpacote | O que vai | Exemplo |
+| --- | --- | --- |
+| `model` | entidades, enums e records de dados, inclusive os DTOs da API | `document.model.Document`, `query.model.SearchRequest` |
+| `exception` | exceções | `document.exception.DocumentNotFoundException` |
+| `repository` | acesso ao banco | `indexing.repository.ChunkRepository` |
+| `service` | regras, orquestração e interfaces que o resto da aplicação usa | `document.service.DocumentLifecycle`, `infrastructure.storage.service.ObjectStorage` |
+| `integration` | clientes de sistemas externos e os fakes deles | `infrastructure.ai.integration.GeminiEmbeddingIntegration` |
+| `messaging` | producer e consumer do Kafka de um domínio | `ingestion.messaging.IngestionProducer` |
+| `controller` | endpoints HTTP, só eles | `query.controller.SearchController` |
+| `handler` | tratamento transversal de requisição (erro → resposta HTTP) | `shared.handler.ApiExceptionHandler` |
+| `advisor` | advisors do `ChatClient` (interceptores do Spring AI) | `infrastructure.ai.advisor.ProviderErrorAdvisor` |
+| `translator` | tradução do erro de um provedor pra exceção da aplicação | `infrastructure.ai.translator.GeminiChatErrorTranslator` |
+| `config` | `@Configuration`, propriedades e o que roda na subida | `shared.config.ClockConfiguration` |
+| `health` | indicadores do `/actuator/health` | `infrastructure.storage.health.StorageHealthIndicator` |
+| `util` | utilitários sem estado de negócio | `shared.util.DurationFormat` |
+
+Nos testes, os pacotes espelham os de produção e só têm testes. Teste de
+ponta a ponta de um domínio fica na raiz dele
+(`query.SearchApiIntegrationTest`); teste que cruza tudo, na raiz
+(`ObservabilityIntegrationTest`). Dublês, fixtures e configuração de teste
+ficam em `support/`.
+
 ## Regras do código
 
 - Código em inglês; documentação em português.
 - Pacotes: domínios no primeiro nível, sistemas externos em
-  `infrastructure/`, e dentro de cada um subpacotes por papel (`model`,
-  `service`, `repository`...). Tabela no plan da spec 001 §2.
+  `infrastructure/`, e dentro de cada um subpacotes por papel (tabela
+  abaixo). O `ArchitectureTest` falha o build se uma classe ficar fora.
 - Lombok pra getters; objetos criados por builder, inclusive `record`.
 - Um commit por task, com o build verde.
 - Storage e provedor de IA ficam atrás de uma interface nossa

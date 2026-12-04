@@ -1,5 +1,6 @@
-package com.domainknowledge.infrastructure.ai.integration;
+package com.domainknowledge.support;
 
+import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

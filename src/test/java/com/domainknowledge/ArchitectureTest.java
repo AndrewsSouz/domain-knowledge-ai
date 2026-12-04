@@ -1,5 +1,6 @@
 package com.domainknowledge;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
@@ -7,6 +8,11 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import java.util.stream.Stream;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * Regras de organização do código ({@code docs/sdd.md}) conferidas no build:
@@ -16,6 +22,42 @@ import com.tngtech.archunit.lang.ArchRule;
  */
 @AnalyzeClasses(packages = "com.domainknowledge", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
+
+    /** Os papéis da tabela do {@code docs/sdd.md}: o último nível de todo pacote. */
+    private static final String[] ROLES = {
+        "model", "exception", "repository", "service", "integration", "messaging",
+        "controller", "handler", "advisor", "translator", "config", "health", "util"};
+
+    /**
+     * Toda classe mora em {@code <domínio>.<papel>} ou
+     * {@code infrastructure.<sistema>.<papel>}, com o papel da tabela. Só a
+     * classe que sobe a aplicação fica na raiz.
+     */
+    @ArchTest
+    static final ArchRule everyClassHasARole = classes()
+            .that().resideOutsideOfPackage("com.domainknowledge")
+            .should().resideInAnyPackage(Stream.of(ROLES)
+                    .flatMap(role -> Stream.of(
+                            "com.domainknowledge.[document|ingestion|indexing|query|shared]." + role,
+                            "com.domainknowledge.infrastructure.*." + role))
+                    .toArray(String[]::new))
+            .because("o pacote diz o papel da classe (tabela no docs/sdd.md)");
+
+    @ArchTest
+    static final ArchRule controllersInController = classes()
+            .that().areAnnotatedWith(RestController.class)
+            .should().resideInAPackage("..controller");
+
+    @ArchTest
+    static final ArchRule exceptionHandlersInHandler = classes()
+            .that().areAnnotatedWith(RestControllerAdvice.class)
+            .should().resideInAPackage("..handler")
+            .because("tratamento de erro transversal não é endpoint");
+
+    @ArchTest
+    static final ArchRule configurationInConfig = classes()
+            .that().areAnnotatedWith(Configuration.class).or().areAnnotatedWith(ConfigurationProperties.class)
+            .should().resideInAPackage("..config");
 
     /** Spec 003, RNF6 e A8; ADR 0009. */
     @ArchTest

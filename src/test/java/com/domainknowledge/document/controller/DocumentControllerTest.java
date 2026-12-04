@@ -1,17 +1,17 @@
 package com.domainknowledge.document.controller;
 
-import static com.domainknowledge.document.DocumentFixtures.documentIn;
+import static com.domainknowledge.support.DocumentFixtures.documentIn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.domainknowledge.document.DocumentFixtures;
 import com.domainknowledge.document.exception.DocumentNotFoundException;
 import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.service.DocumentQueryService;
+import com.domainknowledge.support.DocumentFixtures;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

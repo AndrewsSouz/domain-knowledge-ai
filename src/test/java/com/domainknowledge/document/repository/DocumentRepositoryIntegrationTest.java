@@ -1,7 +1,7 @@
 package com.domainknowledge.document.repository;
 
-import static com.domainknowledge.document.DocumentFixtures.newDocument;
-import static com.domainknowledge.document.DocumentFixtures.randomSha256;
+import static com.domainknowledge.support.DocumentFixtures.newDocument;
+import static com.domainknowledge.support.DocumentFixtures.randomSha256;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

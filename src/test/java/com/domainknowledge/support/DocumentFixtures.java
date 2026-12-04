@@ -1,4 +1,4 @@
-package com.domainknowledge.document;
+package com.domainknowledge.support;
 
 import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;

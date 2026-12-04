@@ -1,4 +1,4 @@
-package com.domainknowledge.infrastructure.ai.integration;
+package com.domainknowledge.infrastructure.ai.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
@@ -11,13 +11,13 @@ import lombok.Builder;
  * esperar, o {@code ErrorInfo} o motivo.
  */
 @Builder
-record GeminiErrorDetail(
+public record GeminiErrorDetail(
         @JsonProperty("@type") String type,
         String reason,
         List<Violation> violations,
         String retryDelay) {
 
     @Builder
-    record Violation(String quotaId) {
+    public record Violation(String quotaId) {
     }
 }
