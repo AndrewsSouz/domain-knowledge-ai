@@ -11,7 +11,8 @@ Rodar da raiz do projeto, sem instalar nada:
 
 Gera em src/test/resources/fixtures/:
 - travel-policy.pdf e travel-policy.docx: a política de viagens fictícia de
-  travel-policy.md, com várias páginas no PDF;
+  travel-policy.md, com várias páginas no PDF e um marcador (bookmark) por
+  seção, como os PDFs de verdade costumam ter;
 - blank.pdf: uma página sem texto (PDF escaneado sem OCR se comporta igual);
 - protected.pdf: PDF que só abre com senha;
 - not-a-docx.docx: um ZIP qualquer com nome de DOCX.
@@ -28,7 +29,7 @@ from reportlab.lib.pdfencrypt import StandardEncryption
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.pdfgen import canvas
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import Flowable, Paragraph, SimpleDocTemplate, Spacer
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "scripts" / "fixtures" / "travel-policy.md"
@@ -49,6 +50,21 @@ def parse(markdown):
     return title, blocks
 
 
+class Bookmark(Flowable):
+    """Marcador do PDF (o sumário lateral do leitor) apontando pra seção que vem a seguir."""
+
+    def __init__(self, title, key):
+        super().__init__()
+        self.title, self.key = title, key
+
+    def wrap(self, available_width, available_height):
+        return 0, 0
+
+    def draw(self):
+        self.canv.bookmarkPage(self.key)
+        self.canv.addOutlineEntry(self.title, self.key, level=0)
+
+
 def write_pdf(title, blocks, path):
     styles = getSampleStyleSheet()
     body = styles["BodyText"]
@@ -56,7 +72,8 @@ def write_pdf(title, blocks, path):
     story = [Paragraph(title, styles["Title"])]
     for level, text in blocks:
         if level == 1:
-            story += [Spacer(1, 0.3 * cm), Paragraph(text, styles["Heading2"])]
+            story += [Spacer(1, 0.3 * cm), Bookmark(text, f"section-{len(story)}"),
+                      Paragraph(text, styles["Heading2"])]
         else:
             story.append(Paragraph(text, body))
     doc = SimpleDocTemplate(str(path), pagesize=A4, title=title, author="domain-knowledge-ai",

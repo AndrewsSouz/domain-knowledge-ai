@@ -18,6 +18,7 @@ import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.Parser;
 import org.apache.tika.parser.microsoft.ooxml.OOXMLParser;
 import org.apache.tika.parser.pdf.PDFParser;
+import org.apache.tika.parser.pdf.PDFParserConfig;
 import org.springframework.stereotype.Component;
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
@@ -48,7 +49,7 @@ public class TextExtractor {
     public List<TextSection> extract(byte[] content, DocumentType type) {
         SectionCollector collector = new SectionCollector(properties.extraction().maxChars());
         try (TikaInputStream input = TikaInputStream.get(content)) {
-            parserFor(type).parse(input, collector, new Metadata(), new ParseContext());
+            parserFor(type).parse(input, collector, new Metadata(), parseContext());
         } catch (TikaException | SAXException | IOException e) {
             throw translate(e, type);
         }
@@ -71,6 +72,19 @@ public class TextExtractor {
             }
         }
         return new TextExtractionException("Não foi possível ler o %s: %s".formatted(type, error.getMessage()), error);
+    }
+
+    /**
+     * Sem os marcadores do PDF (o sumário lateral do leitor): o Tika os
+     * extrai como texto no fim do documento, e eles só repetem os títulos.
+     * Nas regras completas eram ~695 mil caracteres, ~40% dos trechos.
+     */
+    private static ParseContext parseContext() {
+        PDFParserConfig pdf = new PDFParserConfig();
+        pdf.setExtractBookmarksText(false);
+        ParseContext context = new ParseContext();
+        context.set(PDFParserConfig.class, pdf);
+        return context;
     }
 
     private static Parser parserFor(DocumentType type) {

@@ -49,6 +49,20 @@ class TextExtractorTest {
                 Esta política define""");
     }
 
+    /**
+     * Os marcadores do PDF (o sumário lateral, um por seção) não são texto do
+     * documento. O Tika os extrai no fim; nas regras completas, eram 695 mil
+     * caracteres de títulos repetidos na última página (visto na D2).
+     */
+    @Test
+    void pdfBookmarksAreNotText() throws IOException {
+        List<TextSection> sections = extractor.extract(fixture("travel-policy.pdf"), DocumentType.PDF);
+
+        String all = String.join("\n", sections.stream().map(TextSection::text).toList());
+        assertThat(all).containsOnlyOnce("Objetivo e abrangência");
+        assertThat(sections.getLast().text()).doesNotContain("Objetivo e abrangência");
+    }
+
     @Test
     void pdfWithoutTextFails() throws IOException {
         byte[] blank = fixture("blank.pdf");
