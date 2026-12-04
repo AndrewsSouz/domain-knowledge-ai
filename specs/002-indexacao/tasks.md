@@ -127,7 +127,11 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
 ## T5 — API
 
 - [ ] T501 `ChunkQueryService`, `ChunkController`
-  (`GET /v1/documents/{id}/chunks`), devolvendo o `Chunk` direto. **A11.**
+  (`GET /v1/documents/{id}/chunks`), devolvendo o `Chunk` direto. **A11.** *O
+  `ChunkQueryService` também expõe o `findSimilar` pra busca da T502.
+  Status diferente de `INDEXED` vira página vazia no serviço (o repositório
+  não filtra). Integração pelo HTTP, inclusive trecho gravado à mão num
+  documento `PROCESSING`, que não aparece. 8 testes.*
 - [ ] T502 `query`: `SearchController` (`POST /v1/search`),
   `SearchRequest`, `SearchResult`, `SemanticSearchService`; `400` pra
   `query` vazia e `topK` fora da faixa, `503` com `Retry-After` quando o
