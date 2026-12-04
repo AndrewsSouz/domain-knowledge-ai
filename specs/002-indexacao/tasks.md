@@ -183,6 +183,6 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
   17 esperas pelo limite (10 min 31 s), nenhum `429` real, `INDEXED` em
   11 min 17 s; 570 trechos com 570 índices distintos. "how does trample
   work?" nas regras completas traz a 702.19 em 1º, 2º e 3º.*
-- [ ] T605 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
+- [x] T605 (f01591c) Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   README, CHANGELOG), `VERSION` e Gradle em 0.2.0, spec com
   `implementacao: "0.2.0"` e `congelada`. Tag `v0.2.0`.

@@ -32,3 +32,7 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
 - Cache de embedding de pergunta repetida.
 - Deploy em nuvem com custo zero.
 - TXT e Markdown como tipos aceitos.
+- Trocar o modelo de embedding sem reenviar os arquivos: comando que
+  reindexa todos os documentos. Vetores de modelos diferentes não se
+  comparam; hoje a troca é segura (a busca filtra pelo modelo), mas os
+  documentos antigos somem da busca até serem enviados de novo.
