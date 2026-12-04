@@ -170,9 +170,19 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
   trazem a regra certa em 1º (702.7 com 0,697; 702.2 com 0,730). `query`
   em branco e `topK` 50 → `400`. O `400` da query em branco saía com o
   detail genérico do Spring; corrigido no `670d222`.*
-- [ ] T604 **D2:** regras completas, aplicação derrubada no meio da
+- [x] T604 (13ee396) **D2:** regras completas, aplicação derrubada no meio da
   indexação e subida de novo → `INDEXED` sem trecho duplicado; espera por
-  limite e consumidor vivo aparecendo no log. Uma tentativa por dia (cota).
+  limite e consumidor vivo aparecendo no log. Uma tentativa por dia (cota). *Confirmado em
+  04/12/2026. A primeira subida deu 959 trechos: o Tika extraía o sumário
+  de marcadores do PDF como texto (~695 mil caracteres na última página),
+  corrigido no `47a8de5` (570 trechos). A primeira queda (SIGINT no lote
+  11) deixou o documento `PROCESSING` sem trecho e a mensagem de volta, mas
+  com um ERROR do cliente Kafka ao fechar, pela marca de interrupção na
+  thread; corrigido no `23ecbad`. Segunda queda (depois do lote 5/29): JVM
+  fora em 3,1 s, sem ERROR. Subida final: o mesmo evento volta, 29 lotes,
+  17 esperas pelo limite (10 min 31 s), nenhum `429` real, `INDEXED` em
+  11 min 17 s; 570 trechos com 570 índices distintos. "how does trample
+  work?" nas regras completas traz a 702.19 em 1º, 2º e 3º.*
 - [ ] T605 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   README, CHANGELOG), `VERSION` e Gradle em 0.2.0, spec com
   `implementacao: "0.2.0"` e `congelada`. Tag `v0.2.0`.
