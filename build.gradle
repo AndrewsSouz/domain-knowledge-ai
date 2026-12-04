@@ -76,6 +76,9 @@ dependencies {
     testImplementation 'org.testcontainers:testcontainers-postgresql'
     testImplementation 'org.testcontainers:testcontainers-kafka'
     testImplementation 'org.awaitility:awaitility'
+    // Regras de pacote verificadas no build (spec 003, A8). Lê os .class
+    // compilados, sem Spring nem container.
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

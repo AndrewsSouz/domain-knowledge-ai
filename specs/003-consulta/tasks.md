@@ -10,7 +10,7 @@ executado e confirmado.
 Fim do bloco: Spring AI no build, aplicação sobe com o LLM fake, regras de
 arquitetura no build.
 
-- [ ] T001 `spring-ai-bom` 2.0.3 por `mavenBom`, starter do Google GenAI,
+- [x] T001 (be329df) `spring-ai-bom` 2.0.3 por `mavenBom`, starter do Google GenAI,
   Spring Boot 4.1.3, propriedades do plan §9 (`ChatProperties`,
   `QuestionProperties`), `AI_CHAT_PROVIDER` comentada no `.env.example`,
   `spring.ai.model.chat=none` forçado nos testes. `FakeChatModel` e

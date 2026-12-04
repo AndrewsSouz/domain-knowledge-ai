@@ -348,7 +348,9 @@ question:
 - O `ScriptedChatModel` entra no `TestEmbeddingConfiguration` (renomeado
   pra `TestAiConfiguration`), pra não criar outro contexto Spring.
 - O ArchUnit lê os `.class` compilados, sem Spring e sem container:
-  custa uma fração de segundo no build. A T002 também escreve como regra
+  ~2 s no build (medido na T002), com o carregamento das bibliotecas
+  desligado (`archunit.properties`), já que as regras só olham o pacote
+  das dependências. A T002 também escreve como regra
   o que o `docs/sdd.md` já diz e o código já cumpre (domínio não depende
   de `controller`; SDK do S3 só em `infrastructure.storage`). Regra que o
   código de hoje quebrar vira pergunta pro Andrews, não regra afrouxada.
