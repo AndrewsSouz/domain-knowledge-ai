@@ -146,16 +146,19 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
 
 ## T6 — Demo e fechamento
 
-- [ ] T601 Recorte 702 (comando no plan §15), parte nova do
+- [x] T601 (13ee396) Recorte 702 (comando no plan §15), parte nova do
   `docs/demo.http` (trechos e busca) e README (chave do Gemini, como gerar
   o recorte). *Recorte conferido (9 páginas, 702.1 a 702.22).
   `demo.http` com a parte 3 (upload do recorte, trechos, buscas em
   português e inglês, pedidos inválidos) e a parte 4 (roteiro da D2, com
   as consultas no `psql`), e aviso de cota nas partes 1 e 2, que agora
   indexam de verdade. README com a chave, a tabela da API e o recorte.*
-- [ ] T602 **D1:** upload do recorte 702 com a chave, progresso no log até
+- [x] T602 (13ee396) **D1:** upload do recorte 702 com a chave, progresso no log até
   `INDEXED`, quantidade de trechos (18 na medição da T202), páginas e
-  tempo total.
+  tempo total. *Confirmado em 03/12/2026: primeira chamada real ao Gemini;
+  `202` e `INDEXED` em 4 s, "Texto extraído do PDF (páginas: 9, trechos:
+  18)", um lote em 1 s, sem espera pelo limite; 18 trechos, páginas 1 a 9,
+  a 702.19 nos trechos 12 a 15.*
 - [ ] T603 **D3:** "como funciona trample?" e outras perguntas no
   `/v1/search` → 702.19 entre os primeiros, à frente de *first strike* e
   *deathtouch*. A 702.19 não cabe num trecho só (plan §7): conferir se os
