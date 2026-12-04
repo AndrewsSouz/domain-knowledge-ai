@@ -40,20 +40,33 @@ Fim do bloco: `POST /v1/questions` responde ponta a ponta com o fake.
 - [x] T202 (d121583) `QuestionAnsweringService`: limiar, chamada, citações, log
   (A5).
 - [x] T203 (106a3a5) `QuestionController` e handler dos erros do LLM (A4, A6 HTTP).
-- [ ] T204 Integração ponta a ponta (A1, A2, A3).
+- [x] T204 (4b62165) Integração ponta a ponta (A1, A2, A3).
 
 ## T3 — Demo e fechamento
 
-Fim do bloco: D1 a D3 confirmadas, versão 0.3.0.
+Fim do bloco: os dois provedores reais respondendo, D1 a D3 confirmadas,
+versão 0.3.0.
 
 - [ ] T301 `docs/demo.http` (parte 5, perguntas) e uma chamada real de
-  fumaça com o `gemini-3.8-flash`: saída estruturada, língua da resposta,
-  tokens no log. Gasta 1 da cota.
-- [ ] T302 **D1:** perguntas em português sobre o recorte 702 → resposta
-  correta, em português, citando 702.19 e 702.2 com página.
-- [ ] T303 **D2:** calibragem do limiar com perguntas sem relação e do
-  mesmo assunto sem resposta; scores anotados no plan §12.
-- [ ] T304 **D3:** GIF da pergunta e da resposta no README.
-- [ ] T305 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
-  `docs/sdd.md`, README, CHANGELOG), ADR 0009 `aceito`, `VERSION` 0.3.0,
-  spec `congelada` com `implementacao: "0.3.0"`. Tag `v0.3.0`.
+  fumaça: saída estruturada, língua da resposta, tokens no log.
+  *Em 04/12 (~20h30), o Gemini estava em pico: um `503` "high demand" e
+  três timeouts de 30 s, ~5 da cota do dia gastas; uma chamada direta com
+  7 tokens levou 28 s. Daí os commits `d46f1e5` (log do erro com o
+  motivo) e `b471cb7` (`thinking-level: low`; teste de que o schema vai
+  nativo, como `responseJsonSchema`), e a T302.*
+- [ ] T302 Groq como segundo provedor (spec 0.3.2, plan §6.5): starter da
+  OpenAI, propriedades do §9, `OpenAiChatConfiguration` (chave
+  obrigatória), `OpenAiChatErrorTranslator`, `com.openai` na regra do A8.
+  A6 (Groq, OpenAI SDK), A7.
+- [ ] T303 **D1:** perguntas em português sobre as regras completas →
+  resposta correta, em português, citando 702.19 e 702.2 com página. As
+  mesmas perguntas no Gemini e no Groq, trocando só a variável.
+- [ ] T304 **D2:** limiar em 0,65, a partir da calibragem do plan §12
+  (relacionadas 0,68–0,84; mesmo assunto sem resposta 0,59–0,64; sem
+  relação 0,49–0,51). Sem relação e mesmo assunto → "não encontrei", sem
+  chamar o LLM.
+- [ ] T305 **D3:** GIF da pergunta e da resposta no README, gravado no
+  terminal.
+- [ ] T306 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
+  `docs/sdd.md`, README, CHANGELOG), `VERSION` 0.3.0, spec `congelada` com
+  `implementacao: "0.3.0"`. Tag `v0.3.0`.

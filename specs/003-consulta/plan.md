@@ -1,6 +1,6 @@
 # Plano técnico — Fatia 3, consulta RAG (spec 003)
 
-Derivado da spec 003 v0.3.1. Aqui fica o "como"; o "por quê" da escolha do
+Derivado da spec 003 v0.3.2. Aqui fica o "como"; o "por quê" da escolha do
 Spring AI pro LLM está no ADR 0009. Nomes de código em inglês.
 
 ## 1. Respostas ao §7 da spec
@@ -53,6 +53,7 @@ na T001.
 | --- | --- | --- |
 | `org.springframework.ai:spring-ai-bom` | 2.0.3 | Alinha as versões do Spring AI. Entra por `mavenBom`. |
 | `spring-ai-starter-model-google-genai` | pelo BOM | `ChatClient`, `ChatModel` do Gemini e o autoconfig. Traz o SDK `google-genai` 1.65.0 (que usa OkHttp e Jackson 2 por dentro, em pacotes que não colidem com o Jackson 3 da aplicação). |
+| `spring-ai-starter-model-openai` | pelo BOM | `ChatModel` de qualquer API compatível com a da OpenAI; aqui, o Groq (§6.5). Traz o SDK oficial `openai-java` 4.101.0, que também usa OkHttp. |
 | `com.tngtech.archunit:archunit-junit5` | 1.5.1 (25/09/2026) | Teste de arquitetura (A8). Só no teste. |
 | Spring Boot | 4.1.2 → **4.1.3** | Patch da mesma data do Spring AI 2.0.3, que foi compilado contra ela. Sobe junto pra não misturar patches. |
 
@@ -73,12 +74,14 @@ infrastructure/ai/
   config/ChatConfiguration           ChatClient com o advisor de erro; fake quando provider = none
   config/ChatProperties              timeout, espera curta máxima, espera padrão
   config/GeminiChatConfiguration     Client do Google sem retry e com timeout
+  config/OpenAiChatConfiguration     chave obrigatória com AI_CHAT_PROVIDER=openai
   exception/ChatException            base (+ RateLimited, QuotaExhausted, Unavailable)
   advisor/ProviderErrorAdvisor       traduz erro do provedor e faz a única repetição
   integration/FakeChatModel          LLM fake (RF8)
   model/GeminiErrorDetail            um item de details do erro do Google
   translator/ChatErrorTranslator     interface: erro do provedor → ChatException
   translator/GeminiChatErrorTranslator
+  translator/OpenAiChatErrorTranslator   erros do SDK da OpenAI (Groq)
   translator/GenericChatErrorTranslator  reserva, por status HTTP e Retry-After
   translator/GeminiErrorReader       leitura do QuotaFailure/RetryInfo (embedding e chat)
 src/main/resources/prompts/
@@ -87,8 +90,8 @@ src/main/resources/prompts/
 ```
 
 O domínio `query` fala com o `ChatClient` (Spring AI, portável) e nunca com
-classe de provedor (RNF6, conferido pelo A8). Tudo que é do Google fica em
-`infrastructure/ai`.
+classe de provedor (RNF6, conferido pelo A8). Tudo que é do Google ou da
+OpenAI fica em `infrastructure/ai`.
 
 ## 4. Fluxo de uma pergunta (`QuestionAnsweringService`)
 
@@ -135,16 +138,21 @@ spring.ai.model.chat: ${AI_CHAT_PROVIDER:none}
   Sem `GEMINI_API_KEY`, a subida falha dizendo que
   `AI_CHAT_PROVIDER=google-genai` precisa dela (o `Client` é o nosso,
   §6.2, então a mensagem também).
+- `openai`: o autoconfig da OpenAI liga, apontado pro Groq (§6.5). Sem
+  `GROQ_API_KEY`, a subida falha pela checagem da
+  `OpenAiChatConfiguration`.
 
 **Por que uma variável, e não a presença da chave como no embedding:** o
 embedding tem um provedor só (ADR 0007); o chat foi feito pra trocar. Com a
 chave decidindo, a regra "tem chave do Google → Google" ficaria escrita no
 código e quebraria a troca. Custa uma linha a mais no `.env`.
 
-**Trocar pro OpenAI, por exemplo:** trocar o starter no `build.gradle`,
-`AI_CHAT_PROVIDER=openai` e as propriedades `spring.ai.openai.*` (chave,
-modelo, temperatura). Nenhuma linha de Java. O tradutor de erro genérico
-(§7) atende; um tradutor próprio é opcional.
+**Trocar de Gemini pra Groq:** `AI_CHAT_PROVIDER=openai` e a
+`GROQ_API_KEY`. Nenhuma linha de Java. Trocar pra OpenAI de verdade, Azure
+OpenAI ou outra API compatível: as mesmas propriedades
+`spring.ai.openai.*` (URL, chave, modelo). Provedor de outra família
+(Anthropic, Ollama...): o starter dele, e o tradutor genérico (§7) atende
+até alguém escrever o próprio.
 
 ### 6.2 Gemini (`GeminiChatConfiguration`)
 
@@ -207,7 +215,29 @@ suporta isso recebe o schema como texto no fim da mensagem (o
 `ChatModelCallAdvisor` faz essa troca sozinho): a troca de provedor não
 quebra a saída, só fica menos garantida, e o `502` cobre o resto.
 
-### 6.5 Fake (`FakeChatModel`, RF8)
+### 6.5 Groq (`openai`, pela API compatível com a da OpenAI)
+
+O starter da OpenAI resolve tudo por propriedade, sem `Client` próprio:
+
+- `spring.ai.openai.base-url: https://api.groq.com/openai/v1`;
+- `spring.ai.openai.max-retries: 0`: o SDK da OpenAI repete 3 vezes no
+  padrão do Spring AI, em `408`, `409`, `429` e `5xx`;
+- `spring.ai.openai.timeout: ${ai.chat.timeout}`: o mesmo timeout do
+  Gemini, de uma fonte só;
+- modelo `openai/gpt-oss-120b`: no Groq, um dos que garantem o schema
+  (`strict: true`, que o Spring AI manda por padrão no `json_schema`);
+- `reasoning-effort: low`: o mesmo raciocínio do `thinking-level: low` do
+  Gemini (§6.2).
+
+O que não sai por propriedade fica na `OpenAiChatConfiguration`: com a
+chave vazia, o SDK da OpenAI entra em modo "sem autenticação" e sobe
+calado (cada pergunta viraria um `401`). Com `AI_CHAT_PROVIDER=openai` e
+sem chave, a subida falha dizendo isso (RF8).
+
+O starter da OpenAI liga também embedding, imagem, áudio e moderação
+(cada um com `matchIfMissing = true`). Todos ficam em `none` (§9).
+
+### 6.6 Fake (`FakeChatModel`, RF8)
 
 Implementa `ChatModel`. Se a mensagem tem `[1]`, responde
 `{"answered": true, "answer": "Resposta do LLM fake ... [1]", "citations":
@@ -251,6 +281,14 @@ public interface ChatErrorTranslator {
   inválida, pedido recusado) → `ChatUnavailableException` com log `ERROR`:
   pro cliente da API o serviço está indisponível; pra quem opera, é
   configuração.
+- **`OpenAiChatErrorTranslator`** (`@ConditionalOnClass` do SDK da OpenAI):
+  acha a `OpenAIServiceException` na cadeia de causas (o
+  `OpenAiChatModel` não embrulha). `429` com `code` `insufficient_quota`
+  (OpenAI) ou com "per day" na mensagem (o Groq diz "requests per day
+  (RPD)" ou "tokens per day (TPD)") → cota do dia; senão, limite com a
+  espera do header `retry-after-ms` ou `retry-after` (sem eles, 60 s).
+  `5xx` e `OpenAIIoException` (timeout, conexão) → indisponível. Outros
+  `4xx` → indisponível com log `ERROR`, como no Gemini.
 - **`GenericChatErrorTranslator`** (reserva, sempre por último):
   `RestClientResponseException` `429` com o header `Retry-After` (ou 60 s);
   `TransientAiException`/`NonTransientAiException` do Spring AI com a
@@ -315,6 +353,12 @@ spring:
       chat: ${AI_CHAT_PROVIDER:none}
       # Um modelo de embedding só: o adaptador próprio (ADR 0007, RNF3).
       embedding: none
+      embedding.text: none
+      # O starter da OpenAI liga tudo isso por padrão.
+      image: none
+      audio.speech: none
+      audio.transcription: none
+      moderation: none
     retry:
       max-attempts: 0
     google:
@@ -323,6 +367,16 @@ spring:
         chat:
           model: gemini-3.8-flash
           temperature: 0.2
+          thinking-level: low
+    openai:
+      api-key: ${GROQ_API_KEY:}
+      base-url: https://api.groq.com/openai/v1
+      timeout: ${ai.chat.timeout}
+      max-retries: 0
+      chat:
+        model: openai/gpt-oss-120b
+        temperature: 0.2
+        reasoning-effort: low
 
 ai:
   chat:
@@ -331,14 +385,15 @@ ai:
     default-retry-after: 60s
 
 question:
-  similarity-threshold: 0.60
+  similarity-threshold: 0.65
 ```
 
 - O log de prompt do Spring AI (`spring.ai.chat.observations.log-prompt`)
   fica no padrão, desligado: a pergunta não vai pro log (RNF5).
 - O `build.gradle` força `spring.ai.model.chat=none` nos testes, como já
   faz com a chave do embedding (RNF1).
-- `.env.example`: `AI_CHAT_PROVIDER` comentada, com a explicação.
+- `.env.example`: `AI_CHAT_PROVIDER` comentada, com os dois valores, e a
+  `GROQ_API_KEY`.
 
 ## 10. Testes
 
@@ -352,9 +407,11 @@ question:
 | A6 (repetição) | Unitário | `ProviderErrorAdvisor` num `ChatClient` sobre o dublê, `Sleeper` falso: limite curto e depois sucesso → duas chamadas; limite longo → sai sem dormir; limite duas vezes → sai depois da segunda; cota do dia e indisponível → uma chamada. |
 | A6 (Gemini) | Unitário | `GeminiChatErrorTranslator` com a exceção do próprio SDK montada a partir dos corpos reais da fatia 2 (`src/test/resources/gemini/`): minuto com espera, dia, `5xx`, timeout, chave inválida. |
 | A6 (sem retry do SDK) | Integração leve | `GoogleGenAiChatModel` de verdade com o nosso `Client` apontado pra um servidor HTTP local (o `HttpServer` do JDK) que responde `429`: **uma** requisição chega, e sai `ChatRateLimitedException` com a espera do corpo. Prova o §1 item 4 sem rede. |
+| A6 (Groq) | Integração leve | O autoconfig de verdade da OpenAI, com as nossas propriedades, apontado pro servidor local: `429` longo → 1 requisição; curto → 2 (a do advisor); "per day" → cota do dia; `503` → 1; timeout; resposta com tokens; e o `json_schema` com `strict: true` no corpo do pedido. Prova o `max-retries: 0` e a saída estruturada nativa. |
+| A6 (OpenAI SDK) | Unitário | `OpenAiChatErrorTranslator` com as exceções montadas pelo builder do próprio SDK. |
 | A6 (HTTP) | `@WebMvcTest` | Cada exceção do §7.2 → status, `Retry-After` e corpo. |
-| A7 | Integração | Contexto de teste: `ChatModel` é o fake, há aviso no log, e não existe bean `EmbeddingModel` do Spring AI. |
-| A8 | ArchUnit | Nenhuma classe fora de `infrastructure.ai` depende de `com.google.genai..` ou dos pacotes de provedor do Spring AI (`org.springframework.ai.google..`, `.openai..`, `.anthropic..`, `.ollama..`...). |
+| A7 | Integração | Contexto de teste: `ChatModel` é o fake, há aviso no log, e não existe bean `EmbeddingModel` do Spring AI nem bean nenhum do starter da OpenAI. Escolha do provedor com os autoconfigs de verdade: `google-genai` e `openai` com chave sobem o modelo certo; sem chave, a subida falha. |
+| A8 | ArchUnit | Nenhuma classe fora de `infrastructure.ai` depende de `com.google.genai..`, `com.openai..` ou dos pacotes de provedor do Spring AI (`org.springframework.ai.google..`, `.openai..`, `.anthropic..`, `.ollama..`...). |
 
 - O `ScriptedChatModel` entra no `TestEmbeddingConfiguration`, que passa a
   se chamar `TestAiConfiguration`, pra não criar outro contexto Spring.
@@ -373,15 +430,33 @@ question:
 | T0 Preparação | T001 dependências, Boot 4.1.3, propriedades, `FakeChatModel` e escolha do provedor (A7); T002 ArchUnit (A8). |
 | T1 Fronteira do LLM | T101 exceções, tradutores e `GeminiErrorReader` (A6 Gemini); T102 `ProviderErrorAdvisor` (A6 repetição); T103 `Client` do Google sem retry e com timeout (A6 sem retry do SDK). |
 | T2 Consulta | T201 `PromptBuilder` e os prompts; T202 `QuestionAnsweringService` (A5); T203 API e handler (A4, A6 HTTP); T204 integração (A1, A2, A3). |
-| T3 Demo e fechamento | T301 `demo.http` e uma chamada real de fumaça; T302 D1; T303 D2; T304 D3; T305 docs, versão 0.3.0. |
+| T3 Demo e fechamento | T301 `demo.http` e uma chamada real de fumaça; T302 Groq como segundo provedor (A6 Groq, A7); T303 D1 nos dois provedores; T304 D2 (limiar 0,65); T305 D3 (GIF); T306 docs, versão 0.3.0. |
 
 ## 12. Operação e demo
 
-- **Cota:** 20 perguntas por dia que chegam ao LLM. Pergunta abaixo do
-  limiar não conta. Ordem: T301 gasta 1, D1 até 5, D2 só o que passar do
-  limiar, D3 1 ou 2. Se a cota acabar no meio, a demo continua no dia
-  seguinte.
-- **Recorte 702** da fatia 2 continua sendo o corpus da demo.
+- **Cota:** no Gemini, 20 perguntas por dia que chegam ao LLM; no Groq,
+  1.000 por dia e 8 mil tokens por minuto (umas 2 perguntas por minuto
+  com ~3 mil tokens cada). Pergunta abaixo do limiar não conta.
+- **Corpus:** as regras completas da fatia 2 (570 trechos), que contêm o
+  recorte 702. O recorte saiu do banco quando os volumes foram recriados;
+  reenviá-lo duplicaria as fontes.
+- **Gemini em pico (04/12, ~20h30):** um `503` "high demand" e três
+  timeouts de 30 s; uma chamada direta com 7 tokens levou 28 s. A
+  aplicação respondeu `503` sem repetir, como pede o RF7. Daí vieram o
+  `thinking-level: low`, os logs com o motivo, e o Groq como segundo
+  provedor.
+- **D2, calibragem do limiar** (só embedding, pela `/v1/search`, topK 5):
+
+  | Pergunta | Melhor score | Faixa do top 5 |
+  | --- | --- | --- |
+  | relacionadas (trample, deathtouch, first strike, flying; trample em inglês) | 0,68–0,84 | 0,63–0,84 |
+  | mesmo assunto, sem resposta nas regras (carta mais cara, arte da Black Lotus, deck do ano, primeira coleção) | 0,59–0,64 | 0,57–0,64 |
+  | sem relação (bolo de cenoura, capital da França, pneu do carro) | 0,49–0,51 | 0,47–0,51 |
+
+  Com 0,60, três das quatro "mesmo assunto" iriam ao LLM; com **0,65**,
+  nenhuma, e as relacionadas mantêm de 2 a 5 trechos. Pela
+  `/v1/questions`, as sem relação respondem "não encontrei" em ~0,6 s,
+  com "LLM não chamado" no log.
 - Resultado das demos fica anotado aqui, como no plan 002.
 
 ## 13. Riscos
@@ -397,5 +472,12 @@ question:
   fumaça da T301, antes das demos.
 - **Fake acoplado ao formato:** o `FakeChatModel` conhece os campos do
   `LlmAnswer`. Mudou o record, muda o fake; o A7 e o A1 pegam.
+- **Formato do 429 do Groq:** a separação entre cota do dia e do minuto
+  lê a mensagem ("per day"). Sem um `429` real guardado, o teste usa o
+  formato da documentação; se o Groq mudar o texto, a cota do dia vira
+  "limite por minuto" com a espera do `retry-after`, que ainda é certa.
+- **Limite de tokens do Groq:** 8 mil por minuto no plano de entrada;
+  pergunta de ~3 mil tokens dá umas 2 por minuto. O `429` sai como limite
+  com o `retry-after`, e o advisor espera se for curto.
 - **Mais dependências:** o starter traz o SDK do Google (OkHttp, Guava,
   Jackson 2, auth do Google). Aceito: é o preço da troca por configuração.

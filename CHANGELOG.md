@@ -19,7 +19,7 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   trechos dos documentos, citando as fontes, com o provedor do LLM
   trocável por configuração.
 - Plan e tasks da spec 003; ADR 0009 (LLM pelo `ChatClient` do Spring AI,
-  com o provedor trocável por configuração).
+  com o provedor trocável por configuração: Gemini ou Groq).
 - Backlog: reindexação de todos os documentos pra trocar o modelo de
   embedding.
 

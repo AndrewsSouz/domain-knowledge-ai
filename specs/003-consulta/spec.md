@@ -2,7 +2,7 @@
 id: "003"
 slug: consulta
 titulo: "Fatia 3 — Consulta RAG"
-versao: "0.3.1"
+versao: "0.3.2"
 status: aprovada
 criada_em: 2026-12-04
 revisada_em: 2026-12-04
@@ -71,9 +71,11 @@ parecidos, só de documentos `INDEXED` e do mesmo modelo de embedding.
 no prompt. O valor inicial sai das medições da fatia 2 com o
 `gemini-embedding-2`: pergunta relacionada ~0,70–0,85, mesmo assunto sem
 ser a resposta ~0,60–0,65, sem relação ~0,48, e pergunta em português ~0,08
-abaixo da mesma em inglês (as regras estão em inglês). Começa em **0,60** e
-é calibrado na demo (D2). O número vale pra esse modelo de embedding:
-trocar de modelo exige recalibrar.
+abaixo da mesma em inglês (as regras estão em inglês). Começou em 0,60 e
+ficou em **0,65** depois da calibragem (D2, plan §12): nas regras
+completas, as perguntas do mesmo assunto que as regras não respondem
+ficaram em 0,59–0,64 e as relacionadas a partir de 0,68. O número vale pra
+esse modelo de embedding: trocar de modelo exige recalibrar.
 
 **RF4 — Sem contexto, sem LLM.** Nenhum trecho acima do limiar → resposta
 `200` dizendo que não encontrou a informação nos documentos, com a lista de
@@ -99,9 +101,10 @@ corresponde a nenhum trecho enviado é descartado. Se o LLM disser que os
 trechos não respondem, a resposta sai como no RF4 (sem resposta), mesmo
 com trechos acima do limiar.
 
-**RF7 — Limites do LLM.** O plano gratuito do Gemini Flash limita a 5
-requisições por minuto, 250 mil tokens por minuto e **20 requisições por
-dia** (AI Studio, 04/12/2026). Uma pergunta é uma requisição só:
+**RF7 — Limites do LLM.** Os planos gratuitos são apertados: o Gemini
+Flash limita a 5 requisições por minuto e **20 por dia** (AI Studio,
+04/12/2026); o Groq, a 30 por minuto, 1.000 por dia e 8 mil tokens por
+minuto no `gpt-oss-120b`. Uma pergunta é uma requisição só:
 
 - limite por minuto (`429`) com espera curta (até um teto configurável,
   ~5 s): espera e tenta de novo **uma vez**;
@@ -114,11 +117,12 @@ dia** (AI Studio, 04/12/2026). Uma pergunta é uma requisição só:
 - resposta do LLM fora do formato estruturado: `502` (o provedor respondeu,
   mas não o que foi pedido).
 
-Nenhuma repetição além da do primeiro item: com 20 por dia, repetir é
-gastar a cota de amanhã.
+Nenhuma repetição além da do primeiro item, nem a dos SDKs dos provedores:
+com 20 por dia, repetir é gastar a cota de amanhã.
 
-**RF8 — Sem provedor.** O provedor do LLM é escolhido por uma variável
-(`AI_CHAT_PROVIDER`, plan §6). Sem ela, a aplicação sobe com um LLM fake
+**RF8 — Provedor por variável.** O provedor do LLM é escolhido por uma
+variável (`AI_CHAT_PROVIDER`, plan §6): `google-genai` (Gemini) ou
+`openai` (qualquer API compatível com a da OpenAI; aqui, o Groq). Sem ela, a aplicação sobe com um LLM fake
 determinístico e avisa no log, como o embedding sem chave (ADR 0006). O
 fake responde citando o primeiro trecho recebido; serve pra testar o
 encanamento, não a qualidade. Provedor escolhido sem a chave dele não
@@ -129,7 +133,8 @@ calado.
 
 - **RNF1** Nenhum teste chama o Gemini; o `./gradlew build` continua sem
   rede externa e sem chave.
-- **RNF2** A mesma `GEMINI_API_KEY` serve ao embedding e ao LLM.
+- **RNF2** A mesma `GEMINI_API_KEY` serve ao embedding e ao LLM do Gemini;
+  o Groq usa a `GROQ_API_KEY`.
 - **RNF3** Um modelo de embedding só na aplicação: o do adaptador próprio
   (ADR 0007). A autoconfiguração de embedding do Spring AI fica desligada.
 - **RNF4** Modelo do LLM, temperatura, limiar, top-k e o teto de espera
@@ -144,7 +149,8 @@ calado.
   Gemini manda o tempo de espera e qual cota estourou no corpo; outros, no
   header `Retry-After` ou em nada). Um tradutor genérico, pelo status HTTP
   e pelo `Retry-After`, atende provedor sem tradutor próprio, com menos
-  precisão na espera.
+  precisão na espera. Dois provedores reais provam a troca: o Gemini e o
+  Groq, pelo mesmo `ChatClient`, escolhidos pela variável.
 
 ## 5. Critérios de aceite
 
@@ -170,24 +176,25 @@ perto (score ~1); qualquer outro fica perto de 0, abaixo do limiar.
 - **A8** Um teste de arquitetura falha o build se alguma classe fora de
   `infrastructure/ai` usar pacote de provedor (Google, OpenAI...) (RNF6).
 
-Demo (roteiro manual, com chave), sobre o recorte 702 da fatia 2. Cada
-pergunta que passa do limiar gasta 1 das 20 requisições do dia: o roteiro
-fica em até ~10.
+Demo (roteiro manual, com chave), sobre as regras completas da fatia 2
+(que contêm o recorte 702). No Gemini, cada pergunta que passa do limiar
+gasta 1 das 20 requisições do dia: o roteiro fica em até ~10.
 
-- **D1** Perguntas em português sobre o recorte ("como funciona
+- **D1** Perguntas em português sobre as regras ("como funciona
   trample?", "o que acontece quando uma criatura com deathtouch causa
   dano?") → resposta correta, em português, citando as regras certas
-  (`702.19`, `702.2`) com página.
+  (`702.19`, `702.2`) com página. As mesmas perguntas nos dois provedores,
+  trocando só a variável.
 - **D2** Calibragem do limiar: perguntas sem relação ("qual a receita de
-  bolo de cenoura?") e perguntas do mesmo assunto que o recorte não
-  responde → "não encontrei", sem chamada ao LLM (visível no log). Registrar
-  os scores; ajustar o limiar se preciso.
+  bolo de cenoura?") e perguntas do mesmo assunto que as regras não
+  respondem → "não encontrei", sem chamada ao LLM (visível no log).
+  Registrar os scores; ajustar o limiar se preciso.
 - **D3** GIF no README: uma pergunta e a resposta com as fontes.
 
 ## 6. Decisões propostas (o plan detalha)
 
-1. **Spring AI com o `ChatClient`** pra falar com o LLM, pelo starter do
-   Google GenAI configurado por propriedades (`spring.ai.*`). O
+1. **Spring AI com o `ChatClient`** pra falar com o LLM, pelos starters do
+   Google GenAI e da OpenAI, configurados por propriedades (`spring.ai.*`). O
    `ChatClient` é a abstração portável do Spring AI, como o `KafkaTemplate`
    é a do Kafka: a regra de negócio fala com ele, e o provedor fica atrás
    do `ChatModel`. Por isso não há interface nossa pro chat (a arquitetura
@@ -197,11 +204,11 @@ fica em até ~10.
    ADR 0001 (Spring AI na fatia 2).
 2. **Embedding continua no adaptador próprio** (ADR 0007); a
    autoconfiguração de embedding do Spring AI é desligada (RNF3).
-3. **Gemini Flash no plano gratuito**, modelo configurável. As condições do
-   plano gratuito (o Google pode usar o conteúdo pra melhorar os produtos)
-   valem como no ADR 0007: corpus público na demo, plano pago num uso
-   corporativo.
-4. **Limiar absoluto** de 0,60, calibrado na D2.
+3. **Dois provedores no plano gratuito:** o Gemini Flash e o Groq (pela API
+   compatível com a da OpenAI), modelos configuráveis. As condições dos
+   planos gratuitos valem como no ADR 0007: corpus público na demo, plano
+   pago num uso corporativo.
+4. **Limiar absoluto** de 0,65, calibrado na D2.
 5. **Saída estruturada** (texto + números das fontes) pelo `ChatClient`,
    em vez de procurar `[n]` no texto livre.
 6. **`503` pro limite do provedor**, com uma única espera curta (RF7).
