@@ -148,7 +148,11 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
 
 - [ ] T601 Recorte 702 (comando no plan §15), parte nova do
   `docs/demo.http` (trechos e busca) e README (chave do Gemini, como gerar
-  o recorte).
+  o recorte). *Recorte conferido (9 páginas, 702.1 a 702.22).
+  `demo.http` com a parte 3 (upload do recorte, trechos, buscas em
+  português e inglês, pedidos inválidos) e a parte 4 (roteiro da D2, com
+  as consultas no `psql`), e aviso de cota nas partes 1 e 2, que agora
+  indexam de verdade. README com a chave, a tabela da API e o recorte.*
 - [ ] T602 **D1:** upload do recorte 702 com a chave, progresso no log até
   `INDEXED`, quantidade de trechos (18 na medição da T202), páginas e
   tempo total.

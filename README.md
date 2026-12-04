@@ -6,7 +6,8 @@ conteúdo, e qualquer pessoa autorizada pergunta em linguagem natural e recebe
 a resposta **com as fontes**.
 
 > **Status:** em construção. Fatia 1 de 5 (ingestão) entregue na 0.1.0;
-> a indexação (fatia 2) está em andamento. Veja o [roadmap](docs/roadmap.md).
+> a fatia 2 (indexação e busca semântica, ainda sem LLM) está em fechamento.
+> Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 
@@ -37,8 +38,8 @@ Detalhes em [docs/arquitetura.md](docs/arquitetura.md); decisões técnicas em
 ## Stack
 
 Java 25 · Spring Boot 4.1 · Gradle · Apache Kafka 4 (KRaft) · PostgreSQL 18 +
-pgvector · storage S3 (RustFS local) · Flyway · Testcontainers · Gemini (a
-partir da fatia 2)
+pgvector · storage S3 (RustFS local) · Flyway · Testcontainers · Apache
+Tika · Gemini Embedding 2
 
 ## Como rodar
 
@@ -57,6 +58,24 @@ docker compose up -d          # PostgreSQL, Kafka e storage S3
 | PostgreSQL | `localhost:5432`, banco `dka` |
 | Kafka | `localhost:9092` |
 
+**Chave do Gemini (opcional).** Os embeddings (vetores que representam o
+sentido de cada trecho) vêm do Gemini. Crie uma chave no
+[Google AI Studio](https://aistudio.google.com/apikey) e ponha em
+`GEMINI_API_KEY` no `.env`. Sem a chave, a aplicação sobe com um embedding
+fake e avisa no log: tudo funciona, mas a busca só acha texto idêntico. No
+plano gratuito, o Google pode usar o conteúdo enviado pra melhorar os
+produtos dele; o corpus da demo é público, e um uso corporativo pediria o
+plano pago ([ADR 0007](docs/adr/0007-embedding-gemini.md)).
+
+**API:**
+
+| Método e caminho | O quê |
+| --- | --- |
+| `POST /v1/documents` | Upload (PDF ou DOCX, até 20 MB); responde na hora com o id e o status. |
+| `GET /v1/documents` e `/v1/documents/{id}` | Documentos e status (`QUEUED`, `PROCESSING`, `INDEXED`, `FAILED`). |
+| `GET /v1/documents/{id}/chunks` | Trechos de um documento indexado, com as páginas. |
+| `POST /v1/search` | Busca semântica: os trechos mais parecidos com a pergunta, com o documento de origem e o score. |
+
 ### Demo
 
 O roteiro está em [docs/demo.http](docs/demo.http), pra extensão
@@ -64,13 +83,27 @@ O roteiro está em [docs/demo.http](docs/demo.http), pra extensão
 do VS Code: upload, acompanhamento do status até `INDEXED`, duplicado,
 listagem e os erros (tipo não aceito, arquivo vazio, id inexistente). A
 segunda parte mostra o Kafka guardando o pedido enquanto a aplicação está
-fora do ar.
+fora do ar; a terceira, a indexação de verdade, os trechos e a busca
+semântica; a quarta, a aplicação derrubada no meio de uma indexação.
 
 O corpus da demo são as Comprehensive Rules de Magic: The Gathering
 (veja [docs/visao.md](docs/visao.md)). Baixe o PDF e o DOCX em
 <https://magic.wizards.com/en/rules> e salve como
 `docs/corpus/comprehensive-rules.pdf` e `docs/corpus/comprehensive-rules.docx`
 (a pasta fica fora do git).
+
+As regras completas levam ~9 min pra indexar no plano gratuito e gastam
+metade da cota diária. Pra demo do dia a dia, um recorte com as regras
+702.1 a 702.22 (habilidades de palavra-chave) indexa em menos de um minuto.
+Com o `poppler-utils`:
+
+```bash
+pdfseparate -f 146 -l 154 docs/corpus/comprehensive-rules.pdf /tmp/p-%03d.pdf
+pdfunite /tmp/p-*.pdf docs/corpus/keyword-abilities-702.pdf
+```
+
+As páginas valem pra versão de 06/11/2026 das regras; outra versão pode
+deslocar. Confira com `pdftotext -f 146 -l 146 docs/corpus/comprehensive-rules.pdf -`.
 
 Pra começar do zero, `docker compose down -v` apaga os dados do banco, do
 Kafka e do storage.

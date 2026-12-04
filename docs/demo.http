@@ -1,4 +1,4 @@
-# Roteiro da demo da fatia 1 (ingestão).
+# Roteiro da demo: fatia 1 (ingestão) e fatia 2 (indexação e busca).
 #
 # Feito pra extensão REST Client do VS Code (humao.rest-client): cada bloco
 # separado por ### é uma requisição, com "Send Request" em cima. As
@@ -13,7 +13,15 @@
 # docs/corpus/comprehensive-rules.pdf e docs/corpus/comprehensive-rules.docx
 # (a pasta fica fora do git).
 #
-# Parte 1 (D1): requisições 1 a 12. Parte 2 (D2): no fim do arquivo.
+# Parte 1: requisições 1 a 12. Parte 2: 13 e 14 (o Kafka guarda o pedido).
+# Parte 3: 15 a 22 (indexação e busca, fatia 2). Parte 4: derrubar a
+# aplicação no meio da indexação. As partes 3 e 4 estão no fim do arquivo.
+#
+# Cota do Gemini: com GEMINI_API_KEY no .env, todo upload é indexado de
+# verdade. As regras completas (requisições 2 e 13) levam ~9 min cada e
+# gastam ~500 das 1.000 requisições por dia do plano gratuito. Pra rodar as
+# partes 1 e 2 sem gastar cota, suba com o embedding fake:
+#   ./gradlew bootRun --args='--ai.gemini.api-key='
 #
 # Os caminhos dos arquivos (< ...) são relativos a este arquivo.
 
@@ -160,3 +168,112 @@ Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 ### 14. Status do DOCX: QUEUED com o consumidor desligado, INDEXED depois de
 # subir a aplicação normal.
 GET {{baseUrl}}/v1/documents/{{rulesDocx.response.body.$.id}}
+
+# ---------------------------------------------------------------------------
+# Parte 3: indexação de verdade e busca semântica (fatia 2, D1 e D3).
+#
+# Precisa da GEMINI_API_KEY no .env (chave criada no Google AI Studio). Sem
+# ela, a aplicação sobe com o embedding fake: tudo funciona, mas a busca só
+# acha texto idêntico.
+#
+# Documento indexado pela 0.1.0 não tem trecho (o indexador era um stub) e
+# reenviar o mesmo arquivo não indexa de novo (duplicado). Pra começar do
+# zero: docker compose down -v && docker compose up -d.
+#
+# Corpus: o recorte das regras 702.1 a 702.22 (habilidades de
+# palavra-chave: flying, deathtouch, trample...), 9 páginas, 18 trechos.
+# Indexa em menos de um minuto e gasta ~18 da cota do dia. Gerado do PDF
+# completo com o poppler-utils (páginas da versão 20261106 das regras):
+#   pdfseparate -f 146 -l 154 docs/corpus/comprehensive-rules.pdf /tmp/p-%03d.pdf
+#   pdfunite /tmp/p-*.pdf docs/corpus/keyword-abilities-702.pdf
+# ---------------------------------------------------------------------------
+
+### 15. Upload do recorte 702.
+# No log, com o [documentId]: "Texto extraído do PDF (páginas: 9, trechos:
+# 18)", "Lote 1/1 pronto", "Embeddings gerados (...)" e "Documento indexado
+# (trechos: 18, tempo total: ...)".
+# @name keywords
+POST {{baseUrl}}/v1/documents
+Content-Type: multipart/form-data; boundary=dka-boundary
+
+--dka-boundary
+Content-Disposition: form-data; name="title"
+
+Regras 702: habilidades de palavra-chave
+--dka-boundary
+Content-Disposition: form-data; name="file"; filename="keyword-abilities-702.pdf"
+Content-Type: application/pdf
+
+< ./corpus/keyword-abilities-702.pdf
+--dka-boundary--
+
+### 16. Status: repetir até INDEXED.
+GET {{baseUrl}}/v1/documents/{{keywords.response.body.$.id}}
+
+### 17. Trechos do documento, na ordem, com as páginas (sem o vetor).
+# A 702.19 (trample) não cabe num trecho só: a 702.19a fecha um trecho e a
+# 702.19b fica inteira no seguinte.
+GET {{baseUrl}}/v1/documents/{{keywords.response.body.$.id}}/chunks?page=0&size=20
+
+### 18. Busca: "como funciona trample?". Esperado: trechos da 702.19 entre
+# os primeiros, à frente de first strike (702.7) e deathtouch (702.2).
+# score é a similaridade de cosseno: ~0,8 relacionado, ~0,5 sem relação.
+POST {{baseUrl}}/v1/search
+Content-Type: application/json
+
+{ "query": "como funciona trample?", "topK": 5 }
+
+### 19. A mesma pergunta em inglês, a língua das regras.
+POST {{baseUrl}}/v1/search
+Content-Type: application/json
+
+{ "query": "how does trample work?", "topK": 5 }
+
+### 20. Outras perguntas: a regra certa deve vir antes das outras de combate.
+POST {{baseUrl}}/v1/search
+Content-Type: application/json
+
+{ "query": "criatura que causa dano primeiro em combate", "topK": 3 }
+
+### 21. Sem topK: valem os 5 do padrão (search.default-top-k).
+POST {{baseUrl}}/v1/search
+Content-Type: application/json
+
+{ "query": "qualquer dano de uma fonte com deathtouch é letal?" }
+
+### 22. Pedidos inválidos: query vazia e topK acima do máximo (20) → 400.
+POST {{baseUrl}}/v1/search
+Content-Type: application/json
+
+{ "query": "   " }
+
+###
+POST {{baseUrl}}/v1/search
+Content-Type: application/json
+
+{ "query": "trample", "topK": 50 }
+
+# ---------------------------------------------------------------------------
+# Parte 4: aplicação derrubada no meio da indexação (fatia 2, D2).
+#
+# Gasta cerca de metade da cota do dia, mais o que já tinha ido antes de
+# derrubar (o reprocessamento gera tudo de novo): uma tentativa por dia.
+#
+#   1. Com a chave no .env e o banco sem as regras completas, mandar o
+#      upload 2. O log mostra os lotes ("Lote 3/25 pronto (textos:
+#      60/500, ...)") e as esperas pelo limite por minuto ("Lote 5/25
+#      esperou 41 s pelo limite por minuto do provedor"): o consumidor
+#      continua vivo durante os minutos de indexação.
+#   2. Lá pelo lote 10, derrubar a aplicação (Ctrl+C). O desligamento não
+#      espera o fim da indexação nem o fim da espera pelo limite.
+#   3. Com a aplicação fora, o documento continua PROCESSING, sem trecho:
+#        docker compose exec postgres psql -U dka -d dka -c \
+#          "select d.status, count(c.id) from document d left join chunk c
+#           on c.document_id = d.id group by d.id, d.status"
+#   4. Subir de novo (./gradlew bootRun). O evento volta ("Evento ...
+#      recebido"), a indexação recomeça do primeiro lote e termina INDEXED.
+#   5. Conferir que nenhum trecho ficou duplicado (count = count distinct):
+#        docker compose exec postgres psql -U dka -d dka -c \
+#          "select document_id, count(*), count(distinct chunk_index) from chunk
+#           group by document_id"
+# ---------------------------------------------------------------------------
