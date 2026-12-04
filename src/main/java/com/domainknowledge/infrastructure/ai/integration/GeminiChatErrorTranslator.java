@@ -1,0 +1,77 @@
+package com.domainknowledge.infrastructure.ai.integration;
+
+import com.domainknowledge.infrastructure.ai.exception.ChatException;
+import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
+import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
+import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
+import com.google.genai.errors.ApiException;
+import com.google.genai.errors.GenAiIOException;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Erros do Gemini pelo SDK do Google (plan 003 §7.1). O
+ * {@code GoogleGenAiChatModel} embrulha a exceção do SDK num
+ * {@code RuntimeException}; a tradução desce a cadeia de causas até achar
+ * uma do SDK.
+ *
+ * <ul>
+ *   <li>{@code 429} com cota diária no {@code QuotaFailure} → cota do dia;
+ *       senão, limite por minuto com o {@code retryDelay} do
+ *       {@code RetryInfo}.</li>
+ *   <li>{@code 5xx} e falha de rede ou timeout ({@link GenAiIOException}) →
+ *       indisponível.</li>
+ *   <li>Outros {@code 4xx} (chave inválida, modelo errado) → indisponível pro
+ *       cliente, com o motivo no log: é configuração nossa.</li>
+ * </ul>
+ */
+@Slf4j
+@RequiredArgsConstructor
+public class GeminiChatErrorTranslator implements ChatErrorTranslator {
+
+    private static final int MAX_CAUSE_DEPTH = 20;
+
+    private final Duration defaultRetryAfter;
+
+    @Override
+    public Optional<ChatException> translate(Throwable error) {
+        Throwable current = error;
+        for (int depth = 0; current != null && depth < MAX_CAUSE_DEPTH; depth++) {
+            if (current instanceof ApiException api) {
+                return Optional.of(translate(api, error));
+            }
+            if (current instanceof GenAiIOException) {
+                log.warn("Gemini não respondeu: {}", current.getMessage());
+                return Optional.of(new ChatUnavailableException(error));
+            }
+            current = current.getCause();
+        }
+        return Optional.empty();
+    }
+
+    private ChatException translate(ApiException api, Throwable error) {
+        List<GeminiErrorDetail> details = GeminiQuotaDetails.fromSdkMessage(api.message());
+        if (api.code() == 429) {
+            if (GeminiQuotaDetails.isDailyQuota(details)) {
+                log.warn("Cota diária do Gemini esgotada");
+                return new ChatQuotaExhaustedException(error);
+            }
+            return new ChatRateLimitedException(
+                    GeminiQuotaDetails.retryDelay(details).orElse(defaultRetryAfter), error);
+        }
+        if (api.code() >= 500) {
+            log.warn("Gemini respondeu {} {}", api.code(), api.status());
+            return new ChatUnavailableException(error);
+        }
+        if (GeminiQuotaDetails.isInvalidKey(details)) {
+            log.error("Chave da API do Gemini inválida; confira a GEMINI_API_KEY");
+        } else {
+            log.error("Gemini recusou o pedido ({} {}); confira o modelo e as propriedades spring.ai.google.genai.*",
+                    api.code(), api.status());
+        }
+        return new ChatUnavailableException(error);
+    }
+}

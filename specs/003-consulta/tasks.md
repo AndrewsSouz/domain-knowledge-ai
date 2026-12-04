@@ -17,7 +17,7 @@ arquitetura no build.
   `ChatConfiguration` (fake com aviso quando o provedor é `none`). Conferir
   os nomes das propriedades do starter e que `spring.ai.retry.max-attempts:
   0` é aceito. A7.
-- [ ] T002 ArchUnit 1.5.1: regra do provedor (A8) e as regras do
+- [x] T002 (b027f85) ArchUnit 1.5.1: regra do provedor (A8) e as regras do
   `docs/sdd.md` que o código já cumpre (plan §10).
 
 ## T1 — Fronteira do LLM

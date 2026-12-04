@@ -1,6 +1,7 @@
 package com.domainknowledge.infrastructure.ai.config;
 
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
+import com.domainknowledge.infrastructure.ai.integration.GenericChatErrorTranslator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -26,5 +27,11 @@ class ChatConfiguration {
         log.warn("Sem AI_CHAT_PROVIDER: respostas geradas pelo LLM fake, que só cita o primeiro trecho. "
                 + "Serve pra teste e desenvolvimento.");
         return new FakeChatModel();
+    }
+
+    /** Reserva de tradução de erro, pra provedor sem tradutor próprio (plan §7.1). */
+    @Bean
+    GenericChatErrorTranslator genericChatErrorTranslator(ChatProperties properties) {
+        return new GenericChatErrorTranslator(properties.defaultRetryAfter());
     }
 }

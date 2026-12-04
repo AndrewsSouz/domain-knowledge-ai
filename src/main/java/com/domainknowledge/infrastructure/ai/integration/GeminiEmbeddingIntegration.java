@@ -8,13 +8,8 @@ import com.domainknowledge.infrastructure.ai.exception.EmbeddingRateLimitedExcep
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingRequestException;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableException;
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Duration;
 import java.util.List;
-import java.util.Objects;
-import java.util.stream.Stream;
 import lombok.Builder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -45,10 +40,6 @@ public class GeminiEmbeddingIntegration implements EmbeddingIntegration {
 
     /** Sem {@code RetryInfo} no {@code 429}, espera a janela inteira do limite. */
     static final Duration DEFAULT_RETRY_AFTER = Duration.ofSeconds(60);
-
-    private static final String RETRY_INFO = "type.googleapis.com/google.rpc.RetryInfo";
-    private static final String QUOTA_FAILURE = "type.googleapis.com/google.rpc.QuotaFailure";
-    private static final String ERROR_INFO = "type.googleapis.com/google.rpc.ErrorInfo";
 
     private final RestClient restClient;
     private final String model;
@@ -134,26 +125,19 @@ public class GeminiEmbeddingIntegration implements EmbeddingIntegration {
 
     private static EmbeddingException translate(RestClientResponseException e) {
         ErrorBody error = errorBody(e);
+        List<GeminiErrorDetail> details = error == null ? List.of() : error.details();
         int status = e.getStatusCode().value();
         if (status == HttpStatus.TOO_MANY_REQUESTS.value()) {
-            // A cota do dia e a do minuto voltam com o mesmo 429; quem diz qual
-            // estourou é o id da cota no QuotaFailure.
-            boolean perDay = details(error, QUOTA_FAILURE).stream()
-                    .flatMap(detail -> detail.violations() == null ? Stream.empty() : detail.violations().stream())
-                    .map(Violation::quotaId)
-                    .anyMatch(quotaId -> quotaId != null && quotaId.contains("PerDay"));
-            if (perDay) {
+            if (GeminiQuotaDetails.isDailyQuota(details)) {
                 return new EmbeddingQuotaExhaustedException();
             }
-            return new EmbeddingRateLimitedException(
-                    "Limite por minuto do provedor de embedding atingido", retryAfter(error), e);
+            return new EmbeddingRateLimitedException("Limite por minuto do provedor de embedding atingido",
+                    GeminiQuotaDetails.retryDelay(details).orElse(DEFAULT_RETRY_AFTER), e);
         }
         if (e.getStatusCode().is5xxServerError()) {
             return new EmbeddingUnavailableException("Provedor de embedding respondeu " + status, e);
         }
-        boolean invalidKey = details(error, ERROR_INFO).stream()
-                .anyMatch(detail -> "API_KEY_INVALID".equals(detail.reason()));
-        if (invalidKey) {
+        if (GeminiQuotaDetails.isInvalidKey(details)) {
             return new EmbeddingRequestException("Chave da API do Gemini inválida; confira a GEMINI_API_KEY", e);
         }
         String message = error != null && error.message() != null ? error.message() : e.getStatusText();
@@ -169,31 +153,6 @@ public class GeminiEmbeddingIntegration implements EmbeddingIntegration {
         } catch (RuntimeException notJson) {
             return null;
         }
-    }
-
-    private static List<Detail> details(ErrorBody error, String type) {
-        if (error == null || error.details() == null) {
-            return List.of();
-        }
-        return error.details().stream().filter(detail -> type.equals(detail.type())).toList();
-    }
-
-    /** {@code RetryInfo.retryDelay} ("34s", "34.7s"), arredondado pra cima em segundos. */
-    private static Duration retryAfter(ErrorBody error) {
-        return details(error, RETRY_INFO).stream()
-                .map(Detail::retryDelay)
-                .filter(Objects::nonNull)
-                .filter(delay -> delay.endsWith("s"))
-                .findFirst()
-                .map(delay -> {
-                    try {
-                        BigDecimal seconds = new BigDecimal(delay.substring(0, delay.length() - 1));
-                        return Duration.ofSeconds(seconds.setScale(0, RoundingMode.CEILING).longValueExact());
-                    } catch (ArithmeticException | NumberFormatException e) {
-                        return DEFAULT_RETRY_AFTER;
-                    }
-                })
-                .orElse(DEFAULT_RETRY_AFTER);
     }
 
     // Formato da API: https://ai.google.dev/api/embeddings
@@ -223,17 +182,6 @@ public class GeminiEmbeddingIntegration implements EmbeddingIntegration {
     private record ErrorResponse(ErrorBody error) {
     }
 
-    private record ErrorBody(int code, String message, String status, List<Detail> details) {
-    }
-
-    /** Um item de {@code details}: cada tipo usa só alguns campos. */
-    private record Detail(
-            @JsonProperty("@type") String type,
-            String reason,
-            List<Violation> violations,
-            String retryDelay) {
-    }
-
-    private record Violation(String quotaId) {
+    private record ErrorBody(int code, String message, String status, List<GeminiErrorDetail> details) {
     }
 }

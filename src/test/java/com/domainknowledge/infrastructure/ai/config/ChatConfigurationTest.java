@@ -3,6 +3,7 @@ package com.domainknowledge.infrastructure.ai.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.ai.chat.model.ChatModel;
@@ -29,6 +30,11 @@ class ChatConfigurationTest {
                     ToolCallingAutoConfiguration.class,
                     SpringAiRetryAutoConfiguration.class))
             .withUserConfiguration(ChatConfiguration.class)
+            .withBean(ChatProperties.class, () -> ChatProperties.builder()
+                    .timeout(Duration.ofSeconds(30))
+                    .maxRateLimitWait(Duration.ofSeconds(5))
+                    .defaultRetryAfter(Duration.ofSeconds(60))
+                    .build())
             .withPropertyValues("spring.ai.retry.max-attempts=0");
 
     @Test
