@@ -132,7 +132,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ChatUnavailableException.class)
     ProblemDetail chatUnavailable(ChatUnavailableException e) {
-        log.warn("Provedor do LLM indisponível", e);
+        // O motivo já foi pro log na tradução do erro (com o stack trace, se
+        // era desconhecido); aqui, uma linha só.
+        log.warn("Pergunta respondida com 503: provedor do LLM indisponível");
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Provedor do LLM indisponível",
                 "Não foi possível gerar a resposta agora. Tente de novo em instantes.");
     }

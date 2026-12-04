@@ -45,7 +45,7 @@ public class GeminiChatErrorTranslator implements ChatErrorTranslator {
                 return Optional.of(translate(api, error));
             }
             if (current instanceof GenAiIOException) {
-                log.warn("Gemini não respondeu: {}", current.getMessage());
+                log.warn("Gemini não respondeu: {}", cause(current));
                 return Optional.of(new ChatUnavailableException(error));
             }
             current = current.getCause();
@@ -64,15 +64,35 @@ public class GeminiChatErrorTranslator implements ChatErrorTranslator {
                     GeminiErrorReader.retryDelay(details).orElse(defaultRetryAfter), error);
         }
         if (api.code() >= 500) {
-            log.warn("Gemini respondeu {} {}", api.code(), api.status());
+            log.warn("Gemini respondeu {}: {}", api.code(), firstLine(api.message()));
             return new ChatUnavailableException(error);
         }
         if (GeminiErrorReader.isInvalidKey(details)) {
             log.error("Chave da API do Gemini inválida; confira a GEMINI_API_KEY");
         } else {
-            log.error("Gemini recusou o pedido ({} {}); confira o modelo e as propriedades spring.ai.google.genai.*",
-                    api.code(), api.status());
+            log.error("Gemini recusou o pedido ({}: {}); confira o modelo e as propriedades spring.ai.google.genai.*",
+                    api.code(), firstLine(api.message()));
         }
         return new ChatUnavailableException(error);
+    }
+
+    /**
+     * A primeira linha da mensagem do provedor, sem os detalhes. O status em
+     * texto ({@code api.status()}) vem vazio no HTTP/2, que não manda a frase.
+     */
+    private static String firstLine(String message) {
+        if (message == null || message.isBlank()) {
+            return "(sem mensagem)";
+        }
+        return message.lines().findFirst().orElse("").strip();
+    }
+
+    /**
+     * "Failed to execute HTTP request" não diz nada; a causa diz (timeout,
+     * conexão recusada...). A direta, e não a raiz: no timeout, a raiz é o
+     * "Canceled" do OkHttp cancelando a chamada.
+     */
+    private static String cause(Throwable error) {
+        return error.getCause() == null ? String.valueOf(error.getMessage()) : error.getCause().toString();
     }
 }

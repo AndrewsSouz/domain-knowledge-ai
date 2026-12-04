@@ -46,7 +46,9 @@ public class GenericChatErrorTranslator {
             }
             current = current.getCause();
         }
-        log.error("Falha do provedor do LLM: {}", error.toString());
+        // Erro que ninguém reconheceu: o stack trace ajuda a escrever o
+        // tradutor que falta.
+        log.error("Falha do provedor do LLM não reconhecida", error);
         return new ChatUnavailableException(error);
     }
 

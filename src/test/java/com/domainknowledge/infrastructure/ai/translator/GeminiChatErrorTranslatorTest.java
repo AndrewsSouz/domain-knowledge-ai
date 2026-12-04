@@ -50,20 +50,24 @@ class GeminiChatErrorTranslatorTest {
         assertThat(((ChatRateLimitedException) translated).getRetryAfter()).isEqualTo(DEFAULT_RETRY_AFTER);
     }
 
+    /** O status em texto vem vazio no HTTP/2: o log leva a mensagem do provedor. */
     @Test
-    void serverErrorIsUnavailable() {
-        RuntimeException error = GeminiSdkErrors.fromBody(503, "Service Unavailable", """
-                {"error": {"code": 503, "message": "The model is overloaded", "status": "UNAVAILABLE"}}""");
+    void serverErrorIsUnavailable(CapturedOutput output) {
+        RuntimeException error = GeminiSdkErrors.fromBody(503, "", """
+                {"error": {"code": 503, "message": "This model is currently experiencing high demand.",
+                 "status": "UNAVAILABLE"}}""");
 
         assertThat(translator.translate(error)).get().isInstanceOf(ChatUnavailableException.class);
+        assertThat(output).contains("Gemini respondeu 503: This model is currently experiencing high demand.");
     }
 
     @Test
-    void timeoutIsUnavailable() {
+    void timeoutIsUnavailable(CapturedOutput output) {
         RuntimeException error = new RuntimeException("Failed to generate content",
                 new GenAiIOException("Failed to execute HTTP request", new SocketTimeoutException("timeout")));
 
         assertThat(translator.translate(error)).get().isInstanceOf(ChatUnavailableException.class);
+        assertThat(output).contains("Gemini não respondeu: java.net.SocketTimeoutException: timeout");
     }
 
     /** Chave inválida é configuração nossa: indisponível pro cliente, motivo no log. */
