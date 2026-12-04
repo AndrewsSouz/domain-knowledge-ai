@@ -33,6 +33,8 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   provedor de embedding esgotada, vão pra `FAILED` sem retentativa.
 - Desligar a aplicação no meio de uma indexação não marca o documento
   `FAILED`: ele volta a ser processado na próxima subida.
+- Spec 002 na 0.2.2: `query` com mais de 2.000 caracteres na busca
+  responde `400`.
 - Roadmap: busca semântica (`POST /v1/search`) e espera no `429` do
   provedor passam pra fatia 2; retomar a indexação de onde parou entra no
   backlog.

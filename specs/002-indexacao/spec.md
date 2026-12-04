@@ -2,7 +2,7 @@
 id: "002"
 slug: indexacao
 titulo: "Fatia 2 — Indexação"
-versao: "0.2.1"
+versao: "0.2.2"
 status: aprovada
 criada_em: 2026-11-23
 revisada_em: 2026-12-03
@@ -101,8 +101,9 @@ lista vazia.
 (marcada como pergunta, RF4), e a resposta traz os *k* trechos mais
 parecidos de documentos `INDEXED`, do mais pro menos parecido, cada um com o
 texto, a página, o documento de origem (id e título) e o score de
-similaridade. `query` vazia → `400`. Sem nenhum documento indexado → lista
-vazia. Trazido do backlog: a fatia 3 reaproveita esta busca e só acrescenta
+similaridade. `query` vazia ou com mais de 2.000 caracteres → `400` (é uma
+pergunta, não um documento; acima disso o provedor recusaria). Sem nenhum
+documento indexado → lista vazia. Trazido do backlog: a fatia 3 reaproveita esta busca e só acrescenta
 o LLM.
 
 ## 4. Requisitos não funcionais

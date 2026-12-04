@@ -1,6 +1,6 @@
 # Plano técnico — Fatia 2, indexação (spec 002)
 
-Derivado da spec 002 v0.2.1. Aqui fica o "como"; o "por quê" das escolhas
+Derivado da spec 002 v0.2.2. Aqui fica o "como"; o "por quê" das escolhas
 maiores está nos ADRs 0007 (modelo e acesso ao provedor) e 0008 (tabela
 própria de trechos). Nomes de código em inglês.
 
