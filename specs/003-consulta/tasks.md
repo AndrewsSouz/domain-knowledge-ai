@@ -29,7 +29,7 @@ repetição, e o SDK do Google não repete sozinho.
   genérico, `GeminiQuotaDetails` (hoje `GeminiErrorReader`) extraído do adaptador de embedding (os
   testes da fatia 2 continuam verdes). A6 (Gemini).
 - [x] T102 (e83f58b) `ProviderErrorAdvisor` com o `Sleeper` (A6, repetição).
-- [ ] T103 `GeminiChatConfiguration`: `Client` sem retry e com timeout;
+- [x] T103 (bb8385f) `GeminiChatConfiguration`: `Client` sem retry e com timeout;
   teste com servidor HTTP local (A6, sem retry do SDK).
 
 ## T2 — Consulta

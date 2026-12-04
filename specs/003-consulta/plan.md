@@ -176,11 +176,12 @@ responder na língua da pergunta, então isso não vaza pra resposta.
 - `answer-user.st`: a pergunta e os trechos, cada um assim:
 
 ```
-[1] Política de Viagens Corporativas (páginas 2–3)
+[1] travel-policy.pdf (pages 2–3)
 <texto do trecho>
 ```
 
-  Sem página (DOCX), só o título. Os valores entram pelo `PromptTemplate`
+  Sem página (DOCX), só o título. O cabeçalho do trecho fica em inglês,
+  como o resto do prompt. Os valores entram pelo `PromptTemplate`
   do Spring AI; texto do documento com `{` ou `}` não quebra o template,
   porque só o arquivo é template, não os valores.
 
