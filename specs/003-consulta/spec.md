@@ -2,7 +2,7 @@
 id: "003"
 slug: consulta
 titulo: "Fatia 3 — Consulta RAG"
-versao: "0.3.0"
+versao: "0.3.1"
 status: aprovada
 criada_em: 2026-12-04
 revisada_em: 2026-12-04
@@ -117,10 +117,13 @@ dia** (AI Studio, 04/12/2026). Uma pergunta é uma requisição só:
 Nenhuma repetição além da do primeiro item: com 20 por dia, repetir é
 gastar a cota de amanhã.
 
-**RF8 — Sem chave.** Sem `GEMINI_API_KEY`, a aplicação sobe com um LLM
-fake determinístico e avisa no log, como o embedding (ADR 0006). O fake
-responde citando o primeiro trecho recebido; serve pra testar o
-encanamento, não a qualidade.
+**RF8 — Sem provedor.** O provedor do LLM é escolhido por uma variável
+(`AI_CHAT_PROVIDER`, plan §6). Sem ela, a aplicação sobe com um LLM fake
+determinístico e avisa no log, como o embedding sem chave (ADR 0006). O
+fake responde citando o primeiro trecho recebido; serve pra testar o
+encanamento, não a qualidade. Provedor escolhido sem a chave dele não
+sobe: a subida falha com a mensagem do Spring AI, em vez de cair no fake
+calado.
 
 ## 4. Requisitos não funcionais
 
@@ -162,7 +165,7 @@ perto (score ~1); qualquer outro fica perto de 0, abaixo do limiar.
 - **A6** Limites (RF7): `429` com espera curta e depois sucesso → `200`
   com duas chamadas; espera longa → `503` com `Retry-After`; cota do dia →
   `503`; provedor fora → `503`; resposta fora do formato → `502`.
-- **A7** Sem chave, a aplicação sobe com o LLM fake e avisa no log; o
+- **A7** Sem provedor, a aplicação sobe com o LLM fake e avisa no log; o
   contexto não tem nenhum modelo de embedding do Spring AI (RNF3).
 - **A8** Um teste de arquitetura falha o build se alguma classe fora de
   `infrastructure/ai` usar pacote de provedor (Google, OpenAI...) (RNF6).

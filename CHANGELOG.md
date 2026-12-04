@@ -10,6 +10,8 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Spec 003 (fatia 3, consulta RAG): pergunta respondida pelo LLM só com os
   trechos dos documentos, citando as fontes, com o provedor do LLM
   trocável por configuração.
+- Plan e tasks da spec 003; ADR 0009 (LLM pelo `ChatClient` do Spring AI,
+  com o provedor trocável por configuração).
 - Backlog: reindexação de todos os documentos pra trocar o modelo de
   embedding.
 
