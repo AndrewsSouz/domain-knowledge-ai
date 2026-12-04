@@ -159,10 +159,17 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
   `202` e `INDEXED` em 4 s, "Texto extraído do PDF (páginas: 9, trechos:
   18)", um lote em 1 s, sem espera pelo limite; 18 trechos, páginas 1 a 9,
   a 702.19 nos trechos 12 a 15.*
-- [ ] T603 **D3:** "como funciona trample?" e outras perguntas no
+- [x] T603 (13ee396) **D3:** "como funciona trample?" e outras perguntas no
   `/v1/search` → 702.19 entre os primeiros, à frente de *first strike* e
   *deathtouch*. A 702.19 não cabe num trecho só (plan §7): conferir se os
-  dois, o da 702.19a e o da 702.19b, aparecem.
+  dois, o da 702.19a e o da 702.19b, aparecem. *Confirmado em 03/12/2026: "como
+  funciona trample?" traz os trechos da 702.19b em 1º e 2º (0,756 e
+  0,703), o da 702.19e em diante em 3º e o do título com a 702.19a em 4º;
+  first strike e deathtouch fora do top 5. Em inglês, a mesma ordem com
+  scores maiores (0,835 no 1º). Perguntas de first strike e deathtouch
+  trazem a regra certa em 1º (702.7 com 0,697; 702.2 com 0,730). `query`
+  em branco e `topK` 50 → `400`. O `400` da query em branco saía com o
+  detail genérico do Spring; corrigido no `670d222`.*
 - [ ] T604 **D2:** regras completas, aplicação derrubada no meio da
   indexação e subida de novo → `INDEXED` sem trecho duplicado; espera por
   limite e consumidor vivo aparecendo no log. Uma tentativa por dia (cota).
