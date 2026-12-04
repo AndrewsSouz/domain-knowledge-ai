@@ -79,6 +79,7 @@ indexing/
 query/               (novo; a fatia 3 acrescenta o LLM aqui)
   config/       SearchProperties
   controller/   SearchController          POST /v1/search (RF10)
+  exception/    InvalidSearchException    topK fora da faixa (400)
   model/        SearchRequest, SearchResult
   service/      SemanticSearchService
 infrastructure/ai/   (novo)
@@ -93,6 +94,8 @@ infrastructure/ai/   (novo)
                 EmbeddingRateLimiter      janela de 1 min (RPM e TPM)
 shared/util/         TokenEstimator       tokens estimados por caractere (§6.4)
                      Sleeper              espera injetável, bean ao lado do Clock
+                     ShutdownAwareSleeper o Sleeper da aplicação: acorda no desligamento (§9)
+                     DurationFormat       duração legível no log (§6.4)
 ```
 
 - Propriedades em records com `@ConfigurationProperties`, registrados pelo
@@ -122,6 +125,10 @@ shared/util/         TokenEstimator       tokens estimados por caractere (§6.4)
   parser de PDF emite: cada página vira uma
   `TextSection(page, text)`. DOCX não tem página: uma seção só, com
   `page = null`.
+- Sem os marcadores do PDF (`PDFParserConfig.setExtractBookmarksText(false)`):
+  o Tika extrai o sumário lateral do leitor como texto no fim do documento,
+  e ele só repete os títulos. Nas regras completas eram ~695 mil caracteres
+  na última página, 959 trechos em vez de 570 (visto na D2).
 - Limite de caracteres no handler (`indexing.extraction.max-chars`,
   padrão 5 milhões): proteção contra arquivo que expande demais. As regras
   completas têm ~1 milhão.
@@ -332,7 +339,10 @@ com o banco já fechado. Por isso:
   mensagem é reposicionada sem confirmar o offset e volta na próxima
   subida, com o documento ainda em `PROCESSING`;
 - se mesmo assim ela chegar ao `MarkFailedRecoverer`, ele lança de volta em
-  vez de marcar `FAILED` (recoverer que falha = mensagem não recuperada).
+  vez de marcar `FAILED` (recoverer que falha = mensagem não recuperada);
+- o `IngestionConsumer` limpa a marca de interrupção da thread antes de
+  deixar a exceção subir: quem para o container é o Spring Kafka, e com a
+  marca o cliente do Kafka falhava ao fechar (visto na D2).
 
 O que o `Sleeper` não alcança é uma chamada HTTP em andamento (até 60 s de
 timeout; um lote leva ~1 s): ela termina, e o resultado se perde junto com
@@ -565,7 +575,26 @@ records com `@ConfigurationProperties` e `@Validated`, como o
   `quota-per-day.json` **derivado** do primeiro, trocando o `quotaId` por
   `EmbedContentRequestsPerDayPerUserPerProjectPerModel-FreeTier` (esgotar a
   cota de verdade custaria o dia). O adaptador reconhece a cota do dia por
-  `PerDay` no `quotaId`; a D2 é a chance de ver a resposta real.
+  `PerDay` no `quotaId`; a D2 era a chance de ver a resposta real, mas o
+  limitador segurou tudo e nenhum `429` apareceu.
+
+**Resultado das demos** (03 e 04/12/2026, plano gratuito):
+
+- **D1, recorte 702:** 9 páginas, 18 trechos, um lote, `INDEXED` em 4 s.
+  Primeira chamada real ao Gemini sem ajuste no adaptador.
+- **D3:** "como funciona trample?" traz os trechos da 702.19b em 1º e 2º
+  (0,756 e 0,703) e o do título com a 702.19a em 4º; first strike e
+  deathtouch fora do top 5. Em inglês, a mesma ordem com scores maiores
+  (0,835 no 1º). Faixa do score: ~0,7–0,85 relacionado, ~0,6–0,65 o resto
+  do recorte (todo ele sobre habilidades de combate).
+- **D2, regras completas:** 313 páginas, 570 trechos, 29 lotes, 17 esperas
+  pelo limite de tokens (10 min 31 s de 11 min 17 s): quem manda no tempo
+  é o limite por minuto, como o §1 previa. Duas quedas no meio (SIGINT):
+  documento `PROCESSING` sem trecho, o mesmo evento volta na subida
+  seguinte, JVM fora em até 3 s. No fim, 570 trechos com 570 índices
+  distintos. Achados corrigidos no caminho: marcadores do PDF (§5) e a
+  marca de interrupção na thread do listener, que fazia o cliente do Kafka
+  falhar ao fechar (o `IngestionConsumer` limpa a marca, §9).
 
 ## 16. Riscos
 
