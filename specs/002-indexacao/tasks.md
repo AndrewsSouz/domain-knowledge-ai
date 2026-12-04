@@ -80,13 +80,18 @@ Gemini em teste, sem rede.
   até o gasto antigo necessário sair da janela; pedido maior que o limite
   passa com a janela vazia. `Sleeper` em `shared.util`, bean ao lado do
   `Clock`; `ManualClock` nos testes. 7 testes.*
-- [ ] T303 `EmbeddingService`: divide em lotes, passa pelo limitador,
+- [x] T303 (11f839e) `EmbeddingService`: divide em lotes, passa pelo limitador,
   espera e repete no `429` por minuto (até 5), repete `5xx` (2, 4, 8 s),
   sobe o resto. Exceções `EmbeddingException` e filhas. Teste unitário com
-  dublê.
+  dublê. *Interrupção durante uma espera vira
+  `EmbeddingInterruptedException`, fora da hierarquia da
+  `EmbeddingException`: desligar a aplicação não pode mandar o documento
+  pra `FAILED` (a T401 confere o que o error handler faz com ela).
+  `ScriptedEmbeddingIntegration` nos testes, pronto pro A7 e o A10 da
+  T401. 11 testes.*
 - [ ] T304 `GeminiEmbeddingIntegration` (`RestClient`, chave no
   cabeçalho, um `content` por texto, prefixo de tarefa, timeouts, tradução
-  de erro). `@RestClientTest` com os corpos guardados na T001.
+  de erro). Teste HTTP com os corpos guardados na T001.
 
 ## T4 — Indexação
 

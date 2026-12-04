@@ -447,7 +447,7 @@ records com `@ConfigurationProperties` e `@Validated`, como o
 | A5 | Integração | Indexa, devolve o documento pra `PROCESSING` à mão e publica o evento de novo: mesma quantidade de trechos, mesmos ids. |
 | A6 | Integração | `ChunkWriter` com falha injetada no meio do insert (dublê do repositório que lança no 2º lote): nenhum trecho, documento não `INDEXED`. |
 | A7, A10 | Integração | `@TestConfiguration` troca o `EmbeddingIntegration` por um dublê roteirizado: `429` por minuto duas vezes e depois responde → `INDEXED`; `429` de cota do dia → `FAILED` com a mensagem, uma chamada só. Espera do `429` configurada pra milissegundos no teste. |
-| A7, A10 (adaptador) | Fatia HTTP | `@RestClientTest` do `GeminiEmbeddingIntegration` com `MockRestServiceServer` e os corpos guardados na T001 (`src/test/resources/gemini/`): traduz cota por minuto, cota por dia, `5xx`, chave inválida; confere cabeçalho da chave, prefixos e um `content` por texto. |
+| A7, A10 (adaptador) | Unitário HTTP | `GeminiEmbeddingIntegration` com `MockRestServiceServer` ligado ao `RestClient.Builder`, sem contexto Spring (o adaptador não é bean sozinho: quem cria é a `EmbeddingConfiguration`, então o `@RestClientTest` não o acharia), e os corpos guardados na T001 (`src/test/resources/gemini/`): traduz cota por minuto, cota por dia, `5xx`, timeout, chave inválida; confere cabeçalho da chave, prefixos e um `content` por texto. |
 | A8 | Unitário | `TextChunker`: alvo, sobreposição, parágrafo preservado, frase gigante, página de início e fim, texto curto, texto vazio. |
 | A9 | Unitário | `FakeEmbeddingIntegration`. |
 | A11 | Integração + `@WebMvcTest` | Trechos em ordem e sem vetor; `404`; documento não indexado → vazio. |
