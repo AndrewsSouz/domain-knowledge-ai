@@ -11,12 +11,23 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Spec 002 (fatia 2, indexação) com plan e tasks.
 - ADR 0007 (embeddings com o Gemini Embedding 2, 768 dimensões, pela API
   REST) e ADR 0008 (tabela própria de trechos com JDBC).
+- Indexação de verdade no lugar do stub: o texto do PDF e do DOCX é
+  extraído (Apache Tika), dividido em trechos com a página de origem, e
+  cada trecho ganha um embedding (Gemini com `GEMINI_API_KEY`, fake sem
+  ela). Os trechos são gravados no pgvector na mesma transação que marca o
+  documento `INDEXED`.
+- Log do progresso da indexação: lotes, tempo e esperas pelo limite do
+  provedor.
 
 ### Alterado
 
 - Upload: DOCX é reconhecido pelo conteúdo mesmo sem a extensão ou com o
   nome de outro tipo (antes, recusado), efeito dos módulos de extração do
   Tika.
+- Documento sem texto, ilegível ou protegido por senha, e cota diária do
+  provedor de embedding esgotada, vão pra `FAILED` sem retentativa.
+- Desligar a aplicação no meio de uma indexação não marca o documento
+  `FAILED`: ele volta a ser processado na próxima subida.
 - Roadmap: busca semântica (`POST /v1/search`) e espera no `429` do
   provedor passam pra fatia 2; retomar a indexação de onde parou entra no
   backlog.

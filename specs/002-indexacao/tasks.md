@@ -116,7 +116,7 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
   roteirizado como `@Primary` em todos os testes de integração (um
   contexto só) e limite por minuto alto neles. A6 com vetor de outra
   dimensão no 2º trecho, recusado pelo banco no meio do insert. 16 testes.*
-- [ ] T402 Log de progresso com o `documentId` (trechos, lotes, tempo,
+- [x] T402 (f28f973) Log de progresso com o `documentId` (trechos, lotes, tempo,
   esperas por limite). RNF5. *Cada lote pronto (`Lote 7/25 pronto
   (textos: 140/500, tempo: 41 s)`), cada espera do limitador, as do `429`
   (já logadas desde a T303) e um resumo com a contagem e o tempo das

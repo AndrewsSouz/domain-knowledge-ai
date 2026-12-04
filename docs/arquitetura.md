@@ -190,5 +190,10 @@ mensagem = `documentId` (garante ordem por documento na mesma partição).
 - **Limite do provedor (429):** fatia 2. A indexação respeita os limites
   por minuto, espera e repete no `429`, e vai pra `FAILED` quando a cota do
   dia acaba (spec 002, RF7).
+- **Desligamento no meio da indexação:** ao parar, o Spring Kafka não
+  interrompe a thread do listener, só espera até 10 s. As esperas pelo
+  limite do provedor acordam assim que o contexto começa a fechar, a
+  mensagem volta sem confirmar o offset e o documento fica `PROCESSING` até
+  a próxima subida, nunca `FAILED` (plan 002 §9).
 - **Máquina de desenvolvimento modesta (~8 GB de RAM):** Kafka em modo KRaft com um nó e heap
   limitado, sem Kafka UI nem Zookeeper; detalhe no plan da fatia 1.
