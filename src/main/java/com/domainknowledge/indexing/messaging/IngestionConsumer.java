@@ -1,6 +1,7 @@
 package com.domainknowledge.indexing.messaging;
 
 import com.domainknowledge.indexing.service.DocumentIndexingService;
+import com.domainknowledge.infrastructure.ai.exception.EmbeddingInterruptedException;
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
 import com.domainknowledge.shared.util.LogContext;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,18 @@ class IngestionConsumer {
     void onDocumentUploaded(DocumentUploadedEvent event) {
         try (var logContext = LogContext.documentId(event.documentId())) {
             log.info("Evento {} recebido", event.eventId());
-            indexingService.index(event);
+            try {
+                indexingService.index(event);
+            } catch (EmbeddingInterruptedException e) {
+                // Desligamento no meio de uma espera (plan 002 §9). A exceção sobe
+                // e a mensagem volta na próxima subida; a marca de interrupção
+                // não: quem para o container é o Spring Kafka, e com ela marcada
+                // o cliente do Kafka falha ao fechar ("Error while stopping the
+                // container", visto na D2).
+                Thread.interrupted();
+                log.info("Indexação interrompida pelo desligamento; o evento volta na próxima subida");
+                throw e;
+            }
         }
     }
 }
