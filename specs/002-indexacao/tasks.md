@@ -75,8 +75,11 @@ Gemini em teste, sem rede.
   × `ai.embedding.dimensions`, plan §10). **A9**, RNF2. *No pgvector, o
   `atttypmod` da coluna é a própria dimensão (768), conferido no teste. Até
   a T304, a configuração sobe sempre com o fake. 8 testes.*
-- [ ] T302 `EmbeddingRateLimiter` (janela de 60 s, requisições e tokens,
-  espera interrompível). Teste unitário com `Clock` controlado.
+- [x] T302 (3e79184) `EmbeddingRateLimiter` (janela de 60 s, requisições e tokens,
+  espera interrompível). Teste unitário com `Clock` controlado. *Espera só
+  até o gasto antigo necessário sair da janela; pedido maior que o limite
+  passa com a janela vazia. `Sleeper` em `shared.util`, bean ao lado do
+  `Clock`; `ManualClock` nos testes. 7 testes.*
 - [ ] T303 `EmbeddingService`: divide em lotes, passa pelo limitador,
   espera e repete no `429` por minuto (até 5), repete `5xx` (2, 4, 8 s),
   sobe o resto. Exceções `EmbeddingException` e filhas. Teste unitário com
