@@ -32,14 +32,25 @@ public class SemanticSearchService {
      *         se o provedor recusou a pergunta
      */
     public SearchResult search(SearchRequest request) {
-        int topK = request.topK() == null ? properties.defaultTopK() : request.topK();
-        if (topK < 1 || topK > properties.maxTopK()) {
-            throw new InvalidSearchException("O topK deve ficar entre 1 e %d".formatted(properties.maxTopK()));
-        }
+        int topK = resolveTopK(request.topK());
         float[] vector = embeddings.embedQuery(request.query());
         // Só vetores do mesmo modelo da pergunta se comparam (spec 002, RNF3).
         List<SimilarChunk> results = chunks.findSimilar(vector, embeddings.model(), topK);
         log.info("Busca com topK {}: {} trechos", topK, results.size());
         return SearchResult.builder().results(results).build();
+    }
+
+    /**
+     * O {@code topK} do pedido, ou o padrão; a mesma regra na busca e na
+     * pergunta (spec 003, RF1).
+     *
+     * @throws InvalidSearchException se está fora de 1 a {@code search.max-top-k}
+     */
+    public int resolveTopK(Integer requested) {
+        int topK = requested == null ? properties.defaultTopK() : requested;
+        if (topK < 1 || topK > properties.maxTopK()) {
+            throw new InvalidSearchException("O topK deve ficar entre 1 e %d".formatted(properties.maxTopK()));
+        }
+        return topK;
     }
 }
