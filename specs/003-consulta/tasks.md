@@ -39,7 +39,7 @@ Fim do bloco: `POST /v1/questions` responde ponta a ponta com o fake.
 - [x] T201 (30cafb0) `PromptBuilder`, `answer-system.st` e `answer-user.st` (RF5).
 - [x] T202 (d121583) `QuestionAnsweringService`: limiar, chamada, citações, log
   (A5).
-- [ ] T203 `QuestionController` e handler dos erros do LLM (A4, A6 HTTP).
+- [x] T203 (106a3a5) `QuestionController` e handler dos erros do LLM (A4, A6 HTTP).
 - [ ] T204 Integração ponta a ponta (A1, A2, A3).
 
 ## T3 — Demo e fechamento

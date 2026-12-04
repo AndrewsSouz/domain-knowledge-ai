@@ -352,8 +352,8 @@ question:
 | A7 | Integração | Contexto de teste: `ChatModel` é o fake, há aviso no log, e não existe bean `EmbeddingModel` do Spring AI. |
 | A8 | ArchUnit | Nenhuma classe fora de `infrastructure.ai` depende de `com.google.genai..` ou dos pacotes de provedor do Spring AI (`org.springframework.ai.google..`, `.openai..`, `.anthropic..`, `.ollama..`...). |
 
-- O `ScriptedChatModel` entra no `TestEmbeddingConfiguration` (renomeado
-  pra `TestAiConfiguration`), pra não criar outro contexto Spring.
+- O `ScriptedChatModel` entra no `TestEmbeddingConfiguration`, que passa a
+  se chamar `TestAiConfiguration`, pra não criar outro contexto Spring.
 - O ArchUnit lê os `.class` compilados, sem Spring e sem container:
   ~2 s no build (medido na T002), com o carregamento das bibliotecas
   desligado (`archunit.properties`), já que as regras só olham o pacote
