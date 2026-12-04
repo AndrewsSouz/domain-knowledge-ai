@@ -1,12 +1,14 @@
 package com.domainknowledge.indexing.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.domainknowledge.document.service.DocumentLifecycle;
 import com.domainknowledge.indexing.exception.ChecksumMismatchException;
+import com.domainknowledge.infrastructure.ai.exception.EmbeddingInterruptedException;
 import java.util.UUID;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,21 @@ class MarkFailedRecovererTest {
 
         verify(lifecycle).markFailed(id, "SHA-256 diferente do registrado no upload (esperado %s, encontrado %s)"
                 .formatted("a".repeat(64), "b".repeat(64)));
+    }
+
+    /**
+     * Desligamento no meio da indexação não é falha do documento: o recoverer
+     * não marca {@code FAILED} e lança de volta, pra o Spring Kafka não
+     * confirmar o offset e a mensagem voltar na próxima subida.
+     */
+    @Test
+    void interruptedIndexingIsNotMarkedFailed() {
+        var failure = new ListenerExecutionFailedException("falhou",
+                new EmbeddingInterruptedException(new InterruptedException()));
+
+        assertThatThrownBy(() -> recoverer.accept(record(UUID.randomUUID().toString()), failure))
+                .hasCause(failure);
+        verifyNoInteractions(lifecycle);
     }
 
     @Test

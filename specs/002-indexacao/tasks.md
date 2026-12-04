@@ -106,7 +106,16 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
   `DocumentIndexer` devolvendo os trechos, `ChunkWriter`
   (`markIndexed` + apagar + inserir numa transação), error handler com as
   novas não retentáveis, `max.poll.records` e `max.poll.interval.ms`.
-  **A1, A2, A3, A4, A5, A6, A7, A10.**
+  **A1, A2, A3, A4, A5, A6, A7, A10.** *Desligamento conferido no código do
+  Spring Kafka 4.1.2: o `stop()` não interrompe a thread do listener, só
+  espera até 10 s. O `Sleeper` virou `ShutdownAwareSleeper`, que acorda
+  toda espera no `ContextClosedEvent` (antes de os containers pararem); a
+  `EmbeddingInterruptedException` fica retentável, o back-off sai na hora
+  com o container parado e a mensagem volta sem confirmar o offset; o
+  `MarkFailedRecoverer` lança de volta em vez de marcar `FAILED`. Dublê
+  roteirizado como `@Primary` em todos os testes de integração (um
+  contexto só) e limite por minuto alto neles. A6 com vetor de outra
+  dimensão no 2º trecho, recusado pelo banco no meio do insert. 16 testes.*
 - [ ] T402 Log de progresso com o `documentId` (trechos, lotes, tempo,
   esperas por limite). RNF5.
 

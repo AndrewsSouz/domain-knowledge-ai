@@ -59,7 +59,7 @@ class ObservabilityIntegrationTest {
                 .anyMatch(line -> line.contains("Documento registrado"))      // upload (HTTP)
                 .anyMatch(line -> line.contains("publicado na partição"))     // producer
                 .anyMatch(line -> line.contains("recebido"))                  // consumidor
-                .anyMatch(line -> line.contains("SHA-256 bate"))              // indexador
+                .anyMatch(line -> line.contains("Texto extraído"))            // indexador
                 .anyMatch(line -> line.contains("indexado")));                // fim
     }
 

@@ -51,6 +51,11 @@ spring:
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
         spring.json.value.default.type: com.domainknowledge.ingestion.model.DocumentUploadedEvent
         spring.json.use.type.headers: false
+        # Indexar um documento grande leva minutos (spec 002, RF8). Uma mensagem
+        # por poll, e até 30 min entre um poll e outro antes de o grupo dar o
+        # consumidor como morto e entregar a mensagem pra outro.
+        max.poll.records: 1
+        max.poll.interval.ms: 1800000
     listener:
       # Um consumidor por partição do tópico (3).
       concurrency: 3

@@ -221,11 +221,10 @@ Uma chamada = um lote. Quem divide em lotes e respeita limite é o
   do dia.
 - Todas as esperas (limitador, `429`, `5xx`) passam pelo `Sleeper`
   (`shared.util`, bean ao lado do `Clock`): o teste troca por um que só
-  avança o relógio. São interrompíveis: no desligamento da aplicação (D2),
-  a thread sai na hora com `EmbeddingInterruptedException`. Ela fica fora
+  avança o relógio. No desligamento da aplicação (D2), a espera acaba na
+  hora e a thread sai com `EmbeddingInterruptedException`. Ela fica fora
   da hierarquia da `EmbeddingException` de propósito: o documento não
-  falhou, só não terminou, e não pode ir pra `FAILED`; a T401 confere o
-  que o error handler faz com ela.
+  falhou, só não terminou, e não pode ir pra `FAILED` (§9).
 - Log (RNF5): a cada lote, `lote 7/25, 140 trechos, 41 s`; a cada espera,
   o motivo e quanto tempo.
 
@@ -315,6 +314,26 @@ Error handler (`IndexingKafkaConfiguration`): entram como não retentáveis
 `TextExtractionException`, `NoExtractableTextException` e
 `EmbeddingException` (com as filhas). O `ChecksumOnlyIndexer` sai; a
 `ChecksumMismatchException` continua.
+
+**Desligamento no meio da indexação.** No Spring Kafka 4.1.2, o `stop()`
+do container não interrompe a thread do listener: marca o container como
+parado e espera até 10 s (`shutdownTimeout`). Uma espera de até 60 s pelo
+limite do provedor seguraria o desligamento, e o listener seguiria rodando
+com o banco já fechado. Por isso:
+
+- o `Sleeper` da aplicação é o `ShutdownAwareSleeper`, que acorda toda
+  espera no `ContextClosedEvent` (publicado antes de os containers pararem)
+  e não deixa as seguintes começarem;
+- a `EmbeddingInterruptedException` fica retentável no error handler: o
+  back-off (`stoppableSleep`) sai na hora com o container parado, a
+  mensagem é reposicionada sem confirmar o offset e volta na próxima
+  subida, com o documento ainda em `PROCESSING`;
+- se mesmo assim ela chegar ao `MarkFailedRecoverer`, ele lança de volta em
+  vez de marcar `FAILED` (recoverer que falha = mensagem não recuperada).
+
+O que o `Sleeper` não alcança é uma chamada HTTP em andamento (até 60 s de
+timeout; um lote leva ~1 s): ela termina, e o resultado se perde junto com
+o resto.
 
 ## 10. Banco (migration V2)
 
@@ -452,8 +471,8 @@ records com `@ConfigurationProperties` e `@Validated`, como o
 | A1, A2 | Integração | Upload da política de viagens (PDF e DOCX) pela API; espera `INDEXED`; confere quantidade, ordem, página (só PDF), dimensão e `embedding_model = fake`. |
 | A3, A4 | Integração | Fixture `blank.pdf` (página sem texto) e o ZIP com nome `.docx`; `FAILED` em menos de 4 s (sem os retries do error handler, como na fatia 1). |
 | A5 | Integração | Indexa, devolve o documento pra `PROCESSING` à mão e publica o evento de novo: mesma quantidade de trechos, mesmos ids. |
-| A6 | Integração | `ChunkWriter` com falha injetada no meio do insert (dublê do repositório que lança no 2º lote): nenhum trecho, documento não `INDEXED`. |
-| A7, A10 | Integração | `@TestConfiguration` troca o `EmbeddingIntegration` por um dublê roteirizado: `429` por minuto duas vezes e depois responde → `INDEXED`; `429` de cota do dia → `FAILED` com a mensagem, uma chamada só. A espera vem na exceção (`retryAfter`), então o dublê manda esperar milissegundos. |
+| A6 | Integração | `ChunkWriter` com o 2º trecho num vetor de outra dimensão, recusado pelo banco no meio do insert: nenhum trecho, documento não `INDEXED`. |
+| A7, A10 | Integração | `@TestConfiguration` troca o `EmbeddingIntegration` por um dublê roteirizado (em todos os testes de integração, pra não criar outro contexto; sem roteiro, igual ao fake): `429` por minuto duas vezes e depois responde → `INDEXED`; `429` de cota do dia → `FAILED` com a mensagem, uma chamada só. A espera vem na exceção (`retryAfter`), então o dublê manda esperar milissegundos. |
 | A7, A10 (adaptador) | Unitário HTTP | `GeminiEmbeddingIntegration` com `MockRestServiceServer` ligado ao `RestClient.Builder`, sem contexto Spring (o adaptador não é bean sozinho: quem cria é a `EmbeddingConfiguration`, então o `@RestClientTest` não o acharia), e os corpos guardados na T001 (`src/test/resources/gemini/`): traduz cota por minuto, cota por dia, `5xx`, timeout, chave inválida; confere cabeçalho da chave, prefixos e um `content` por texto. |
 | A8 | Unitário | `TextChunker`: alvo, sobreposição, parágrafo preservado, frase gigante, página de início e fim, texto curto, texto vazio. |
 | A9 | Unitário | `FakeEmbeddingIntegration`. |

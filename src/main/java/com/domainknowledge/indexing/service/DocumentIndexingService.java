@@ -3,16 +3,18 @@ package com.domainknowledge.indexing.service;
 import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.service.DocumentLifecycle;
 import com.domainknowledge.document.service.DocumentQueryService;
+import com.domainknowledge.indexing.model.NewChunk;
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Leva um documento da fila até {@code INDEXED} (plan 001 §8). Não trata erro:
- * qualquer exceção sobe pro error handler do Kafka, que decide entre tentar de
- * novo e marcar {@code FAILED} (plan 001 §7). Assim o {@code FAILED} é decidido num
- * lugar só.
+ * Leva um documento da fila até {@code INDEXED} (plan 001 §8, plan 002 §8). Não
+ * trata erro: qualquer exceção sobe pro error handler do Kafka, que decide
+ * entre tentar de novo e marcar {@code FAILED} (plan 001 §7). Assim o
+ * {@code FAILED} é decidido num lugar só.
  */
 @Slf4j
 @Service
@@ -22,11 +24,12 @@ public class DocumentIndexingService {
     private final DocumentQueryService documents;
     private final DocumentLifecycle lifecycle;
     private final DocumentIndexer indexer;
+    private final ChunkWriter chunkWriter;
 
     public void index(DocumentUploadedEvent event) {
         Document document = documents.getById(event.documentId());
         if (document.getVersion() != event.version()) {
-            // Evento de outra versão do documento (fatia 4). Na fatia 1 não acontece.
+            // Evento de outra versão do documento (fatia 4). Por enquanto não acontece.
             log.warn("Evento da versão {} ignorado: o documento está na versão {}",
                     event.version(), document.getVersion());
             return;
@@ -37,9 +40,11 @@ public class DocumentIndexingService {
             log.info("Evento ignorado: o documento já está {}", document.getStatus());
             return;
         }
-        indexer.index(document);
-        if (lifecycle.markIndexed(document.getId())) {
-            log.info("Documento indexado");
+        List<NewChunk> chunks = indexer.index(document);
+        if (chunkWriter.replaceAndMarkIndexed(document, chunks)) {
+            log.info("Documento indexado: {} trechos", chunks.size());
+        } else {
+            log.info("Trechos descartados: o documento saiu de PROCESSING enquanto era indexado");
         }
     }
 }

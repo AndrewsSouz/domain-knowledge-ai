@@ -1,5 +1,6 @@
 package com.domainknowledge.shared.config;
 
+import com.domainknowledge.shared.util.ShutdownAwareSleeper;
 import com.domainknowledge.shared.util.Sleeper;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -18,8 +19,9 @@ class ClockConfiguration {
         return Clock.systemUTC();
     }
 
+    /** Acorda no desligamento: nenhuma espera segura a aplicação de parar. */
     @Bean
     Sleeper sleeper() {
-        return Thread::sleep;
+        return new ShutdownAwareSleeper();
     }
 }

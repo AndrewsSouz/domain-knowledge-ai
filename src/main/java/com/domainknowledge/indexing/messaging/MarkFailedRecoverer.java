@@ -1,6 +1,7 @@
 package com.domainknowledge.indexing.messaging;
 
 import com.domainknowledge.document.service.DocumentLifecycle;
+import com.domainknowledge.infrastructure.ai.exception.EmbeddingInterruptedException;
 import com.domainknowledge.shared.util.LogContext;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,11 @@ import org.springframework.kafka.support.serializer.DeserializationException;
  *
  * <p>Mensagem malformada não tem documento confiável: só vai pro log. A DLQ
  * (fila de mensagens mortas) fica pra fatia 4.
+ *
+ * <p>Indexação interrompida pelo desligamento da aplicação não é falha do
+ * documento: em vez de marcar {@code FAILED}, o recoverer lança a exceção de
+ * volta. O Spring Kafka trata recoverer que falha como mensagem não
+ * recuperada: o offset não é confirmado e a mensagem volta na próxima subida.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -33,6 +39,12 @@ public class MarkFailedRecoverer implements ConsumerRecordRecoverer {
             log.error("Mensagem malformada descartada: {}-{}@{}",
                     record.topic(), record.partition(), record.offset(), exception);
             return;
+        }
+        if (causedBy(exception, EmbeddingInterruptedException.class)) {
+            log.info("Indexação interrompida pelo desligamento: {}-{}@{} volta na próxima subida",
+                    record.topic(), record.partition(), record.offset());
+            throw new IllegalStateException("Indexação interrompida pelo desligamento; o documento não falhou",
+                    exception);
         }
         UUID documentId;
         try {
