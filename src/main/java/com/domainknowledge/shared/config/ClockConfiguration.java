@@ -1,12 +1,14 @@
 package com.domainknowledge.shared.config;
 
+import com.domainknowledge.shared.util.Sleeper;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Relógio injetável: o código pede {@code clock.instant()} em vez de
- * {@code Instant.now()}, e um teste pode trocar por um relógio fixo.
+ * Tempo injetável: o código pede {@code clock.instant()} em vez de
+ * {@code Instant.now()}, e {@code sleeper.sleep(...)} em vez de
+ * {@code Thread.sleep(...)}. Um teste troca os dois e controla o tempo.
  */
 @Configuration(proxyBeanMethods = false)
 class ClockConfiguration {
@@ -14,5 +16,10 @@ class ClockConfiguration {
     @Bean
     Clock clock() {
         return Clock.systemUTC();
+    }
+
+    @Bean
+    Sleeper sleeper() {
+        return Thread::sleep;
     }
 }

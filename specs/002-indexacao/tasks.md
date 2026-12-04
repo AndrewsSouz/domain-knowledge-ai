@@ -69,10 +69,12 @@ versionadas.
 Fim do bloco: `EmbeddingService` funciona com o fake e com o adaptador do
 Gemini em teste, sem rede.
 
-- [ ] T301 `EmbeddingIntegration`, `EmbeddingPurpose`,
+- [x] T301 (37f71c3) `EmbeddingIntegration`, `EmbeddingPurpose`,
   `FakeEmbeddingIntegration`, escolha por chave na configuração com aviso
   no log, `EmbeddingDimensionCheck` na subida (dimensão da coluna no banco
-  × `ai.embedding.dimensions`, plan §10). **A9**, RNF2.
+  × `ai.embedding.dimensions`, plan §10). **A9**, RNF2. *No pgvector, o
+  `atttypmod` da coluna é a própria dimensão (768), conferido no teste. Até
+  a T304, a configuração sobe sempre com o fake. 8 testes.*
 - [ ] T302 `EmbeddingRateLimiter` (janela de 60 s, requisições e tokens,
   espera interrompível). Teste unitário com `Clock` controlado.
 - [ ] T303 `EmbeddingService`: divide em lotes, passa pelo limitador,
