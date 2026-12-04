@@ -22,6 +22,26 @@ spring:
     hibernate:
       # O schema é do Flyway; o Hibernate só confere se as entidades batem.
       ddl-auto: validate
+  ai:
+    model:
+      # Provedor do LLM (spec 003, RF8; plan §6.1): google-genai, openai...
+      # Sem AI_CHAT_PROVIDER, nenhum liga e a aplicação usa o LLM fake.
+      chat: ${AI_CHAT_PROVIDER:none}
+      # Um modelo de embedding só na aplicação: o adaptador próprio (ADR
+      # 0007, RNF3). As duas chaves cobrem os starters que usam uma ou outra.
+      embedding: none
+      embedding.text: none
+    # Sem o retry do Spring AI: quem decide repetir é o advisor, uma vez só
+    # (spec 003, RF7). O do SDK do Google sai no Client (plan §6.2).
+    retry:
+      max-attempts: 0
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          model: gemini-3.8-flash
+          # Baixa: resposta presa aos trechos, sem variar à toa.
+          temperature: 0.2
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -104,6 +124,14 @@ ai:
     requests-per-minute: 90
     tokens-per-minute: 27000
     max-rate-limit-retries: 5
+  # LLM (spec 003). Modelo e temperatura ficam nas propriedades do provedor
+  # (spring.ai.<provedor>.chat.*).
+  chat:
+    timeout: 30s
+    # Limite por minuto com espera até aqui: espera e tenta uma vez de novo.
+    max-rate-limit-wait: 5s
+    # Espera quando o provedor manda 429 sem dizer quanto esperar.
+    default-retry-after: 60s
   gemini:
     api-key: ${GEMINI_API_KEY:}
     base-url: https://generativelanguage.googleapis.com/v1beta
@@ -119,3 +147,9 @@ indexing:
 search:
   default-top-k: 5
   max-top-k: 20
+
+question:
+  # Score mínimo (similaridade de cosseno) pra um trecho entrar no prompt
+  # (spec 003, RF3). Medido com o gemini-embedding-2; outro modelo de
+  # embedding exige recalibrar.
+  similarity-threshold: 0.60
