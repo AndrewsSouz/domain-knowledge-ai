@@ -5,9 +5,9 @@ RAG corporativo em Java e Spring Boot: funcionários sobem documentos internos
 conteúdo, e qualquer pessoa autorizada pergunta em linguagem natural e recebe
 a resposta **com as fontes**.
 
-> **Status:** em construção. Fatia 1 de 5 (ingestão) entregue na 0.1.0;
-> a fatia 2 (indexação e busca semântica, ainda sem LLM) está em fechamento.
-> Veja o [roadmap](docs/roadmap.md).
+> **Status:** em construção. Fatias 1 (ingestão, 0.1.0) e 2 (indexação e
+> busca semântica sem LLM, 0.2.0) de 5 entregues; a próxima é a consulta
+> com LLM e fontes. Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 

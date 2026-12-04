@@ -3,10 +3,10 @@ id: "002"
 slug: indexacao
 titulo: "Fatia 2 — Indexação"
 versao: "0.2.2"
-status: aprovada
+status: congelada
 criada_em: 2026-11-23
-revisada_em: 2026-12-03
-implementacao: "—"
+revisada_em: 2026-12-04
+implementacao: "0.2.0"
 ---
 
 > Escopo da fatia 2 do `docs/roadmap.md`. Alterações de escopo sobem a versão

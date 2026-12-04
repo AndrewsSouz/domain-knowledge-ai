@@ -5,6 +5,10 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+Fatia 2: indexação de verdade e busca semântica sem LLM (spec 002).
+
 ### Adicionado
 
 - Licença MIT.
