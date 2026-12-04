@@ -6,9 +6,12 @@ import com.domainknowledge.infrastructure.ai.exception.EmbeddingRateLimitedExcep
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableException;
 import com.domainknowledge.infrastructure.ai.integration.EmbeddingIntegration;
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
+import com.domainknowledge.shared.util.DurationFormat;
 import com.domainknowledge.shared.util.Sleeper;
 import com.domainknowledge.shared.util.TokenEstimator;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +30,10 @@ import org.springframework.stereotype.Service;
  *   <li>provedor fora do ar: repete esperando 2, 4 e 8 s;</li>
  *   <li>o resto (cota do dia, chave inválida) sobe na hora.</li>
  * </ul>
+ *
+ * <p>Log do progresso (spec 002, RNF5): cada lote pronto, cada espera pelo
+ * limite e um resumo no fim. Um documento grande leva minutos, e é pelo log
+ * que se vê que o consumidor está vivo. O {@code documentId} entra pelo MDC.
  */
 @Slf4j
 @Service
@@ -40,6 +47,7 @@ public class EmbeddingService {
     private final EmbeddingRateLimiter rateLimiter;
     private final EmbeddingProperties properties;
     private final Sleeper sleeper;
+    private final Clock clock;
 
     /** Modelo que gera os vetores, gravado em cada trecho (spec 002, RNF3). */
     public String model() {
@@ -54,21 +62,39 @@ public class EmbeddingService {
      * @throws EmbeddingInterruptedException se a aplicação está desligando
      */
     public List<float[]> embed(List<String> texts, EmbeddingPurpose purpose) {
+        if (texts.isEmpty()) {
+            return List.of();
+        }
+        Instant start = clock.instant();
+        int batches = Math.ceilDiv(texts.size(), properties.batchSize());
+        Waits waits = new Waits();
         List<float[]> vectors = new ArrayList<>(texts.size());
         try {
-            for (int start = 0; start < texts.size(); start += properties.batchSize()) {
-                List<String> batch = texts.subList(start, Math.min(start + properties.batchSize(), texts.size()));
-                rateLimiter.acquire(batch.size(), tokens(batch));
-                vectors.addAll(embedBatch(batch, purpose));
+            for (int number = 1; number <= batches; number++) {
+                int from = (number - 1) * properties.batchSize();
+                List<String> batch = texts.subList(from, Math.min(from + properties.batchSize(), texts.size()));
+                Duration waited = rateLimiter.acquire(batch.size(), tokens(batch));
+                if (!waited.isZero()) {
+                    waits.add(waited);
+                    log.info("Lote {}/{} esperou {} pelo limite por minuto do provedor",
+                            number, batches, DurationFormat.format(waited));
+                }
+                vectors.addAll(embedBatch(batch, purpose, waits));
+                log.info("Lote {}/{} pronto (textos: {}/{}, tempo: {})", number, batches, vectors.size(),
+                        texts.size(), DurationFormat.format(Duration.between(start, clock.instant())));
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new EmbeddingInterruptedException(e);
         }
+        log.info("Embeddings gerados (textos: {}, lotes: {}, tempo: {}, esperas pelo limite: {}, tempo esperando: {})",
+                texts.size(), batches, DurationFormat.format(Duration.between(start, clock.instant())),
+                waits.count, DurationFormat.format(waits.total));
         return vectors;
     }
 
-    private List<float[]> embedBatch(List<String> batch, EmbeddingPurpose purpose) throws InterruptedException {
+    private List<float[]> embedBatch(List<String> batch, EmbeddingPurpose purpose, Waits waits)
+            throws InterruptedException {
         int rateLimitRetries = 0;
         int unavailableRetries = 0;
         while (true) {
@@ -84,6 +110,7 @@ public class EmbeddingService {
                 log.warn("Provedor de embedding recusou o lote pelo limite por minuto; esperando {} s ({}/{})",
                         e.getRetryAfter().toSeconds(), rateLimitRetries, properties.maxRateLimitRetries());
                 sleeper.sleep(e.getRetryAfter());
+                waits.add(e.getRetryAfter());
             } catch (EmbeddingUnavailableException e) {
                 if (unavailableRetries == UNAVAILABLE_BACKOFF.size()) {
                     throw new EmbeddingUnavailableException(
@@ -100,5 +127,17 @@ public class EmbeddingService {
 
     private static int tokens(List<String> batch) {
         return batch.stream().mapToInt(TokenEstimator::tokens).sum();
+    }
+
+    /** Esperas pelo limite por minuto numa chamada: as do limitador e as do {@code 429}. */
+    private static final class Waits {
+
+        private int count;
+        private Duration total = Duration.ZERO;
+
+        void add(Duration waited) {
+            count++;
+            total = total.plus(waited);
+        }
     }
 }

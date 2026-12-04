@@ -102,7 +102,7 @@ Gemini em teste, sem rede.
 
 Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
 
-- [ ] T401 `EmbeddingIndexer` (substitui o `ChecksumOnlyIndexer`),
+- [x] T401 (827c99c) `EmbeddingIndexer` (substitui o `ChecksumOnlyIndexer`),
   `DocumentIndexer` devolvendo os trechos, `ChunkWriter`
   (`markIndexed` + apagar + inserir numa transação), error handler com as
   novas não retentáveis, `max.poll.records` e `max.poll.interval.ms`.
@@ -117,7 +117,12 @@ Fim do bloco: upload termina `INDEXED` com trechos e vetores no banco.
   contexto só) e limite por minuto alto neles. A6 com vetor de outra
   dimensão no 2º trecho, recusado pelo banco no meio do insert. 16 testes.*
 - [ ] T402 Log de progresso com o `documentId` (trechos, lotes, tempo,
-  esperas por limite). RNF5.
+  esperas por limite). RNF5. *Cada lote pronto (`Lote 7/25 pronto
+  (textos: 140/500, tempo: 41 s)`), cada espera do limitador, as do `429`
+  (já logadas desde a T303) e um resumo com a contagem e o tempo das
+  esperas; o fim do documento com o tempo total. `Clock` no
+  `EmbeddingService` (teste com o `ManualClock`); `DurationFormat` em
+  `shared.util`. 5 testes.*
 
 ## T5 — API
 

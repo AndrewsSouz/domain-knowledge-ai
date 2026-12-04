@@ -47,7 +47,11 @@ class EmbeddingIndexer implements DocumentIndexer {
 
         List<TextSection> sections = extractor.extract(content, type);
         List<Chunk> chunks = chunker.split(sections);
-        log.info("Texto extraído: {} seções, {} trechos", sections.size(), chunks.size());
+        if (type == DocumentType.PDF) {
+            log.info("Texto extraído do PDF (páginas: {}, trechos: {})", sections.size(), chunks.size());
+        } else {
+            log.info("Texto extraído do {} (trechos: {})", type, chunks.size());
+        }
 
         List<float[]> vectors = embeddings.embed(chunks.stream().map(Chunk::content).toList(),
                 EmbeddingPurpose.DOCUMENT);

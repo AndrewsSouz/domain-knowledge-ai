@@ -225,8 +225,11 @@ Uma chamada = um lote. Quem divide em lotes e respeita limite é o
   hora e a thread sai com `EmbeddingInterruptedException`. Ela fica fora
   da hierarquia da `EmbeddingException` de propósito: o documento não
   falhou, só não terminou, e não pode ir pra `FAILED` (§9).
-- Log (RNF5): a cada lote, `lote 7/25, 140 trechos, 41 s`; a cada espera,
-  o motivo e quanto tempo.
+- Log (RNF5), com o `documentId` pelo MDC: a cada lote,
+  `Lote 7/25 pronto (textos: 140/500, tempo: 41 s)`; a cada espera, o
+  motivo e quanto tempo; no fim, o resumo (lotes, tempo, quantas esperas
+  pelo limite e quanto tempo esperando), e o serviço de indexação fecha
+  com o tempo total do documento.
 
 ## 7. Trechos (`TextChunker`, RF3)
 

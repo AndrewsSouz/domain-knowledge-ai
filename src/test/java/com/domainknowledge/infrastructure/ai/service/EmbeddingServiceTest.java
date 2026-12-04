@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 /** Lotes, limite por minuto e repetição, com o provedor roteirizado e o relógio controlado. */
 class EmbeddingServiceTest {
@@ -146,6 +149,27 @@ class EmbeddingServiceTest {
         assertThat(Thread.currentThread().isInterrupted()).isTrue();
     }
 
+    /**
+     * RNF5: cada lote, cada espera pelo limite e o resumo. Um {@code 429} no
+     * 1º lote (34 s); depois os lotes 2 a 4 cabem, e o 5º espera o 1º sair
+     * da janela (mais 26 s).
+     */
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void logsTheProgress(CapturedOutput output) {
+        provider.failNext(rateLimited());
+
+        service.embed(texts(100), EmbeddingPurpose.DOCUMENT);
+
+        assertThat(output.getOut())
+                .contains("Lote 1/5 pronto (textos: 20/100, tempo: 34 s)")
+                .contains("Lote 4/5 pronto (textos: 80/100, tempo: 34 s)")
+                .contains("Lote 5/5 esperou 26 s pelo limite por minuto do provedor")
+                .contains("Lote 5/5 pronto (textos: 100/100, tempo: 1 min)")
+                .contains("Embeddings gerados (textos: 100, lotes: 5, tempo: 1 min, "
+                        + "esperas pelo limite: 2, tempo esperando: 1 min)");
+    }
+
     @Test
     void reportsTheProviderModel() {
         assertThat(service.model()).isEqualTo("fake");
@@ -159,7 +183,8 @@ class EmbeddingServiceTest {
                 .tokensPerMinute(27_000)
                 .maxRateLimitRetries(5)
                 .build();
-        return new EmbeddingService(provider, new EmbeddingRateLimiter(properties, clock, sleeper), properties, sleeper);
+        return new EmbeddingService(provider, new EmbeddingRateLimiter(properties, clock, sleeper), properties, sleeper,
+                clock);
     }
 
     private static List<String> texts(int count) {
