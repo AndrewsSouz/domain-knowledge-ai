@@ -5,6 +5,7 @@ import com.domainknowledge.chat.model.HistoryMessage;
 import com.domainknowledge.chat.model.QuestionRequest;
 import com.domainknowledge.chat.model.QuestionResult;
 import com.domainknowledge.chat.service.QuestionAnsweringService;
+import com.domainknowledge.chat.service.QuestionRewriter;
 import com.domainknowledge.conversation.config.ConversationProperties;
 import com.domainknowledge.conversation.exception.ConversationNotFoundException;
 import com.domainknowledge.conversation.model.Conversation;
@@ -30,10 +31,11 @@ import org.springframework.stereotype.Service;
  * pelo dono: a conversa de outra pessoa responde como uma que não existe
  * (RF7).
  *
- * <p>A pergunta na conversa orquestra três coisas: lê a janela das últimas
- * mensagens no MongoDB, pede a resposta ao {@code chat} com essa janela como
- * histórico, e grava o par pergunta e resposta. O {@code chat} não sabe que
- * a conversa existe: recebe o histórico como parâmetro.
+ * <p>A pergunta na conversa orquestra quatro coisas: lê a janela das
+ * últimas mensagens no MongoDB; com histórico, pede ao {@code chat} a
+ * pergunta reescrita pra busca (RF3); pede a resposta com a janela como
+ * histórico (RF4); e grava o par pergunta e resposta. O {@code chat} não
+ * sabe que a conversa existe: recebe o histórico como parâmetro.
  */
 @Slf4j
 @Service
@@ -41,6 +43,7 @@ import org.springframework.stereotype.Service;
 public class ConversationService {
 
     private final ConversationRepository conversations;
+    private final QuestionRewriter rewriter;
     private final QuestionAnsweringService answering;
     private final ConversationProperties properties;
     private final Clock clock;
@@ -69,10 +72,12 @@ public class ConversationService {
     }
 
     /**
-     * Responde a pergunta com o histórico da conversa e grava o par (RF2,
-     * RF4). O "não encontrei" também fica gravado: é uma resposta da conversa,
-     * e a próxima pergunta pode se referir a ela. Se a resposta falhar
-     * (provedor fora, limite, resposta ilegível), nada é gravado.
+     * Responde a pergunta com o histórico da conversa e grava o par (RF2 a
+     * RF4). Na primeira pergunta não há reescrita: a busca usa a pergunta
+     * como veio, sem chamada a mais ao LLM. O "não encontrei" também fica
+     * gravado: é uma resposta da conversa, e a próxima pergunta pode se
+     * referir a ela. Se a reescrita ou a resposta falhar (provedor fora,
+     * limite, saída ilegível), nada é gravado (decisão 7).
      *
      * @throws ConversationNotFoundException se não existe ou é de outra pessoa
      */
@@ -83,16 +88,20 @@ public class ConversationService {
                     .findLastMessages(id, caller.id(), properties.historyWindow())
                     .orElseThrow(() -> new ConversationNotFoundException(id));
 
+            List<HistoryMessage> history = window.stream().map(ConversationService::toHistory).toList();
+            String rewritten = history.isEmpty() ? null : rewriter.rewrite(request.question(), history).text();
+
             QuestionResult result = answering.answer(AnswerRequest.builder()
                     .question(request.question())
-                    .searchQuery(request.question())
-                    .history(window.stream().map(ConversationService::toHistory).toList())
+                    .searchQuery(rewritten == null ? request.question() : rewritten)
+                    .history(history)
                     .topK(request.topK())
                     .build(), caller);
 
             ConversationMessage question = ConversationMessage.builder()
                     .role(MessageRole.QUESTION)
                     .content(request.question())
+                    .rewrittenQuestion(rewritten)
                     .createdAt(askedAt)
                     .build();
             ConversationMessage answer = ConversationMessage.builder()
@@ -111,6 +120,7 @@ public class ConversationService {
                     .answered(result.answered())
                     .answer(result.answer())
                     .sources(result.sources())
+                    .rewrittenQuestion(rewritten)
                     .build();
         }
     }

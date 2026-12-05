@@ -38,7 +38,7 @@ reescrita).
   `ConversationController` (`POST` e `GET /v1/conversations`, `GET
   /{id}`), `ConversationNotFoundException` (`404`, também pra alheia),
   `conversationId` no MDC e no padrão do log. A6, A9.
-- [ ] T202 `POST /v1/conversations/{id}/questions`: `HistoryMessage`,
+- [x] T202 (84a1c42) `POST /v1/conversations/{id}/questions`: `HistoryMessage`,
   `AnswerRequest`, `QuestionAnsweringService.answer(AnswerRequest,
   caller)` (a pergunta avulsa vira um caso dele), histórico no
   `PromptBuilder` e nos prompts (`answer-user.st`, regra 6 no

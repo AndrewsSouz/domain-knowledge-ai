@@ -37,4 +37,15 @@ class FakeChatModelTest {
 
         assertThat(answer).contains("\"answered\": false");
     }
+
+    /** Spec 005, RF3: no pedido de reescrita, devolve a pergunta como veio. */
+    @Test
+    void rewriteReturnsTheQuestionAsItCame() {
+        String rewrite = model.call(new Prompt(new UserMessage(
+                        "Conversation so far (oldest first):\n\nUser: [1] trample\n\n"
+                        + FakeChatModel.REWRITE_MARKER + "e se ela tiver first strike?\n")))
+                .getResult().getOutput().getText();
+
+        assertThat(rewrite).isEqualTo("e se ela tiver first strike?");
+    }
 }

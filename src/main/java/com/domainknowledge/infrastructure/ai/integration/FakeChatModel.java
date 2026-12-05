@@ -13,8 +13,10 @@ import org.springframework.ai.chat.prompt.Prompt;
  * language model</i>) é o modelo que gera o texto da resposta.
  *
  * <p>Determinístico: se a mensagem traz o trecho {@code [1]}, responde
- * citando ele; senão, diz que os trechos não respondem. Testa o encanamento,
- * não a qualidade.
+ * citando ele; senão, diz que os trechos não respondem. No pedido de
+ * reescrita da pergunta (spec 005, RF3), que termina com
+ * {@value #REWRITE_MARKER}, devolve a pergunta como veio. Testa o
+ * encanamento, não a qualidade.
  *
  * <p>É um dublê do contrato da resposta estruturada: o JSON tem os campos
  * que a consulta pede ao LLM ({@code answered}, {@code answer},
@@ -30,10 +32,18 @@ public class FakeChatModel implements ChatModel {
     private static final String NOT_ANSWERED = """
             {"answered": false, "answer": "", "citations": []}""";
 
+    /** Onde começa a pergunta no pedido de reescrita ({@code prompts/rewrite-user.st}). */
+    static final String REWRITE_MARKER = "Last question:\n";
+
     @Override
     public ChatResponse call(Prompt prompt) {
         String text = prompt.getUserMessage().getText();
-        String json = text != null && text.contains("[1]") ? ANSWERED : NOT_ANSWERED;
-        return new ChatResponse(List.of(new Generation(new AssistantMessage(json))));
+        String reply;
+        if (text != null && text.contains(REWRITE_MARKER)) {
+            reply = text.substring(text.lastIndexOf(REWRITE_MARKER) + REWRITE_MARKER.length()).strip();
+        } else {
+            reply = text != null && text.contains("[1]") ? ANSWERED : NOT_ANSWERED;
+        }
+        return new ChatResponse(List.of(new Generation(new AssistantMessage(reply))));
     }
 }

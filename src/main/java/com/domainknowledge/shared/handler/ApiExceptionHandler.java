@@ -1,6 +1,7 @@
 package com.domainknowledge.shared.handler;
 
 import com.domainknowledge.chat.exception.UnreadableAnswerException;
+import com.domainknowledge.chat.exception.UnreadableRewriteException;
 import com.domainknowledge.conversation.exception.ConversationNotFoundException;
 import com.domainknowledge.document.exception.DocumentNotFoundException;
 import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
@@ -165,6 +166,14 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Resposta do LLM fora do formato", e);
         return problem(HttpStatus.BAD_GATEWAY, "Resposta do LLM fora do formato",
                 "O LLM respondeu fora do formato esperado. Tente de novo.");
+    }
+
+    /** Spec 005, decisão 7: a reescrita da pergunta veio vazia ou longa demais, como a resposta fora do formato. */
+    @ExceptionHandler(UnreadableRewriteException.class)
+    ProblemDetail unreadableRewrite(UnreadableRewriteException e) {
+        log.warn("Reescrita da pergunta fora do formato: {}", e.getMessage());
+        return problem(HttpStatus.BAD_GATEWAY, "Reescrita da pergunta fora do formato",
+                "O LLM não devolveu uma pergunta reescrita que dê pra buscar. Tente de novo.");
     }
 
     /**

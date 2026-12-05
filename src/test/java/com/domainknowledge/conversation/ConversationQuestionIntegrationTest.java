@@ -116,7 +116,8 @@ class ConversationQuestionIntegrationTest {
 
         ask(ana, id, MID_YEAR);
 
-        assertThat(llm.prompts()).hasSize(2);
+        // Resposta, reescrita (o fake devolve a pergunta como veio) e resposta.
+        assertThat(llm.prompts()).hasSize(3);
         String user = llm.prompts().getLast().getUserMessage().getText();
         assertThat(user).startsWith("Conversation so far (oldest first):")
                 .contains("User: " + BONUS)

@@ -63,8 +63,10 @@ conversation/
 chat/
   model/HistoryMessage               role e texto: o que o LLM vê do histórico
   model/AnswerRequest                pergunta, pergunta da busca, histórico, topK
-  service/QuestionRewriter           reescrita (RF3): ChatClient com os prompts de reescrita
-  service/PromptBuilder              + histórico na mensagem da resposta; prompts da reescrita
+  model/RewrittenQuestion            a pergunta reescrita
+  service/QuestionRewriter           reescrita (RF3): ChatClient com os prompts de reescrita,
+                                     que ele mesmo carrega; o histórico sai do PromptBuilder
+  service/PromptBuilder              + histórico na mensagem da resposta
   service/QuestionAnsweringService   answer(AnswerRequest, caller); o answer(QuestionRequest,
                                      caller) de hoje passa a ser um caso dele, sem histórico
   exception/UnreadableRewriteException      reescrita vazia ou longa demais (502, §7)
@@ -206,8 +208,10 @@ ConversationController.ask(id, request, caller)
 
 - Padrão: `%5p [userId] [conversationId] [documentId]`, cada um só quando
   existe.
-- A linha da pergunta ganha a reescrita como um passo a mais: `reescrita
-  <tempo>, tokens <entrada>/<saída>, caracteres <n>`. O texto da pergunta
+- A reescrita tem a linha dela, antes da linha da pergunta, com o mesmo
+  `[userId] [conversationId]`: `Pergunta reescrita (caracteres: <n> → <m>,
+  histórico: <k> mensagens, LLM <tempo>, tokens <entrada> e <saída>)`. A
+  linha da pergunta ganha o tamanho do histórico. O texto da pergunta
   reescrita **não** entra no log, pelo mesmo motivo do texto da pergunta
   (spec 003, RNF5: pode ter informação interna); ele fica na resposta e na
   conversa gravada (spec 005 v0.5.1, RF3).

@@ -170,7 +170,7 @@ public class QuestionAnsweringService {
                 .build();
     }
 
-    private static String usage(ChatResponse response) {
+    static String usage(ChatResponse response) {
         Usage usage = response == null ? null : response.getMetadata().getUsage();
         if (usage == null) {
             return "tokens: ?";

@@ -77,7 +77,7 @@ public class PromptBuilder {
      * {@code [n]} das respostas antigas saem: apontavam pros trechos daquela
      * pergunta, e aqui se confundiriam com os numerados agora.
      */
-    private static String history(List<HistoryMessage> history) {
+    static String history(List<HistoryMessage> history) {
         if (history.isEmpty()) {
             return "";
         }
