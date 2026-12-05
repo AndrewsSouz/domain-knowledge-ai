@@ -146,6 +146,20 @@ server:
     # padrão de 2 MB ele corta a conexão e o cliente não vê o 413.
     max-swallow-size: 25MB
 
+# Outbox (spec 006, ADR 0013): o evento do upload é gravado no Postgres e
+# publicado no Kafka por um agendamento da aplicação.
+outbox:
+  # Intervalo entre o fim de um ciclo do publicador e o começo do próximo. O
+  # atraso some perto do tempo da indexação (spec 006, RNF2).
+  poll-interval: 2s
+  # Eventos lidos por ciclo.
+  batch-size: 50
+  # Pendente mais velho que isso vira WARN (Kafka fora por muito tempo).
+  warn-after: 1m
+  # Publicado mais velho que isso é apagado (RF8).
+  retention: 7d
+  cleanup-interval: 1h
+
 # Storage S3 dos originais (RustFS no ambiente local).
 storage:
   endpoint: ${STORAGE_ENDPOINT:http://localhost:9000}
