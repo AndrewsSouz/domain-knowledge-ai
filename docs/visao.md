@@ -38,7 +38,7 @@ públicas do jogo, que a Wizards of the Coast publica em PDF e DOCX:
 - as regras são numeradas (`702.19b`), então a fonte de cada resposta fica
   precisa;
 - dá pra montar perguntas com resposta conhecida e medir a qualidade das
-  respostas (fatia 5).
+  respostas (fatia 7).
 
 O arquivo não é versionado: a demo baixa do site oficial (uso não comercial,
 conforme a Fan Content Policy da Wizards). Os testes automáticos usam
@@ -48,6 +48,9 @@ arquivos pequenos com texto próprio.
 
 - Interface web elaborada (no máximo uma página simples, no backlog).
 - Microsserviços separados (é um monólito modular: ADR 0002).
+- Autenticação, cadastro de usuários e limite de requisições por usuário:
+  ficam no gateway e no serviço de identidade na frente da aplicação. Aqui
+  entra só o que cada pessoa pode ler (fatia 4).
 - OCR de documento escaneado, áudio, vídeo.
 - Treinar ou ajustar modelo.
 - Multi-tenant (várias empresas).
@@ -59,10 +62,11 @@ arquivos pequenos com texto próprio.
 | Por que Kafka? | ADR 0004, fatia 1 |
 | Por que guardar o original num storage S3? | ADR 0005, fatia 1 |
 | Por que PostgreSQL? E por que pgvector e não um banco vetorial dedicado? | ADR 0003 |
-| O registro no banco e a publicação no Kafka podem ficar inconsistentes? | `arquitetura.md` §6, fatia 4 (outbox) |
+| O registro no banco e a publicação no Kafka podem ficar inconsistentes? | `arquitetura.md` §6, fatia 6 (outbox) |
 | E se o Kafka entregar a mesma mensagem duas vezes? | Idempotência no consumidor, fatias 1 e 2 |
-| E se a indexação falhar no meio? | Ciclo de vida + `FAILED` + reprocesso, fatias 1 e 4 |
-| E se o provedor de IA devolver 429? | Retry com backoff e limite de concorrência, fatia 4 |
-| Como impedir acesso indevido? | Permissão no documento **e** filtro nos chunks na busca, fatia 4 |
-| Como saber se a resposta é boa? | Conjunto de perguntas de avaliação, fatia 5 |
+| E se a indexação falhar no meio? | Ciclo de vida + `FAILED` + reprocesso, fatias 1, 2 e 6 |
+| E se o provedor de IA devolver 429? | Limitador por minuto na indexação e uma espera curta na pergunta, fatias 2 e 3 |
+| Como impedir acesso indevido? | Permissão no documento **e** filtro nos chunks na busca, antes do LLM, fatia 4 |
+| Como responder uma pergunta que depende da anterior? | Reescrita da pergunta com o histórico antes da busca, fatia 5 |
+| Como saber se a resposta é boa? | Conjunto de perguntas de avaliação, fatia 7 |
 | Por que não microsserviços? | ADR 0002 |

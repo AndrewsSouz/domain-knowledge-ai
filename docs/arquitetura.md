@@ -182,7 +182,7 @@ mensagem = `documentId` (garante ordem por documento na mesma partição).
 
 - **Dual write (banco + Kafka):** se o insert der certo e o publish falhar, o
   documento fica `RECEIVED` até o arquivo ser reenviado (RF2). Fatia 1 aceita
-  isso e deixa visível. Fatia 4 tira essa dependência com **Transactional
+  isso e deixa visível. Fatia 6 tira essa dependência com **Transactional
   Outbox** (o evento é gravado numa
   tabela na mesma transação do documento, e um publicador separado manda pro
   Kafka).
@@ -190,7 +190,7 @@ mensagem = `documentId` (garante ordem por documento na mesma partição).
   a mensagem pode ter chegado ao broker mesmo assim. O upload responde `503`
   e o documento fica `RECEIVED`, mas o consumidor pode receber o evento e
   assumir o documento direto de `RECEIVED` (por isso essa transição existe).
-  Visto de verdade no teste do A8, com o Kafka pausado; o outbox da fatia 4
+  Visto de verdade no teste do A8, com o Kafka pausado; o outbox da fatia 6
   também resolve isso.
 - **Entrega duplicada:** o Kafka garante "pelo menos uma vez". O consumidor
   ignora evento de documento que já está `INDEXED` ou `FAILED` naquela

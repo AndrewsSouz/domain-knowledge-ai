@@ -8,8 +8,10 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
 | 1. Ingestão | 001 | 0.1.0 | Upload → storage S3 → Postgres → Kafka → consumidor muda status. O indexador ainda é um stub que baixa o arquivo e confere o hash. | entregue |
 | 2. Indexação | 002 | 0.2.0 | Extração (Tika), chunking, embeddings, pgvector, `INDEXED`, respeitando o limite do provedor (espera no 429). Consulta dos trechos de um documento e busca semântica sem LLM (`POST /v1/search`). | entregue |
 | 3. Consulta RAG | 003 | 0.3.0 | Pergunta → trechos → LLM → resposta com fontes. Primeira versão demonstrável. | entregue |
-| 4. Segurança e resiliência | 004 | 0.4.0 | Autenticação, permissão por documento e nos chunks, outbox, retry/DLQ, reprocessar `FAILED` sem reenviar o arquivo (endpoint ou automático), nova versão de documento. | — |
-| 5. Acabamento | 005 | 0.5.0 → 1.0.0 | Métricas e tracing, avaliação da qualidade das respostas, análise de dependências (OWASP) e qualidade (Sonar), README final. | — |
+| 4. Permissão na recuperação | 004 | 0.4.0 | Cada documento diz quais grupos podem lê-lo. Quem chama é identificado pelo gateway na frente da aplicação (cabeçalho), e a busca, a pergunta e a leitura de documentos só enxergam o que essa pessoa pode ler. O filtro fica na consulta vetorial, antes do top-k e do LLM. | — |
+| 5. Conversa | 005 | 0.5.0 | Perguntas em sequência numa conversa: o histórico fica guardado, e a pergunta de continuação ("e se ela também tiver first strike?") é reescrita com o histórico antes da busca. | — |
+| 6. Resiliência da indexação | 006 | 0.6.0 | Outbox entre o banco e o Kafka, novas tentativas com DLQ, reprocessar `FAILED` sem reenviar o arquivo, nova versão de documento. | — |
+| 7. Acabamento | 007 | 0.7.0 → 1.0.0 | Métricas e tracing, avaliação da qualidade das respostas, análise de dependências (OWASP) e qualidade (Sonar), README final. | — |
 
 ## Decisões por fatia
 
@@ -20,7 +22,13 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
   Spring AI (ADR 0008).
 - **Fatia 3:** top-k 5 e limiar de similaridade 0,65, calibrado nas regras
   completas.
-- **Fatia 4:** como autenticar (JWT simples ou Keycloak no compose).
+- **Fatia 4:** a aplicação não autentica: confia na identidade e nos
+  grupos que o gateway põe no cabeçalho, e por isso só pode ser exposta
+  atrás dele (vira ADR na spec 004). Autenticação, cadastro de usuários e
+  limite de requisições por usuário são do gateway e do serviço de
+  identidade, fora deste projeto.
+- **Fatia 5:** onde guardar o histórico e quanto dele entra na reescrita
+  da pergunta; se a resposta em streaming (backlog) entra junto.
 
 ## Backlog
 

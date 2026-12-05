@@ -5,6 +5,13 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Alterado
+
+- Roadmap reorganizado em 7 fatias: permissão na recuperação (4), conversa
+  (5), resiliência da indexação (6) e acabamento (7). Autenticação e
+  limite de requisições por usuário saem do projeto: ficam no gateway e no
+  serviço de identidade na frente da aplicação.
+
 ## [0.3.0] - 2026-12-04
 
 Fatia 3: consulta RAG, a pergunta respondida pelo LLM com as fontes

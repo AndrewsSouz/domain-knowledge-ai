@@ -5,9 +5,9 @@ RAG corporativo em Java e Spring Boot: funcionários sobem documentos internos
 conteúdo, e qualquer pessoa autorizada pergunta em linguagem natural e recebe
 a resposta **com as fontes**.
 
-> **Status:** em construção. Fatias 1 a 3 de 5 entregues: ingestão (0.1.0),
+> **Status:** em construção. Fatias 1 a 3 de 7 entregues: ingestão (0.1.0),
 > indexação e busca semântica (0.2.0) e consulta com LLM e fontes (0.3.0);
-> a próxima é segurança e resiliência. Veja o [roadmap](docs/roadmap.md).
+> a próxima é a permissão por documento na recuperação. Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 

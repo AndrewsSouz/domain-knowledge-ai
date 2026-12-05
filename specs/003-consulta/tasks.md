@@ -79,6 +79,6 @@ Fim do bloco: o Groq respondendo de verdade, D1 e D2 confirmadas, versão
   pelo Andrews em 04/12.*
 - [-] T305 **D3:** GIF da pergunta e da resposta no README, gravado no
   terminal. *Cancelada na spec 0.3.3: fora do escopo da fatia.*
-- [ ] T306 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
+- [x] T306 (36ed1fb) Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   `docs/sdd.md`, README, CHANGELOG), `VERSION` 0.3.0, spec `congelada` com
   `implementacao: "0.3.0"`. Tag `v0.3.0`.

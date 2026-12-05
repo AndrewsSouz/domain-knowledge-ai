@@ -34,7 +34,7 @@ Cada spec separa dois tipos:
 ## Versionamento
 
 - O arquivo `VERSION` é a fonte da versão; o Gradle lê dele.
-- Cada fatia entregue é um MINOR (fatia 1 = 0.1.0...). `1.0.0` = fatias 1 a 5.
+- Cada fatia entregue é um MINOR (fatia 1 = 0.1.0...). `1.0.0` = fatias 1 a 7.
 - Schema só muda por migration Flyway nova.
 
 ## Pacotes
