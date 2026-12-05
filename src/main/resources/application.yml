@@ -124,7 +124,12 @@ spring:
         # consumidor como morto e entregar a mensagem pra outro.
         max.poll.records: 1
         max.poll.interval.ms: 1800000
+    # O envio e o consumo viram spans do trace e métricas (spec 007, RF6):
+    # o contexto do trace vai no cabeçalho da mensagem.
+    template:
+      observation-enabled: true
     listener:
+      observation-enabled: true
       # Um consumidor por partição do tópico (3).
       concurrency: 3
       # Confirma o offset de cada mensagem logo depois de processada: se a
@@ -132,6 +137,38 @@ spring:
       ack-mode: record
 
 management:
+  endpoints:
+    web:
+      exposure:
+        # Métricas pro Prometheus (spec 007, RF5), abertas como o health: o
+        # gateway só encaminha /v1/** (ADR 0011).
+        include: health,prometheus
+  tracing:
+    sampling:
+      # Todo pedido vira trace: o volume é pequeno, e a amostra de 10% do
+      # padrão perderia justamente o pedido que se quer investigar.
+      probability: 1.0
+    export:
+      otlp:
+        # Sem coletor (o Jaeger do perfil observability do compose), os spans
+        # são descartados sem tentar enviar (spec 007, RNF3).
+        enabled: ${OTEL_EXPORT_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+  # As métricas saem pelo /actuator/prometheus, e os logs pelo console: o
+  # OTLP fica só pros traces, senão a aplicação tentaria mandar métricas e
+  # logs pra um coletor que não existe.
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
   endpoint:
     health:
       # Mostra o status de cada componente (banco, Kafka, storage). Os detalhes
@@ -144,9 +181,13 @@ logging:
   pattern:
     # Depois do nível: [userId] quando a linha é de uma requisição de alguém
     # (spec 004, RNF2), [conversationId] quando é de uma conversa (spec 005,
-    # RNF5) e [documentId] quando é do fluxo de um documento (spec 001,
-    # RNF3). O que não existe não aparece.
-    level: "%5p%replace( [%X{userId}]){' \\[\\]', ''}%replace( [%X{conversationId}]){' \\[\\]', ''}%replace( [%X{documentId}]){' \\[\\]', ''}"
+    # RNF5), [documentId] quando é do fluxo de um documento (spec 001, RNF3)
+    # e o id do trace, pra ir do log ao trace (spec 007, RF8). O que não
+    # existe não aparece.
+    level: "%5p%replace( [%X{userId}]){' \\[\\]', ''}%replace( [%X{conversationId}]){' \\[\\]', ''}%replace( [%X{documentId}]){' \\[\\]', ''}%replace( [%X{traceId}]){' \\[\\]', ''}"
+    # O trace id já vai no padrão acima; a correlação do Boot ocuparia o
+    # espaço de traceId-spanId em branco nas linhas sem trace.
+    correlation: ""
 
 server:
   tomcat:

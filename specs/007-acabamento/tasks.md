@@ -1,9 +1,9 @@
 # Tasks — Fatia 7, acabamento (spec 007)
 
-`[ ]` pendente, `[~]` em andamento, `[x]` concluída (com o hash do commit),
-`[-]` cancelada. Task com critério A fecha quando o teste passa no
-`./gradlew build`; task com critério D fecha quando o roteiro manual é
-executado e confirmado.
+`[ ]` pendente, `[~]` em andamento, `[x]` concluída (as do bloco T0 com o
+hash do commit), `[-]` cancelada. Task com critério A fecha quando o teste
+passa no `./gradlew build`; task com critério D fecha quando o roteiro
+manual é executado e confirmado.
 
 ## T0 — Revisão (0.7.0)
 
@@ -43,7 +43,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
 - [x] T012 (1b3d55a) Regras de produção que já passam: injeção por campo,
   `@Transactional` fora de controller, `System.out`/`printStackTrace`/JUL.
   A2.
-- [ ] T013 Revisão de coerência (spec, plan, tasks, roadmap, `docs/sdd.md`,
+- [x] T013 (ed98d34) Revisão de coerência (spec, plan, tasks, roadmap, `docs/sdd.md`,
   `docs/boas-praticas.md`, CHANGELOG), `VERSION` 0.7.0. Tag `v0.7.0`. A1.
 
 ## T1 — Observabilidade (0.8.0)
@@ -51,7 +51,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
 Fim do bloco: métricas no `/actuator/prometheus`, um trace do upload ao
 `INDEXED`, painel e Jaeger no perfil `observability`, versão 0.8.0.
 
-- [ ] T101 Dependências (`spring-boot-starter-opentelemetry`,
+- [x] T101 Dependências (`spring-boot-starter-opentelemetry`,
   `micrometer-registry-prometheus`), exposição do `prometheus`,
   amostragem, exportação OTLP desligada por padrão, observação do Kafka
   ligada, tracing e métricas no `@IntegrationTest`, trace id no log. A7,

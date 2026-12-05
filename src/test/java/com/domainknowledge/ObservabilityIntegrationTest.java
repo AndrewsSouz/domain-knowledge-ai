@@ -13,6 +13,7 @@ import com.domainknowledge.support.IntegrationTest;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,10 +27,15 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Logs com o documentId (RNF3) e quem pediu (spec 004, RNF2), e health com cada componente (RNF4). */
+/**
+ * Logs com o documentId (RNF3), quem pediu (spec 004, RNF2) e o id do trace
+ * (spec 007, RF8), e health com cada componente (RNF4).
+ */
 @IntegrationTest
 @ExtendWith(OutputCaptureExtension.class)
 class ObservabilityIntegrationTest {
+
+    private static final Pattern TRACED_LINE = Pattern.compile("INFO \\[ana-trace] \\[[0-9a-f]{32}] ");
 
     @LocalServerPort
     int port;
@@ -78,6 +84,29 @@ class ObservabilityIntegrationTest {
 
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(output.getOut().lines())
                 .anyMatch(line -> line.contains("[ana-logs]") && line.contains("Busca com topK")));
+    }
+
+    /**
+     * Spec 007, RF8 e A7: a linha de uma requisição leva o id do trace (32
+     * dígitos hexadecimais) ao lado de quem pediu, pra ir do log ao trace.
+     */
+    @Test
+    void linesOfARequestCarryTheTraceId(CapturedOutput output) {
+        ApiClient.as(port, "ana-trace", "todos").post().uri("/v1/search")
+                .contentType(MediaType.APPLICATION_JSON).body("{\"query\": \"trample\"}")
+                .retrieve().toBodilessEntity();
+
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(output.getOut().lines())
+                .anyMatch(line -> TRACED_LINE.matcher(line).find() && line.contains("Busca com topK")));
+    }
+
+    /** Spec 007, RF5: as métricas no formato do Prometheus, abertas como o health (ADR 0011). */
+    @Test
+    void prometheusEndpointIsOpen() {
+        String body = RestClient.create("http://localhost:" + port)
+                .get().uri("/actuator/prometheus").retrieve().body(String.class);
+
+        assertThat(body).contains("jvm_memory_used_bytes").contains("process_uptime_seconds");
     }
 
     /** RNF4: health com banco, Kafka, storage e MongoDB (spec 005), sem expor os detalhes de cada um. */

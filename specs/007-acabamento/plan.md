@@ -321,12 +321,25 @@ pra uma seção nova do `revisao.md`, classificados como na revisão.
 ```yaml
 management:
   endpoints.web.exposure.include: health,prometheus
-  tracing.sampling.probability: 1.0
-  # exportação OTLP ligada por OTEL_EXPORT_ENABLED (propriedade conferida na task)
+  tracing:
+    sampling.probability: 1.0
+    export.otlp.enabled: ${OTEL_EXPORT_ENABLED:false}
+  opentelemetry.tracing.export.otlp.endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+  # o starter traz o registro OTLP de métricas e a exportação de logs,
+  # ligados por padrão: desligados (métrica pelo Prometheus, log no console)
+  otlp.metrics.export.enabled: false
+  logging.export.otlp.enabled: false
 spring.kafka:
   template.observation-enabled: true
   listener.observation-enabled: true
+logging.pattern:
+  level: ... [%X{traceId}]   # ao lado de [userId], [conversationId], [documentId]
+  correlation: ""            # sem o traceId-spanId do Boot, em branco nas linhas sem trace
 ```
+
+O pom pai do Tika fixa o Micrometer na 1.17.2 e, importado depois do BOM
+do Boot, ganharia da 1.17.3: o `build.gradle` importa a
+`micrometer-bom` 1.17.3 depois dele.
 
 ## 10. Testes
 

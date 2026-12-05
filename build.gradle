@@ -28,6 +28,9 @@ dependencyManagement {
     imports {
         mavenBom 'software.amazon.awssdk:bom:2.57.11'
         mavenBom 'org.apache.tika:tika-bom:4.2.0'
+        // O pom pai do Tika fixa o Micrometer na 1.17.2 e, importado depois,
+        // ganharia da 1.17.3 do Boot: core e observation em versões diferentes.
+        mavenBom 'io.micrometer:micrometer-bom:1.17.3'
         // Linha 2.0.x: a do Spring Boot 4.1 (a 2.1 é do Boot 4.2).
         mavenBom 'org.springframework.ai:spring-ai-bom:2.0.3'
     }
@@ -71,6 +74,11 @@ dependencies {
     implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
     // O mesmo ChatClient com a API compatível com a da OpenAI: aqui, o Groq.
     implementation 'org.springframework.ai:spring-ai-starter-model-openai'
+    // Traces pelo Micrometer Tracing com a ponte pro OpenTelemetry e o
+    // exportador OTLP, desligado sem OTEL_EXPORT_ENABLED (spec 007, RNF3).
+    implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+    // Métricas no formato do Prometheus, em /actuator/prometheus (spec 007, RF5).
+    implementation 'io.micrometer:micrometer-registry-prometheus'
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
@@ -80,6 +88,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-kafka-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-mongodb-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-opentelemetry-test'
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
     testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
     testImplementation 'org.testcontainers:testcontainers-postgresql'
