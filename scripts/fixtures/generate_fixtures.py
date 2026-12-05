@@ -1,4 +1,4 @@
-"""Gera as fixtures de teste da fatia 2 (spec 002, plan §13).
+"""Gera as fixtures de teste das fatias 2 e 4 (spec 002 e 004, plan §13).
 
 PDF e DOCX são escritos por bibliotecas Python (reportlab e python-docx), não
 pelo PDFBox e pelo POI que o Tika usa pra ler: o teste de extração prova a
@@ -13,6 +13,10 @@ Gera em src/test/resources/fixtures/:
 - travel-policy.pdf e travel-policy.docx: a política de viagens fictícia de
   travel-policy.md, com várias páginas no PDF e um marcador (bookmark) por
   seção, como os PDFs de verdade costumam ter;
+- tournament-briefing.pdf: as instruções de um torneio fictício pros
+  organizadores, de tournament-briefing.md, em uma página. É o documento da
+  demo da fatia 4: só o grupo dos organizadores lê, e ele tem o que as regras
+  do jogo não têm (premiação, horários);
 - blank.pdf: uma página sem texto (PDF escaneado sem OCR se comporta igual);
 - protected.pdf: PDF que só abre com senha;
 - not-a-docx.docx: um ZIP qualquer com nome de DOCX.
@@ -32,7 +36,7 @@ from reportlab.pdfgen import canvas
 from reportlab.platypus import Flowable, Paragraph, SimpleDocTemplate, Spacer
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "scripts" / "fixtures" / "travel-policy.md"
+SOURCES = ROOT / "scripts" / "fixtures"
 OUT = ROOT / "src" / "test" / "resources" / "fixtures"
 
 
@@ -119,15 +123,17 @@ def write_not_a_docx(path):
 
 
 def main():
-    title, blocks = parse(SOURCE.read_text(encoding="utf-8"))
+    title, blocks = parse((SOURCES / "travel-policy.md").read_text(encoding="utf-8"))
     OUT.mkdir(parents=True, exist_ok=True)
     write_pdf(title, blocks, OUT / "travel-policy.pdf")
     write_docx(title, blocks, OUT / "travel-policy.docx")
+    title, blocks = parse((SOURCES / "tournament-briefing.md").read_text(encoding="utf-8"))
+    write_pdf(title, blocks, OUT / "tournament-briefing.pdf")
     write_blank_pdf(OUT / "blank.pdf")
     write_protected_pdf(OUT / "protected.pdf")
     write_not_a_docx(OUT / "not-a-docx.docx")
-    for name in ("travel-policy.pdf", "travel-policy.docx", "blank.pdf", "protected.pdf",
-                 "not-a-docx.docx"):
+    for name in ("travel-policy.pdf", "travel-policy.docx", "tournament-briefing.pdf", "blank.pdf",
+                 "protected.pdf", "not-a-docx.docx"):
         print(f"{name}: {(OUT / name).stat().st_size} bytes")
 
 

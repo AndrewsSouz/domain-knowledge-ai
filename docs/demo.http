@@ -1,5 +1,5 @@
-# Roteiro da demo: fatia 1 (ingestão), fatia 2 (indexação e busca) e
-# fatia 3 (pergunta respondida pelo LLM).
+# Roteiro da demo: fatia 1 (ingestão), fatia 2 (indexação e busca), fatia 3
+# (pergunta respondida pelo LLM) e fatia 4 (permissão na recuperação).
 #
 # Feito pra extensão REST Client do VS Code (humao.rest-client): cada bloco
 # separado por ### é uma requisição, com "Send Request" em cima. As
@@ -17,7 +17,8 @@
 # Parte 1: requisições 1 a 12. Parte 2: 13 e 14 (o Kafka guarda o pedido).
 # Parte 3: 15 a 22 (indexação e busca, fatia 2). Parte 4: derrubar a
 # aplicação no meio da indexação. Parte 5: 23 a 28 (perguntas ao LLM,
-# fatia 3). As partes 3 a 5 estão no fim do arquivo.
+# fatia 3). Parte 6: 29 a 38 (quem lê o quê, fatia 4). As partes 3 a 6 estão
+# no fim do arquivo.
 #
 # Cota do Gemini: com GEMINI_API_KEY no .env, todo upload é indexado de
 # verdade. As regras completas (requisições 2 e 13) levam ~9 min cada e
@@ -405,3 +406,99 @@ X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "question": "" }
+
+# ---------------------------------------------------------------------------
+# Parte 6: cada pessoa só recebe trechos dos documentos que ela lê (fatia 4).
+#
+# Três pessoas, como o gateway as identificaria:
+#   bia:  todos e organizadores (organiza o torneio da loja);
+#   edu:  só todos;
+#   dani: grupo nenhum.
+# A bia envia as instruções do torneio só pro grupo organizadores. O
+# documento tem o que as regras do jogo não têm (premiação, horários), e a
+# mesma pergunta sobre ele dá respostas diferentes pra cada pessoa.
+#
+# Precisa das regras completas indexadas (requisição 2; depois da migration
+# da 0.4.0 elas ficam no grupo todos) e do LLM ligado, como na parte 5. O
+# documento é uma página: gasta 2 ou 3 embeddings e uma pergunta ao LLM.
+# ---------------------------------------------------------------------------
+
+### 29. A bia envia as instruções do torneio só pros organizadores.
+# Esperado: 202, uploadedBy "bia", groups ["organizadores"]. Com o grupo de
+# outra pessoa (groups=diretoria), seria 403 dizendo qual.
+# @name briefing
+POST {{baseUrl}}/v1/documents
+X-User-Id: bia
+X-User-Groups: todos,organizadores
+Content-Type: multipart/form-data; boundary=dka-boundary
+
+--dka-boundary
+Content-Disposition: form-data; name="groups"
+
+organizadores
+--dka-boundary
+Content-Disposition: form-data; name="file"; filename="tournament-briefing.pdf"
+Content-Type: application/pdf
+
+< ../src/test/resources/fixtures/tournament-briefing.pdf
+--dka-boundary--
+
+### 30. Status: repetir até aparecer INDEXED (poucos segundos).
+GET {{baseUrl}}/v1/documents/{{briefing.response.body.$.id}}
+X-User-Id: bia
+X-User-Groups: todos,organizadores
+
+### 31. Listagem da bia: as instruções do torneio e as regras.
+GET {{baseUrl}}/v1/documents?status=INDEXED
+X-User-Id: bia
+X-User-Groups: todos,organizadores
+
+### 32. Listagem do edu: só as regras. As instruções não aparecem.
+GET {{baseUrl}}/v1/documents?status=INDEXED
+X-User-Id: edu
+X-User-Groups: todos
+
+### 33. Listagem da dani: vazia (grupo nenhum, nenhum documento dela).
+GET {{baseUrl}}/v1/documents?status=INDEXED
+X-User-Id: dani
+
+### 34. O edu pede as instruções pelo id: 404, igual a um id que não existe.
+# A resposta não confirma que o documento existe.
+GET {{baseUrl}}/v1/documents/{{briefing.response.body.$.id}}
+X-User-Id: edu
+X-User-Groups: todos
+
+### 35. A bia pergunta pela premiação. Esperado: answered true, a premiação
+# (seis boosters e um playmat pro campeão...) citando as instruções do
+# torneio.
+POST {{baseUrl}}/v1/questions
+X-User-Id: bia
+X-User-Groups: todos,organizadores
+Content-Type: application/json
+
+{ "question": "qual é a premiação do torneio de pré-lançamento?" }
+
+### 36. O edu faz a mesma pergunta. Esperado: answered false, "Não encontrei
+# essa informação nos documentos.", e o log diz "LLM não chamado": o trecho
+# das instruções nem entra na busca dele, e as regras não falam de prêmio.
+POST {{baseUrl}}/v1/questions
+X-User-Id: edu
+X-User-Groups: todos
+Content-Type: application/json
+
+{ "question": "qual é a premiação do torneio de pré-lançamento?" }
+
+### 37. O edu continua lendo as regras: "como funciona trample?" responde
+# como na requisição 23.
+POST {{baseUrl}}/v1/questions
+X-User-Id: edu
+X-User-Groups: todos
+Content-Type: application/json
+
+{ "question": "como funciona trample?" }
+
+### 38. Sem o X-User-Id (a requisição não passou pelo gateway): 401.
+POST {{baseUrl}}/v1/questions
+Content-Type: application/json
+
+{ "question": "como funciona trample?" }

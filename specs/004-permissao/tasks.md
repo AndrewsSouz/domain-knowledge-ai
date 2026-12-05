@@ -66,7 +66,7 @@ cheio mesmo usando o índice HNSW.
   iterativa. *O `Caller` no `RetrievalService` (`search`, `findRelevant`),
   no `QuestionAnsweringService` e nos dois controllers veio pra cá: com o
   repositório pedindo a pessoa, sem isso não compila.*
-- [ ] T402 A4 pelo HTTP: busca e pergunta com trecho alheio idêntico à
+- [x] T402 (13dbf86) A4 pelo HTTP: busca e pergunta com trecho alheio idêntico à
   pergunta, que não aparece nos resultados nem no prompt; testes dos
   controllers com a pessoa dos cabeçalhos.
 

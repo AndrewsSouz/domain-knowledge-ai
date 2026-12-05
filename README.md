@@ -91,8 +91,11 @@ repassa quem ela é em cabeçalhos. Toda requisição a `/v1` leva
 `X-User-Id` (quem é) e `X-User-Groups` (os grupos dela, separados por
 vírgula); sem o `X-User-Id`, a resposta é `401`. Exposta sem o gateway na
 frente, qualquer um forjaria esses cabeçalhos
-([ADR 0011](docs/adr/0011-identidade-pelo-gateway.md)). Os documentos
-enviados antes da 0.4.0 ficam no grupo `todos`.
+([ADR 0011](docs/adr/0011-identidade-pelo-gateway.md)). Cada pessoa
+só vê, e só recebe nas respostas, trechos dos documentos que ela lê: os que
+enviou e os dos grupos de que participa. O filtro fica na busca, antes do
+LLM, e o documento alheio responde `404`, como um id que não existe. Os
+documentos enviados antes da 0.4.0 ficam no grupo `todos`.
 
 | Método e caminho | O quê |
 | --- | --- |
