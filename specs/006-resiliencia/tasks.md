@@ -15,7 +15,7 @@ antigos somem. O upload ainda publica direto.
   marcar publicado, registrar falha, contar pendentes), `Outbox.append`
   (serializa com o `JsonMapper`, `Propagation.MANDATORY`),
   `OutboxProperties`. Testes do repositório.
-- [ ] T002 `OutboxPublisher` (`@Scheduled`, `StringSerializer` no
+- [x] T002 (64fc62e) `OutboxPublisher` (`@Scheduled`, `StringSerializer` no
   producer do Boot, um por vez esperando o ack, parada no primeiro erro,
   `attempts` e `last_error`, `OutboxEventPublished`, `WARN` do pendente
   antigo e `INFO` da volta), `OutboxConfiguration` com o

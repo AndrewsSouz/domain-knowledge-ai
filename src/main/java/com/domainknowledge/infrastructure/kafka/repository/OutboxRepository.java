@@ -69,6 +69,13 @@ public class OutboxRepository {
                 .update();
     }
 
+    /** Apaga os publicados antes de {@code limit}; pendente nunca sai. @return quantos saíram */
+    public int deletePublishedBefore(Instant limit) {
+        return jdbcClient.sql("delete from outbox_event where published_at < ?")
+                .param(Timestamp.from(limit))
+                .update();
+    }
+
     public OutboxBacklog backlog() {
         return jdbcClient.sql("select count(*), min(created_at) from outbox_event where published_at is null")
                 .query((rs, row) -> {
