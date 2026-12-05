@@ -1,24 +1,19 @@
 package com.domainknowledge.ingestion.service;
 
 import static com.domainknowledge.document.model.DocumentStatus.FAILED;
-import static com.domainknowledge.document.model.DocumentStatus.RECEIVED;
 
 import com.domainknowledge.document.exception.DuplicateDocumentException;
 import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.model.NewDocument;
-import com.domainknowledge.document.service.DocumentLifecycle;
 import com.domainknowledge.document.service.DocumentQueryService;
 import com.domainknowledge.infrastructure.storage.model.ObjectUpload;
 import com.domainknowledge.infrastructure.storage.service.ObjectStorage;
 import com.domainknowledge.ingestion.exception.EmptyFileException;
-import com.domainknowledge.ingestion.exception.EventPublishException;
 import com.domainknowledge.ingestion.exception.GroupNotAllowedException;
 import com.domainknowledge.ingestion.exception.InvalidGroupsException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
-import com.domainknowledge.ingestion.messaging.IngestionProducer;
 import com.domainknowledge.ingestion.model.DocumentType;
-import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.model.UploadResult;
 import com.domainknowledge.shared.observability.LogContext;
@@ -27,7 +22,6 @@ import com.domainknowledge.shared.util.GroupNames;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -41,22 +35,26 @@ import org.springframework.util.StringUtils;
 
 /**
  * Orquestra o upload (plan 001 §6): valida, calcula o hash, trata duplicado,
- * grava no storage, registra e publica. Quem envia vira o dono, e só pode
- * dar acesso a grupos de que participa (spec 004, RF2).
+ * grava no storage e registra o documento com o evento dele. Quem envia vira
+ * o dono, e só pode dar acesso a grupos de que participa (spec 004, RF2).
  *
- * <p>Ordem storage → banco → Kafka, de propósito, e sem uma transação em volta
- * (não dá pra ter transação entre S3, Postgres e Kafka). Se cair entre o
- * storage e o banco, sobra um arquivo órfão, inofensivo. Se cair entre o banco
- * e o Kafka, sobra um {@code RECEIVED}, visível e recuperável reenviando o
- * arquivo. Evento sem arquivo nunca acontece.
+ * <p>Ordem storage → banco, de propósito (não dá pra ter transação entre S3 e
+ * Postgres). Se cair entre os dois, sobra um arquivo órfão, inofensivo. O
+ * documento e o evento entram juntos numa transação do Postgres, pelo outbox
+ * (spec 006, ADR 0013): a requisição não chama o Kafka, e evento sem arquivo
+ * nunca acontece.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DocumentUploadService {
 
-    /** Duplicado nesses estados volta pra fila (spec 001, RF2): a publicação ou a indexação falhou. */
-    private static final Set<DocumentStatus> REQUEUEABLE = Set.of(RECEIVED, FAILED);
+    /**
+     * Duplicado nesses estados volta pra fila (spec 006, RF7): a indexação
+     * falhou. Um {@code RECEIVED} já tem o evento esperando no outbox e
+     * responde como os outros estados do caminho, sem evento novo.
+     */
+    private static final Set<DocumentStatus> REQUEUEABLE = Set.of(FAILED);
 
     /** Spec 004, RF2. */
     static final int MAX_GROUPS = 20;
@@ -64,17 +62,14 @@ public class DocumentUploadService {
 
     private final ContentTypeDetector contentTypeDetector;
     private final ObjectStorage storage;
-    private final DocumentLifecycle lifecycle;
     private final DocumentQueryService documents;
-    private final IngestionProducer producer;
-    private final Clock clock;
+    private final DocumentEnqueuer enqueuer;
 
     /**
      * @throws InvalidGroupsException            grupos demais ou nome longo demais
      * @throws GroupNotAllowedException          grupo de que a pessoa não participa
      * @throws EmptyFileException                arquivo sem conteúdo
      * @throws UnsupportedDocumentTypeException  nem PDF nem DOCX
-     * @throws EventPublishException             o Kafka não confirmou; o documento fica {@code RECEIVED}
      */
     public UploadResult upload(UploadRequest request) {
         String filename = request.originalFilename();
@@ -129,7 +124,7 @@ public class DocumentUploadService {
 
         Document document;
         try {
-            document = lifecycle.register(NewDocument.builder()
+            document = enqueuer.registerAndEnqueue(NewDocument.builder()
                     .id(id)
                     .title(StringUtils.hasText(request.title()) ? request.title().strip() : filename)
                     .originalFilename(filename)
@@ -148,7 +143,7 @@ public class DocumentUploadService {
             return handleDuplicate(winner);
         }
         log.info("Documento registrado: {} ({} bytes, grupos: {})", filename, request.sizeBytes(), groups);
-        return enqueue(document);
+        return new UploadResult.Accepted(document);
     }
 
     private UploadResult handleDuplicate(Document existing) {
@@ -156,19 +151,12 @@ public class DocumentUploadService {
             log.info("Arquivo já enviado; o documento está {} e nada foi publicado", existing.getStatus());
             return new UploadResult.AlreadyExists(existing);
         }
-        if (!lifecycle.resetForRetry(existing.getId())) {
+        if (!enqueuer.requeue(existing.getId())) {
             // Outra requisição reenfileirou entre a leitura e agora.
             return new UploadResult.AlreadyExists(reload(existing.getId()));
         }
         log.info("Arquivo reenviado com o documento em {}; voltando pra fila", existing.getStatus());
-        return enqueue(reload(existing.getId()));
-    }
-
-    private UploadResult enqueue(Document document) {
-        producer.publish(DocumentUploadedEvent.of(document, clock.instant()));
-        // false = o consumidor já pegou o documento; não volta pra trás.
-        lifecycle.markQueued(document.getId());
-        return new UploadResult.Accepted(reload(document.getId()));
+        return new UploadResult.Accepted(reload(existing.getId()));
     }
 
     private DocumentType detectType(UploadRequest request) {

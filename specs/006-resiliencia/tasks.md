@@ -21,14 +21,16 @@ antigos somem. O upload ainda publica direto.
   antigo e `INFO` da volta), `OutboxConfiguration` com o
   `@EnableScheduling`, desligamento do agendador. A5; ordem e parada do
   lote.
-- [ ] T003 `OutboxCleaner`. A8.
+- [x] T003 (01512f8) `OutboxCleaner`. A8.
 
 ## T1 — Upload pelo outbox
 
 Fim do bloco: o upload não chama o Kafka, e o Kafka fora não dá mais `503`.
 
 - [ ] T101 `DocumentEnqueuer` (`registerAndEnqueue`, `requeue`); upload e
-  reenvio pelo outbox; `DocumentQueuedListener` (`RECEIVED → QUEUED`, log
+  reenvio pelo outbox (só `FAILED` volta pra fila; `resetForRetry` vira
+  `resetFailed`; V5 com o evento dos `RECEIVED` antigos, spec 0.6.2);
+  `DocumentQueuedListener` (`RECEIVED → QUEUED`, log
   com `[documentId]`); saem o `IngestionProducer`, o
   `EventPublishException` e o `503`; regra do `KafkaTemplate` no
   `ArchitectureTest`; `KafkaOutageIntegrationTest` com o comportamento
@@ -40,8 +42,7 @@ Fim do bloco: o upload não chama o Kafka, e o Kafka fora não dá mais `503`.
 Fim do bloco: o dono reprocessa um documento `FAILED` sem reenviar o
 arquivo.
 
-- [ ] T201 `DocumentLifecycle.resetFailed`, `DocumentEnqueuer.requeueFailed`,
-  `DocumentReprocessService`, `DocumentReprocessController`,
+- [ ] T201 `DocumentReprocessService`, `DocumentReprocessController`,
   `DocumentNotOwnedException` (`403`) e `DocumentNotFailedException`
   (`409`) no `ApiExceptionHandler`. A6, A7.
 

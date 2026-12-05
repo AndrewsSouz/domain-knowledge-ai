@@ -107,10 +107,10 @@ class DocumentLifecycleIntegrationTest {
         }
     }
 
-    @ParameterizedTest(name = "{0} → RECEIVED (retry)")
+    @ParameterizedTest(name = "{0} → RECEIVED (de novo)")
     @EnumSource(DocumentStatus.class)
-    void resetForRetry(DocumentStatus from) {
-        Document after = assertTransition(from, Set.of(RECEIVED, FAILED), RECEIVED, lifecycle::resetForRetry);
+    void resetFailed(DocumentStatus from) {
+        Document after = assertTransition(from, Set.of(FAILED), RECEIVED, lifecycle::resetFailed);
 
         if (from == FAILED) {
             assertThat(after.getErrorMessage()).isNull();

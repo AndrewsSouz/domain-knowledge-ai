@@ -2,7 +2,7 @@
 id: "006"
 slug: resiliencia
 titulo: "Fatia 6 — Resiliência da indexação"
-versao: "0.6.1"
+versao: "0.6.2"
 status: aprovada
 criada_em: 2026-12-05
 revisada_em: 2026-12-05
@@ -98,9 +98,13 @@ já está no storage.
 - Documento sem dono (os de antes da 0.4.0) → `403`: ninguém reprocessa
   pela API.
 
-**RF7 — Reenvio do arquivo continua.** Reenviar o mesmo arquivo de um
-documento `RECEIVED` ou `FAILED` continua reenfileirando (spec 001, RF2),
-agora pelo outbox.
+**RF7 — Reenvio do arquivo.** Reenviar o mesmo arquivo de um documento
+`FAILED` continua reenfileirando (spec 001, RF2), agora pelo outbox. Um
+documento `RECEIVED` já tem o evento esperando no outbox: o reenvio
+responde `200` com o documento, como nos outros estados do caminho
+(`QUEUED`, `PROCESSING`, `INDEXED`), sem evento novo. Os documentos que
+ficaram `RECEIVED` antes do outbox (a publicação falhou no upload) ganham
+o evento na migration.
 
 **RF8 — Limpeza.** Evento publicado há mais tempo que um prazo
 configurável é apagado do outbox. Evento pendente nunca é apagado.

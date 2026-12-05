@@ -11,7 +11,6 @@ import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.infrastructure.storage.exception.StorageException;
 import com.domainknowledge.ingestion.exception.EmptyFileException;
-import com.domainknowledge.ingestion.exception.EventPublishException;
 import com.domainknowledge.ingestion.exception.GroupNotAllowedException;
 import com.domainknowledge.ingestion.exception.InvalidGroupsException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
@@ -22,7 +21,6 @@ import com.domainknowledge.shared.util.GroupNames;
 import com.domainknowledge.support.WebMvcGatewayIdentity;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,7 +46,8 @@ class DocumentUploadControllerTest {
 
     @Test
     void newDocumentAnswers202WithLocation() {
-        Document document = documentIn(DocumentStatus.QUEUED);
+        // Spec 006, RF2: o QUEUED só vem quando o evento sai do outbox.
+        Document document = documentIn(DocumentStatus.RECEIVED);
         when(uploadService.upload(any())).thenReturn(new UploadResult.Accepted(document));
 
         MvcTestResult result = upload(pdf());
@@ -56,7 +55,7 @@ class DocumentUploadControllerTest {
         assertThat(result).hasStatus(HttpStatus.ACCEPTED)
                 .hasHeader("Location", "http://localhost/v1/documents/" + document.getId());
         assertThat(result).bodyJson().extractingPath("$.id").isEqualTo(document.getId().toString());
-        assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("QUEUED");
+        assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("RECEIVED");
     }
 
     @Test
@@ -80,17 +79,6 @@ class DocumentUploadControllerTest {
         when(uploadService.upload(any())).thenThrow(new UnsupportedDocumentTypeException("fake.pdf"));
 
         assertProblem(upload(pdf()), HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Tipo de arquivo não aceito");
-    }
-
-    @Test
-    void publishFailureAnswers503WithDocumentId() {
-        UUID documentId = UUID.randomUUID();
-        when(uploadService.upload(any())).thenThrow(new EventPublishException(documentId, new RuntimeException()));
-
-        MvcTestResult result = upload(pdf());
-
-        assertProblem(result, HttpStatus.SERVICE_UNAVAILABLE, "Fila indisponível");
-        assertThat(result).bodyJson().extractingPath("$.documentId").isEqualTo(documentId.toString());
     }
 
     @Test
@@ -131,7 +119,7 @@ class DocumentUploadControllerTest {
      */
     @Test
     void callerAndGroupsReachTheService() {
-        when(uploadService.upload(any())).thenReturn(new UploadResult.Accepted(documentIn(DocumentStatus.QUEUED)));
+        when(uploadService.upload(any())).thenReturn(new UploadResult.Accepted(documentIn(DocumentStatus.RECEIVED)));
 
         mvc.post().uri("/v1/documents").multipart().file(pdf())
                 .header("X-User-Id", "ana").header("X-User-Groups", "RH, financeiro")

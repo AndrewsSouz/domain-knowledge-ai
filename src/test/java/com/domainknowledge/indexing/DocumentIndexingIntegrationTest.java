@@ -10,7 +10,7 @@ import com.domainknowledge.document.repository.DocumentRepository;
 import com.domainknowledge.document.service.DocumentLifecycle;
 import com.domainknowledge.infrastructure.storage.model.ObjectUpload;
 import com.domainknowledge.infrastructure.storage.service.ObjectStorage;
-import com.domainknowledge.ingestion.messaging.IngestionProducer;
+import com.domainknowledge.infrastructure.kafka.service.Outbox;
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
@@ -34,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaAdmin;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** O consumidor leva o documento até o fim do ciclo de vida (A2, A5, A6, RF6, RF7). */
 @IntegrationTest
@@ -54,7 +55,10 @@ class DocumentIndexingIntegrationTest {
     ObjectStorage storage;
 
     @Autowired
-    IngestionProducer producer;
+    Outbox outbox;
+
+    @Autowired
+    TransactionTemplate transaction;
 
     @Autowired
     KafkaAdmin kafkaAdmin;
@@ -202,8 +206,10 @@ class DocumentIndexingIntegrationTest {
         }
     }
 
+    /** Grava o evento no outbox, como o upload; o publicador manda pro Kafka. */
     private void publish(Document document) {
-        producer.publish(DocumentUploadedEvent.of(document, Instant.now()));
+        transaction.executeWithoutResult(status -> outbox.append(DocumentUploadedEvent.TOPIC,
+                document.getId().toString(), DocumentUploadedEvent.of(document, Instant.now())));
     }
 
     private void awaitStatus(UUID id, DocumentStatus status) {

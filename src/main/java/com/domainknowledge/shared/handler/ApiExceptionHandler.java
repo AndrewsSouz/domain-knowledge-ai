@@ -12,7 +12,6 @@ import com.domainknowledge.infrastructure.ai.exception.EmbeddingRateLimitedExcep
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableException;
 import com.domainknowledge.infrastructure.storage.exception.StorageException;
 import com.domainknowledge.ingestion.exception.EmptyFileException;
-import com.domainknowledge.ingestion.exception.EventPublishException;
 import com.domainknowledge.ingestion.exception.GroupNotAllowedException;
 import com.domainknowledge.ingestion.exception.InvalidGroupsException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
@@ -82,16 +81,6 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConversationNotFoundException.class)
     ProblemDetail conversationNotFound(ConversationNotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, "Conversa não encontrada", e.getMessage());
-    }
-
-    /** Spec 001, RF8: o documento ficou {@code RECEIVED}; o {@code documentId} vai na resposta. */
-    @ExceptionHandler(EventPublishException.class)
-    ProblemDetail publishFailed(EventPublishException e) {
-        log.warn("Falha ao publicar o evento do documento {}", e.getDocumentId(), e);
-        ProblemDetail problem = problem(HttpStatus.SERVICE_UNAVAILABLE, "Fila indisponível",
-                "O documento foi recebido, mas não entrou na fila. Envie o mesmo arquivo de novo em instantes.");
-        problem.setProperty("documentId", e.getDocumentId());
-        return problem;
     }
 
     @ExceptionHandler(StorageException.class)

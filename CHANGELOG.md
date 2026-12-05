@@ -13,13 +13,29 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   no ar; o dono reprocessa um documento `FAILED` sem reenviar o arquivo.
 - Spec 006 na 0.6.1: o evento sai em poucos segundos (um ciclo do
   polling), não em menos de 1 segundo.
+- Spec 006 na 0.6.2: o reenvio do arquivo de um documento `RECEIVED`
+  responde `200` sem evento novo (o evento já espera no outbox); só o
+  `FAILED` volta pra fila.
 - Plan e tasks da spec 006; ADR 0013 (outbox no Postgres, publicado por
   polling dentro da aplicação).
+
+- Outbox: o evento do upload é gravado no Postgres, na transação do
+  documento, e um publicador da aplicação manda pro Kafka a cada 2 s, em
+  ordem, esperando a confirmação. Com o Kafka fora, os eventos esperam na
+  tabela, o log avisa uma vez por minuto, e saem sozinhos quando ele
+  volta. Eventos publicados são apagados depois de 7 dias.
+- Documentos que ficaram `RECEIVED` antes do outbox ganham o evento na
+  migration e são indexados na próxima subida.
 
 ### Alterado
 
 - Roadmap: a fatia 6 fica com o outbox e o reprocesso; novas tentativas
   sem bloquear a partição, DLQ e nova versão de documento vão pro backlog.
+- Upload com o Kafka fora do ar responde `202`, não mais `503`. O upload
+  responde com o documento `RECEIVED`; ele vira `QUEUED` quando o evento
+  é publicado.
+- Reenviar o arquivo de um documento `RECEIVED` responde `200` sem evento
+  novo; só o `FAILED` volta pra fila.
 
 ## [0.5.0] - 2026-12-05
 

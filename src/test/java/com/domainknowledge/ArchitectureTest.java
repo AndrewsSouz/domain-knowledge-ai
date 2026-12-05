@@ -9,6 +9,8 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import java.util.stream.Stream;
+import org.springframework.kafka.core.KafkaOperations;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.RestController;
@@ -136,6 +138,13 @@ class ArchitectureTest {
             .that().resideOutsideOfPackages("..messaging..", "..config..", "..infrastructure.kafka..")
             .should().dependOnClassesThat().resideInAnyPackage("org.apache.kafka..", "org.springframework.kafka..")
             .because("o Kafka fica num adaptador por domínio (messaging), e a regra de negócio não o conhece");
+
+    /** Spec 006, ADR 0013: publicar direto no Kafka seria o dual write de volta. */
+    @ArchTest
+    static final ArchRule onlyTheOutboxPublishesToKafka = noClasses()
+            .that().resideOutsideOfPackage("com.domainknowledge.infrastructure.kafka..")
+            .should().dependOnClassesThat().belongToAnyOf(KafkaTemplate.class, KafkaOperations.class)
+            .because("todo evento sai pelo outbox, gravado na transação do dado que o gerou (ADR 0013)");
 
     @ArchTest
     static final ArchRule infrastructureDoesNotKnowTheDomains = noClasses()

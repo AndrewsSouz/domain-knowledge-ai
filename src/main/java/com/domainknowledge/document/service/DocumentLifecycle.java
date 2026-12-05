@@ -37,14 +37,11 @@ public class DocumentLifecycle {
     private static final String SHA256_UNIQUE_CONSTRAINT = "uk_document_sha256_uploaded_by";
 
     /**
-     * {@code RECEIVED}: o consumidor pode ser mais rápido que o upload gravar
-     * {@code QUEUED}. {@code PROCESSING}: a aplicação caiu no meio e o Kafka
+     * {@code RECEIVED}: o consumidor pode ser mais rápido que o publicador do
+     * outbox gravar {@code QUEUED}. {@code PROCESSING}: a aplicação caiu no meio e o Kafka
      * reentregou a mensagem (spec 001, RF6).
      */
     private static final Set<DocumentStatus> CLAIMABLE = Set.of(RECEIVED, QUEUED, PROCESSING);
-
-    /** {@code RECEIVED}: a publicação falhou. {@code FAILED}: a indexação falhou (spec 001, RF2). */
-    private static final Set<DocumentStatus> RETRYABLE = Set.of(RECEIVED, FAILED);
 
     private final DocumentRepository repository;
     private final Clock clock;
@@ -66,8 +63,9 @@ public class DocumentLifecycle {
     }
 
     /**
-     * {@code RECEIVED → QUEUED}. Só de {@code RECEIVED}: se o consumidor já
-     * pegou o documento, ele não volta pra trás.
+     * {@code RECEIVED → QUEUED}, quando o evento sai do outbox pro Kafka (spec
+     * 006, RF2). Só de {@code RECEIVED}: se o consumidor já pegou o documento,
+     * ele não volta pra trás.
      */
     public boolean markQueued(UUID id) {
         return transition(id, Set.of(RECEIVED), QUEUED, null);
@@ -88,9 +86,13 @@ public class DocumentLifecycle {
         return transition(id, Set.of(PROCESSING), FAILED, errorMessage);
     }
 
-    /** {@code RECEIVED | FAILED → RECEIVED}, limpando o erro, pra publicar de novo. */
-    public boolean resetForRetry(UUID id) {
-        return transition(id, RETRYABLE, RECEIVED, null);
+    /**
+     * {@code FAILED → RECEIVED}, limpando o erro, pra indexar de novo (reenvio
+     * do arquivo e reprocesso, spec 006, RF5 e RF7). Só de {@code FAILED}: um
+     * {@code RECEIVED} já tem o evento esperando no outbox.
+     */
+    public boolean resetFailed(UUID id) {
+        return transition(id, Set.of(FAILED), RECEIVED, null);
     }
 
     private boolean transition(UUID id, Set<DocumentStatus> from, DocumentStatus to, String errorMessage) {

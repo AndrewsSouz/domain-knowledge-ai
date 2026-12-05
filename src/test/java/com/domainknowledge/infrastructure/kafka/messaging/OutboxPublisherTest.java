@@ -1,12 +1,14 @@
 package com.domainknowledge.infrastructure.kafka.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -48,11 +50,11 @@ class OutboxPublisherTest {
     @SuppressWarnings("unchecked")
     private final KafkaTemplate<String, String> kafka = mock(KafkaTemplate.class);
     private final ApplicationEventPublisher applicationEvents = mock(ApplicationEventPublisher.class);
+    private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
     private OutboxPublisher publisher;
 
     @BeforeEach
     void setUp() {
-        PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
         when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         OutboxProperties properties = OutboxProperties.builder()
                 .pollInterval(Duration.ofSeconds(2)).batchSize(50).warnAfter(Duration.ofMinutes(1))
@@ -93,6 +95,23 @@ class OutboxPublisherTest {
         verify(kafka, never()).send(TOPIC, "c", "{\"n\":3}");
         verify(repository, never()).markPublished(eq(2L), any());
         verify(repository, never()).markPublished(eq(3L), any());
+    }
+
+    /**
+     * Spec 006, A4: o listener do domínio falhou depois do envio. A exceção
+     * sai do ciclo e desfaz a transação do lote: o evento continua pendente e
+     * sai de novo (pelo menos uma vez).
+     */
+    @Test
+    void domainListenerFailureUndoesTheBatch() {
+        when(repository.lockPending(50)).thenReturn(List.of(event(1, "a")));
+        when(kafka.send(TOPIC, "a", "{\"n\":1}")).thenReturn(sent("a"));
+        doThrow(new IllegalStateException("banco fora")).when(applicationEvents).publishEvent(any(Object.class));
+
+        assertThatThrownBy(() -> publisher.publishPending()).isInstanceOf(IllegalStateException.class);
+
+        verify(transactionManager).rollback(any());
+        verify(transactionManager, never()).commit(any());
     }
 
     @Test

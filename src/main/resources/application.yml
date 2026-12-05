@@ -101,8 +101,9 @@ spring:
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
         enable.idempotence: true
-        # Kafka fora do ar não pode prender a requisição: em até 5 s pra achar
-        # o broker e 5 s pra confirmar, o upload responde 503 (RF8).
+        # Cada tentativa do publicador do outbox desiste em até 5 s pra achar o
+        # broker e 5 s pra confirmar; o evento fica pendente pro próximo ciclo
+        # (spec 006).
         max.block.ms: 5000
         request.timeout.ms: 3000
         delivery.timeout.ms: 5000

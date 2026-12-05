@@ -1,6 +1,6 @@
 # Plano técnico — Fatia 6, resiliência da indexação (spec 006)
 
-Derivado da spec 006 v0.6.1. Aqui fica o "como"; o "por quê" do outbox com
+Derivado da spec 006 v0.6.2. Aqui fica o "como"; o "por quê" do outbox com
 polling está no ADR 0013. Nomes de código em inglês.
 
 ## 1. Respostas ao §7 da spec
@@ -60,8 +60,7 @@ infrastructure/kafka/
   config/OutboxProperties            outbox.*
 ingestion/
   service/DocumentEnqueuer           @Transactional: registerAndEnqueue (documento + evento),
-                                     requeue (RECEIVED|FAILED → RECEIVED + evento),
-                                     requeueFailed (FAILED → RECEIVED + evento)
+                                     requeue (FAILED → RECEIVED + evento; reenvio e reprocesso)
   service/DocumentUploadService      usa o DocumentEnqueuer; não chama mais o Kafka
   service/DocumentReprocessService   reprocesso (RF5, RF6): lê, confere o dono, reenfileira
   messaging/DocumentQueuedListener   OutboxEventPublished do tópico document-uploaded →
@@ -72,10 +71,11 @@ ingestion/
   messaging/IngestionProducer        sai
   exception/EventPublishException    sai
 document/
-  service/DocumentLifecycle          + resetFailed (FAILED → RECEIVED, limpando o erro)
+  service/DocumentLifecycle          resetForRetry (RECEIVED|FAILED) vira resetFailed (só FAILED)
 shared/handler/ApiExceptionHandler   − 503 da publicação; + 403 e 409 do reprocesso
 src/main/resources/db/migration/
   V4__create_outbox_event.sql
+  V5__outbox_for_received_documents.sql   evento dos RECEIVED de antes do outbox
 ```
 
 - **Regra nova no `ArchitectureTest`:** `KafkaTemplate` só em
@@ -135,29 +135,35 @@ DocumentUploadService.upload
                                         ──┘ commit → 202, RECEIVED
      DuplicateDocumentException (corrida) → transação desfeita → trata o duplicado
 
-duplicado em RECEIVED ou FAILED (spec 001, RF2; spec 006, RF7)
-  DocumentEnqueuer.requeue ── transação: resetForRetry + Outbox.append
+duplicado em FAILED (spec 006, RF7)
+  DocumentEnqueuer.requeue ── transação: resetFailed + Outbox.append
+duplicado em RECEIVED, QUEUED, PROCESSING ou INDEXED → 200, sem evento
 ```
 
-- Um documento `RECEIVED` reenviado ganha um evento a mais, mesmo já tendo
-  um pendente. É inofensivo: os dois saem na ordem, na mesma partição, e o
-  segundo encontra o documento `INDEXED` e é ignorado (spec 001, RF6). E
-  cobre os documentos que ficaram `RECEIVED` antes do outbox, sem evento
-  nenhum: o reenvio do arquivo continua tirando eles de lá.
+- **Todo `RECEIVED` tem evento no outbox.** O documento nasce `RECEIVED`
+  com o evento na mesma transação, e só sai de `RECEIVED` quando o evento é
+  publicado. Os que ficaram `RECEIVED` antes do outbox (publicação falhou
+  no upload, spec 001, RF8) ganham o evento na V5, montado em SQL com o
+  contrato do `DocumentUploadedEvent` (um teste lê esse JSON com o
+  deserializador do consumidor).
+- **Achado da T101:** o desenho anterior reenfileirava também o
+  `RECEIVED`. O mesmo arquivo mandado duas vezes dentro de um ciclo do
+  polling recebia `202` e um evento a mais, contra o A3 da spec 001 (`200`
+  e nenhum evento novo). Por isso o RF7 da spec 0.6.2 e a V5.
 
 ```
 DocumentReprocessService.reprocess(id, caller)
   1. DocumentQueryService.getReadable(id, caller)      não lê → 404
   2. uploadedBy == caller.id?                          não (ou sem dono) → 403
-  3. DocumentEnqueuer.requeueFailed ── transação
+  3. DocumentEnqueuer.requeue ── transação
        resetFailed (FAILED → RECEIVED, sem errorMessage)   false → 409 com o status
        Outbox.append(document-uploaded)
   → 202, documento RECEIVED
 ```
 
-- O `resetFailed` só aceita `FAILED` (o `resetForRetry` do reenvio aceita
-  também `RECEIVED`). Dois pedidos de reprocesso ao mesmo tempo: o
-  `UPDATE` condicional deixa um passar; o outro recebe `409`.
+- O `resetFailed` só aceita `FAILED`. Dois pedidos de reprocesso ao mesmo
+  tempo (ou um reprocesso e um reenvio): o `UPDATE` condicional deixa um
+  passar; o outro recebe `409`.
 
 ## 6. Publicador
 
@@ -249,10 +255,10 @@ outbox:
 
 | Critério | Tipo | Como |
 | --- | --- | --- |
-| A1 | Integração | Upload com o `Outbox` espião (`@MockitoSpyBean`) lançando no `append`: nem documento nem evento no banco. Upload normal: documento e evento pendente. |
+| A1 | Integração | Uma restrição `check` só pra chave de um documento, criada e apagada no teste, faz o insert do evento falhar de verdade: nem documento nem evento. Sem a restrição: documento `RECEIVED` e um evento. (Um `@MockitoSpyBean` mudaria a chave do cache de contexto e subiria outros containers.) |
 | A2 | Integração | Upload → evento publicado e marcado, documento `QUEUED` e depois `INDEXED`. |
 | A3 | Integração | O `KafkaOutageIntegrationTest` muda: Kafka pausado → `202`, `RECEIVED`, evento pendente com `attempts` > 0; Kafka de volta → `INDEXED`. |
-| A4 | Integração | Listener de teste do `OutboxEventPublished` que lança na primeira vez: o lote é desfeito, o evento sai de novo, e o documento termina `INDEXED` com os trechos uma vez só. |
+| A4 | Integração + unitário | O mesmo evento gravado de novo no outbox depois do `INDEXED` (a republicação depois de uma queda): sai, e o documento continua `INDEXED`, com os mesmos trechos e o mesmo `updatedAt`. No unitário do publicador, o listener que lança desfaz a transação do lote. |
 | A5 | Integração | Eventos num tópico de teste; dois ciclos do publicador ao mesmo tempo (duas threads, uma barreira): cada evento chega uma vez ao tópico. |
 | A6 | Integração | Documento `FAILED` (dublê do embedding falhando) → reprocesso → `202`, `INDEXED`, `errorMessage` nulo. |
 | A7 | Integração + `@WebMvcTest` | `404` alheio; `403` leitor não dono e sem dono; `409` `INDEXED`. |
@@ -272,7 +278,7 @@ outbox:
 | --- | --- |
 | T0 Outbox | T001 V4, `OutboxRepository`, `Outbox`, propriedades; T002 `OutboxPublisher` (lote, parada, WARN, `OutboxEventPublished`), A5; T003 `OutboxCleaner`, A8. |
 | T1 Upload pelo outbox | T101 `DocumentEnqueuer`, upload e reenvio pelo outbox, `DocumentQueuedListener`, saem o producer e o `503`, regra do ArchUnit (A1–A4, A9, RNF5). |
-| T2 Reprocesso | T201 `resetFailed`, serviço, controller, `403` e `409` (A6, A7). |
+| T2 Reprocesso | T201 serviço, controller, `403` e `409` (A6, A7). |
 | T3 Demo e fechamento | T301 `demo.http` (status do upload e parte 8), README, arquitetura; T302 D1 e D2; T303 revisão, versão 0.6.0. |
 
 ## 12. Operação e demo

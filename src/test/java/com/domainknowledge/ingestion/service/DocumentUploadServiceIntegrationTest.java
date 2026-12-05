@@ -61,18 +61,20 @@ class DocumentUploadServiceIntegrationTest {
     }
 
     /**
-     * A1: linha registrada, objeto com o mesmo SHA-256, evento com chave =
-     * documentId. O consumidor está rodando, então o status pode já ter
-     * passado de {@code QUEUED} quando o teste confere.
+     * Spec 001, A1, e spec 006, A2: linha registrada, objeto com o mesmo
+     * SHA-256, evento no outbox e publicado com chave = documentId. O upload
+     * responde {@code RECEIVED}; o publicador e o consumidor estão rodando,
+     * então o status já pode ter andado quando o teste confere.
      */
     @Test
     void uploadStoresRegistersAndPublishes() throws IOException {
         UploadResult result = service.upload(samplePdf());
 
         assertThat(result).isInstanceOf(UploadResult.Accepted.class);
+        assertThat(result.document().getStatus()).isEqualTo(DocumentStatus.RECEIVED);
         Document document = repository.findById(result.document().getId()).orElseThrow();
-        assertThat(document.getStatus())
-                .isIn(DocumentStatus.QUEUED, DocumentStatus.PROCESSING, DocumentStatus.INDEXED);
+        assertThat(document.getStatus()).isIn(DocumentStatus.RECEIVED, DocumentStatus.QUEUED,
+                DocumentStatus.PROCESSING, DocumentStatus.INDEXED);
         assertThat(document.getSha256()).isEqualTo(sampleSha256);
 
         var head = s3Client.headObject(request -> request
@@ -83,6 +85,10 @@ class DocumentUploadServiceIntegrationTest {
 
         assertThat(TopicReader.recordsWithKey(
                 kafkaAdmin, DocumentUploadedEvent.TOPIC, document.getId().toString(), 1)).hasSize(1);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from outbox_event where message_key = ? and published_at is not null",
+                Integer.class, document.getId().toString())).isEqualTo(1));
+        awaitStatus(document.getId(), DocumentStatus.INDEXED);
     }
 
     /** A3: o mesmo arquivo duas vezes devolve o mesmo documento e publica um evento só. */

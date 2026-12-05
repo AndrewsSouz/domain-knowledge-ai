@@ -17,8 +17,8 @@ import com.domainknowledge.infrastructure.ai.exception.EmbeddingQuotaExhaustedEx
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingRateLimitedException;
 import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegration;
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
-import com.domainknowledge.ingestion.messaging.IngestionProducer;
 import com.domainknowledge.ingestion.model.DocumentType;
+import com.domainknowledge.infrastructure.kafka.service.Outbox;
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
@@ -36,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Indexação de verdade, do upload aos trechos com vetor no banco (spec 002,
@@ -69,7 +70,10 @@ class ChunkIndexingIntegrationTest {
     ScriptedEmbeddingIntegration embedding;
 
     @Autowired
-    IngestionProducer producer;
+    Outbox outbox;
+
+    @Autowired
+    TransactionTemplate transaction;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -154,7 +158,9 @@ class ChunkIndexingIntegrationTest {
 
         jdbcTemplate.update("update document set status = 'PROCESSING' where id = ?", id);
         Document document = documents.findById(id).orElseThrow();
-        producer.publish(DocumentUploadedEvent.of(document, Instant.now()));
+        // O mesmo evento de novo, pelo outbox, como uma reentrega.
+        transaction.executeWithoutResult(status -> outbox.append(
+                DocumentUploadedEvent.TOPIC, id.toString(), DocumentUploadedEvent.of(document, Instant.now())));
 
         await().atMost(TIMEOUT).untilAsserted(() -> {
             assertThat(embedding.calls()).hasSizeGreaterThan(callsBefore);

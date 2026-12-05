@@ -60,7 +60,7 @@ class ObservabilityIntegrationTest {
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(output.getOut().lines()
                 .filter(line -> line.contains(tag)))
                 .anyMatch(line -> line.contains("Documento registrado"))      // upload (HTTP)
-                .anyMatch(line -> line.contains("publicado na partição"))     // producer
+                .anyMatch(line -> line.contains("Evento publicado"))          // outbox
                 .anyMatch(line -> line.contains("recebido"))                  // consumidor
                 .anyMatch(line -> line.contains("Texto extraído"))            // indexador
                 .anyMatch(line -> line.contains("indexado")));                // fim
