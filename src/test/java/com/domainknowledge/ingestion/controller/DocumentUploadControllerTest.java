@@ -33,7 +33,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** Camada web do upload: status HTTP e Problem Details de cada caso (A4, RF8). */
+/** Camada web do upload: status HTTP e Problem Details de cada caso (spec 001, A4). */
 @WebMvcTest(DocumentUploadController.class)
 @Import(WebMvcGatewayIdentity.class)
 class DocumentUploadControllerTest {

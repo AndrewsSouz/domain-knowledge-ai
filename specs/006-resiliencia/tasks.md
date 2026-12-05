@@ -53,7 +53,7 @@ Fim do bloco: D1 e D2 confirmadas, versão 0.6.0.
 - [x] T301 (b3ee42e) `docs/demo.http` (upload responde `RECEIVED`; parte
   8: Kafka parado e reprocesso), README (reprocesso, Kafka fora não dá
   `503`), arquitetura (§2 com o outbox, §6 sem o dual write).
-- [x] T302 **D1 e D2:** Kafka parado no upload; documento `FAILED` pela
+- [x] T302 (ab53678) **D1 e D2:** Kafka parado no upload; documento `FAILED` pela
   chave errada, reprocessado com a certa.
   *Rodada pelo Claude em 05/12/2026 ~12h55–13h03 (Gemini de verdade,
   recorte 702), esperando a confirmação do Andrews.* A V4 e a V5 rodaram

@@ -272,9 +272,12 @@ outbox:
 | ArchUnit | Unitário | `KafkaTemplate` só em `infrastructure.kafka`. |
 | Unitários | Unitário | `DocumentUploadService` e `DocumentReprocessService` com o `DocumentEnqueuer` falso; ordem e parada do lote no publicador com o repositório e o template falsos. |
 
-- O `IngestionProducerTest` e o `IngestionProducerIntegrationTest` saem;
-  o que eles conferiam (chave, tópico, timeout) passa pros testes do
-  publicador.
+- O `IngestionProducerTest` e o `IngestionProducerIntegrationTest` saem.
+  O contrato do evento (chave, tópico, campos, sem cabeçalho de tipo) foi
+  pro `DocumentUploadedEventIntegrationTest`, que também lê com o
+  deserializador do consumidor o JSON que passa pelo `jsonb` e o que a V5
+  monta em SQL; a falha rápida com o Kafka fora, pros testes do publicador
+  e o A3.
 
 ## 11. Ordem de trabalho (base do `tasks.md`)
 
@@ -310,5 +313,13 @@ outbox:
   perda; o `WARN` avisa. Com o Kafka de volta, saem 50 a cada ciclo.
 - **Evento repetido:** a queda entre publicar e confirmar republica.
   Coberto pela idempotência do consumidor (A4).
+- **Um evento que nunca sai trava os de trás** (*head-of-line blocking*):
+  o lote para no primeiro erro pra manter a ordem, então um evento com
+  falha permanente (mensagem grande demais pro broker, por exemplo) seria
+  tentado pra sempre, segurando todos os outros. O evento de hoje é
+  pequeno e de formato fixo, e a falha que se espera é o Kafka fora, que é
+  de todos. O `attempts` e o `last_error` na tabela e o `WARN` mostram o
+  caso; a saída seria tirar o evento da fila depois de N tentativas (uma
+  DLQ do outbox), junto com a DLQ do backlog. (Revisão da T303.)
 - **Transação longa no lote:** até 5 s com o Kafka fora, travando só as
   linhas do lote. Os uploads gravam linhas novas e não esperam.

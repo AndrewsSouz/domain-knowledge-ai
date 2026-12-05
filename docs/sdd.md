@@ -52,7 +52,7 @@ cada um, um subpacote por papel da classe, criado quando aparece a primeira:
 | `repository` | acesso ao banco | `indexing.repository.ChunkRepository` |
 | `service` | regras, orquestração e interfaces que o resto da aplicação usa | `document.service.DocumentLifecycle`, `infrastructure.storage.service.ObjectStorage` |
 | `integration` | clientes de sistemas externos e os fakes deles | `infrastructure.ai.integration.GeminiEmbeddingIntegration` |
-| `messaging` | producer e consumer do Kafka de um domínio | `ingestion.messaging.IngestionProducer` |
+| `messaging` | consumer do Kafka, o publicador do outbox e quem reage à publicação de um evento | `indexing.messaging.IngestionConsumer`, `infrastructure.kafka.messaging.OutboxPublisher` |
 | `controller` | endpoints HTTP, só eles | `retrieval.controller.SearchController` |
 | `handler` | tradução de erro em resposta HTTP | `shared.handler.ApiExceptionHandler` |
 | `security` | identidade de quem chama: leitura dos cabeçalhos do gateway, `401` | `shared.security.GatewayHeaderAuthenticationFilter` |
@@ -80,9 +80,11 @@ ficam em `support/`.
 - Storage e embedding ficam atrás de uma interface nossa
   (`ObjectStorage`, `EmbeddingIntegration`); o LLM, atrás do `ChatClient` do
   Spring AI (ADR 0009). A regra de negócio não importa SDK de fornecedor, e o
-  `ArchitectureTest` confere. O Kafka fica atrás de um adaptador por domínio
+  `ArchitectureTest` confere. O Kafka fica atrás de adaptadores
   (`messaging`), sem interface: o `KafkaTemplate` já é a abstração do Spring,
-  e não há troca de broker prevista.
+  e não há troca de broker prevista. Nenhum domínio publica direto: o evento
+  vai pro outbox, na transação do dado que o gerou, e só o
+  `infrastructure.kafka` usa o `KafkaTemplate` (ADR 0013).
 - Provedores de IA têm implementação fake determinística; nenhum teste chama
   serviço pago e a aplicação sobe sem chave.
 - O Kafka leva referência ao arquivo, nunca o arquivo.

@@ -5,20 +5,15 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
+Fatia 6: resiliência da indexação, o upload sem depender do Kafka no ar
+(outbox) e o reprocesso de documento `FAILED` (spec 006).
+
 ### Adicionado
 
-- Spec 006 (fatia 6, resiliência da indexação): o evento do upload é
-  gravado no Postgres na mesma transação do documento (outbox) e publicado
-  no Kafka por um publicador separado, então o upload não depende do Kafka
-  no ar; o dono reprocessa um documento `FAILED` sem reenviar o arquivo.
-- Spec 006 na 0.6.1: o evento sai em poucos segundos (um ciclo do
-  polling), não em menos de 1 segundo.
-- Spec 006 na 0.6.2: o reenvio do arquivo de um documento `RECEIVED`
-  responde `200` sem evento novo (o evento já espera no outbox); só o
-  `FAILED` volta pra fila.
-- Plan e tasks da spec 006; ADR 0013 (outbox no Postgres, publicado por
-  polling dentro da aplicação).
-
+- Spec 006 (fatia 6, resiliência da indexação) com plan e tasks; ADR 0013
+  (outbox no Postgres, publicado por polling dentro da aplicação).
 - Outbox: o evento do upload é gravado no Postgres, na transação do
   documento, e um publicador da aplicação manda pro Kafka a cada 2 s, em
   ordem, esperando a confirmação. Com o Kafka fora, os eventos esperam na
@@ -31,16 +26,20 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   não enviou recebe `403`, como os documentos sem dono; documento que não
   está `FAILED`, `409`. A mensagem da cota diária do embedding passa a
   sugerir o reprocesso.
+- Regra de arquitetura no build: só o outbox usa o `KafkaTemplate`.
+- Parte 8 do roteiro da demo: o upload com o Kafka parado e o reprocesso
+  de um documento que falhou.
 
 ### Alterado
 
-- Roadmap: a fatia 6 fica com o outbox e o reprocesso; novas tentativas
-  sem bloquear a partição, DLQ e nova versão de documento vão pro backlog.
 - Upload com o Kafka fora do ar responde `202`, não mais `503`. O upload
   responde com o documento `RECEIVED`; ele vira `QUEUED` quando o evento
   é publicado.
 - Reenviar o arquivo de um documento `RECEIVED` responde `200` sem evento
   novo; só o `FAILED` volta pra fila.
+- Roadmap: a fatia 6 fica com o outbox e o reprocesso; novas tentativas
+  sem bloquear a partição, DLQ, nova versão de documento e o outbox
+  acordado no commit (em vez de só o polling) vão pro backlog.
 
 ## [0.5.0] - 2026-12-05
 

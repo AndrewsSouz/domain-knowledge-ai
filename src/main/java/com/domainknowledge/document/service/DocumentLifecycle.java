@@ -38,8 +38,8 @@ public class DocumentLifecycle {
 
     /**
      * {@code RECEIVED}: o consumidor pode ser mais rápido que o publicador do
-     * outbox gravar {@code QUEUED}. {@code PROCESSING}: a aplicação caiu no meio e o Kafka
-     * reentregou a mensagem (spec 001, RF6).
+     * outbox gravar {@code QUEUED}. {@code PROCESSING}: a aplicação caiu no
+     * meio e o Kafka reentregou a mensagem (spec 001, RF6).
      */
     private static final Set<DocumentStatus> CLAIMABLE = Set.of(RECEIVED, QUEUED, PROCESSING);
 

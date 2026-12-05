@@ -3,10 +3,10 @@ id: "006"
 slug: resiliencia
 titulo: "Fatia 6 — Resiliência da indexação"
 versao: "0.6.2"
-status: aprovada
+status: congelada
 criada_em: 2026-12-05
 revisada_em: 2026-12-05
-implementacao: "—"
+implementacao: "0.6.0"
 ---
 
 > Escopo da fatia 6 do `docs/roadmap.md`. Alterações de escopo sobem a versão

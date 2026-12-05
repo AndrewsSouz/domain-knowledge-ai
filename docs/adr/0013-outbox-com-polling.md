@@ -57,3 +57,6 @@ deveria depender do Kafka estar no ar.
 - Mais uma tabela, com limpeza dos eventos publicados (7 dias).
 - Evento repetido no tópico é possível e esperado; todo consumidor novo
   tem que ser idempotente.
+- O lote para no primeiro erro, pra manter a ordem: um evento que falhasse
+  sempre seguraria os de trás. A falha que se espera é o Kafka fora, que é
+  de todos; a tentativa e o erro ficam na tabela, e o log avisa.
