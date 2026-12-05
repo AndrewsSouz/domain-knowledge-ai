@@ -27,7 +27,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
   privado, só estáticos) e de nome (`*Utils`, `*Helper`). A2.
 - [x] T006 (b66fe22) **R12:** `shared.util.Causes.chain` no lugar dos seis laços pela
   cadeia de causas.
-- [ ] T007 **R03, R04, R21, R22:** `ingestion` e `document`: `!= FAILED` no
+- [x] T007 (c8eaaeb) **R03, R04, R21, R22:** `ingestion` e `document`: `!= FAILED` no
   lugar do conjunto, comentário impessoal, nulo vira vazio nos records
   (`Caller`, `UploadRequest`, `NewDocument`), comentários desatualizados.
 - [ ] T008 **R06:** `DocumentIndexer` vira uma classe só (sem o
