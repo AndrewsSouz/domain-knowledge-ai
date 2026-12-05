@@ -98,6 +98,6 @@ Fim do bloco: D1 e D2 confirmadas, versão 0.4.0.
   **Confirmado pelo Andrews em 05/12/2026: "confirmo a D1 e a D2".** Pela
   margem do edu, ele decidiu manter a pergunta e afrouxar o esperado da D1
   (spec 0.4.1): o "não encontrei" vem do limiar ou do LLM.
-- [ ] T503 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
+- [x] T503 (22efdbe) Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   `docs/sdd.md`, README, CHANGELOG), `VERSION` 0.4.0, spec `congelada` com
   `implementacao: "0.4.0"`. Tag `v0.4.0`.

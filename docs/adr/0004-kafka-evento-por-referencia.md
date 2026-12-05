@@ -27,5 +27,5 @@ serviço externo que pode falhar ou limitar. O upload não pode esperar isso.
 ## Consequências
 
 - Precisa tratar entrega duplicada (idempotência) e dual write (outbox,
-  fatia 4).
+  fatia 6).
 - Mais um container no compose (Kafka KRaft, um nó, heap limitado).

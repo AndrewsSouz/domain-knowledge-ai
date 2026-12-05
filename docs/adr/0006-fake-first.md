@@ -21,4 +21,4 @@ ser determinísticos e o projeto precisa rodar pra quem clonar sem chave nenhuma
 
 - Fatias 1 e 2 andam sem gastar nada; o provedor real (Gemini, roadmap)
   entra por configuração.
-- O fake não mede qualidade de resposta; isso é a avaliação da fatia 5.
+- O fake não mede qualidade de resposta; isso é a avaliação da fatia 7.
