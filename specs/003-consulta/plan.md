@@ -23,10 +23,11 @@ Conferidas nos fontes do Spring AI 2.0.3 e do SDK `google-genai` 1.65.0
    com `PerDay` no id = cota do dia).
 3. **Provedor ativo:** a propriedade `spring.ai.model.chat` do próprio
    Spring AI (`google-genai`, `openai`, `anthropic`, `ollama`... ou `none`)
-   liga só o autoconfig daquele provedor. Fica um starter só no build: o
-   fake já prova a troca nos testes, e cada starter a mais traz o SDK do
-   provedor junto.
-4. **Retry próprio:** são dois, e os dois ficam desligados.
+   liga só o autoconfig daquele provedor. Ficam dois starters no build, o
+   do Google e o da OpenAI (apontado pro Groq, §6.5): a troca é provada
+   com dois provedores reais, ao custo de trazer os dois SDKs.
+4. **Retry próprio:** são três, e os três ficam desligados (o do SDK da
+   OpenAI está no §6.5).
    - **SDK do Google:** repete **5 vezes por padrão**, com espera
      exponencial, em `408`, `429`, `500`, `502`, `503` e `504`. Com 20
      requisições por dia, uma pergunta poderia gastar 5. Só desliga criando
@@ -119,7 +120,8 @@ OpenAI fica em `infrastructure/ai`.
 
 ## 5. Limiar (RF3)
 
-`question.similarity-threshold: 0.60`, comparado com `>=` ao score da
+`question.similarity-threshold: 0.65` (começou em 0,60; calibrado na D2,
+§12), comparado com `>=` ao score da
 busca (similaridade de cosseno, `1 - distância`). Validado entre 0 e 1 no
 `QuestionProperties`. O filtro é uma linha no serviço; o teste unitário do
 serviço cobre o caso na borda.

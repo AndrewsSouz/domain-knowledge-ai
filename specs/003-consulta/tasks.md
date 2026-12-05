@@ -61,15 +61,15 @@ versão 0.3.0.
 - [ ] T303 **D1:** perguntas em português sobre as regras completas →
   resposta correta, em português, citando 702.19 e 702.2 com página. As
   mesmas perguntas no Gemini e no Groq, trocando só a variável.
-- [ ] T304 **D2:** limiar em 0,65, a partir da calibragem do plan §12
+- [x] T304 (09ae665) **D2:** limiar em 0,65, a partir da calibragem do plan §12
   (relacionadas 0,68–0,84; mesmo assunto sem resposta 0,59–0,64; sem
   relação 0,49–0,51). Sem relação e mesmo assunto → "não encontrei", sem
   chamar o LLM.
   *Rodada em 04/12 (~21h20) com o limiar em 0,65, pela `/v1/questions`
   com o LLM fake: as quatro do mesmo assunto (melhor score 0,59–0,64) e as
   sem relação (0,49) → "não encontrei", "LLM não chamado" no log;
-  relacionadas passam (trample 5/5 trechos, first strike 2/5). Falta a
-  confirmação do Andrews.*
+  relacionadas passam (trample 5/5 trechos, first strike 2/5). Confirmada
+  pelo Andrews em 04/12.*
 - [ ] T305 **D3:** GIF da pergunta e da resposta no README, gravado no
   terminal.
 - [ ] T306 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,

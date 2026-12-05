@@ -13,12 +13,13 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
 
 ## Decisões por fatia
 
-- **Provedor de IA: Gemini.** Gemini Flash para gerar a resposta (fatia 3) e
-  o `gemini-embedding-2` com 768 dimensões, chamado direto pela API
-  (fatia 2, ADR 0007).
+- **Provedor de IA:** o `gemini-embedding-2` com 768 dimensões, chamado
+  direto pela API (fatia 2, ADR 0007); o LLM pelo `ChatClient` do Spring
+  AI, com Gemini Flash ou Groq escolhido por variável (fatia 3, ADR 0009).
 - **Fatia 2:** tabela própria de trechos com JDBC, sem o `VectorStore` do
   Spring AI (ADR 0008).
-- **Fatia 3:** tamanho do top-k, limiar de similaridade.
+- **Fatia 3:** top-k 5 e limiar de similaridade 0,65, calibrado nas regras
+  completas.
 - **Fatia 4:** como autenticar (JWT simples ou Keycloak no compose).
 
 ## Backlog

@@ -18,7 +18,7 @@ Boot** (ADR 0002), não serviços separados. O esboço inicial está em
 | `ChunkRepository` + `ChunkQueryService` | assíncrono e consulta | Grava os trechos com os vetores e busca por similaridade (pgvector, ADR 0003 e 0008). Outros pacotes leem pelo `ChunkQueryService`. |
 | `S3Integration` | os dois | Grava o original no upload; lê no processamento (ADR 0005). |
 | `DocumentRepository` + `DocumentLifecycle` + `DocumentQueryService` | os dois | Metadados e ciclo de vida. O `DocumentLifecycle` é a única porta pra mudar status; o `DocumentQueryService`, pra ler. |
-| `QuestionAnsweringService` + `ChatIntegration` | consulta | Busca trechos, monta o prompt, chama o LLM, devolve resposta com fontes (§3). |
+| `QuestionAnsweringService` + `ChatClient` | consulta | Busca trechos, corta os abaixo do limiar, monta o prompt, chama o LLM pelo `ChatClient` do Spring AI e devolve a resposta com as fontes (§3, ADR 0009). |
 
 Regras que guiam o desenho:
 
@@ -26,13 +26,14 @@ Regras que guiam o desenho:
   referência (ADR 0004).
 - Producer e consumer são adaptadores finos; quem muda status é o serviço,
   pelo `DocumentLifecycle`.
-- Storage e provedor de IA ficam atrás de uma interface própria; trocar de
-  provedor não mexe na regra. O Kafka fica atrás de adaptadores finos
-  (`IngestionProducer`, `IngestionConsumer`), sem interface.
+- Storage e embedding ficam atrás de uma interface própria; o LLM, atrás do
+  `ChatClient` do Spring AI, que já é a abstração portável (ADR 0009).
+  Trocar de provedor não mexe na regra. O Kafka fica atrás de adaptadores
+  finos (`IngestionProducer`, `IngestionConsumer`), sem interface.
 - No código, os domínios (`document`, `ingestion`, `indexing`, `query`) ficam
   no primeiro nível dos pacotes, e os clientes de sistemas externos (S3,
-  provedor de IA) em `infrastructure/` (ADR 0002; detalhe no plan da
-  spec 001 §2).
+  provedor de IA) em `infrastructure/` (ADR 0002; tabela de papéis no
+  `docs/sdd.md`).
 
 ## 2. Fluxo de ingestão (fatias 1 e 2)
 
@@ -105,8 +106,9 @@ flowchart LR
     qa -->|"2. top-k trechos<br/>(+ filtro de permissão, fatia 4)"| vdb[ChunkQueryService]
     vdb --> pgv[("PostgreSQL + pgvector")]
     qa -->|"3. monta prompt<br/>só com os trechos"| pb[PromptBuilder]
-    qa -->|"4. gera resposta"| chat[ChatIntegration]
-    chat --> llm[(LLM)]
+    qa -->|"4. gera resposta"| chat[ChatClient]
+    chat --> adv[ProviderErrorAdvisor]
+    adv --> llm[("LLM<br/>Gemini ou Groq")]
     qa -->|"5. resposta + fontes"| client
 ```
 
@@ -116,6 +118,11 @@ Os passos 1 e 2 já existem na fatia 2 como busca semântica sem LLM
 Sem trecho acima do limiar de similaridade, a resposta é "não encontrei isso
 nos documentos", sem chamar o LLM. Isso evita resposta inventada e economiza
 chamada.
+
+O provedor do LLM é escolhido por `AI_CHAT_PROVIDER` (`google-genai` ou
+`openai`, este apontado pro Groq); sem ela, um LLM fake. O advisor traduz o
+erro do provedor e faz no máximo uma repetição curta; o retry dos SDKs fica
+desligado (ADR 0009).
 
 ## 4. Ciclo de vida do documento
 

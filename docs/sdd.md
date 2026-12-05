@@ -75,9 +75,10 @@ ficam em `support/`.
   abaixo). O `ArchitectureTest` falha o build se uma classe ficar fora.
 - Lombok pra getters; objetos criados por builder, inclusive `record`.
 - Um commit por task, com o build verde.
-- Storage e provedor de IA ficam atrás de uma interface nossa
-  (`ObjectStorage`, `EmbeddingIntegration`...); a regra de negócio não importa
-  SDK de fornecedor. O Kafka fica atrás de um adaptador por domínio
+- Storage e embedding ficam atrás de uma interface nossa
+  (`ObjectStorage`, `EmbeddingIntegration`); o LLM, atrás do `ChatClient` do
+  Spring AI (ADR 0009). A regra de negócio não importa SDK de fornecedor, e o
+  `ArchitectureTest` confere. O Kafka fica atrás de um adaptador por domínio
   (`messaging`), sem interface: o `KafkaTemplate` já é a abstração do Spring,
   e não há troca de broker prevista.
 - Provedores de IA têm implementação fake determinística; nenhum teste chama
