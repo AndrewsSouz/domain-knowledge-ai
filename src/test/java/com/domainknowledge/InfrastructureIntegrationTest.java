@@ -17,7 +17,8 @@ import org.springframework.kafka.core.KafkaAdmin;
 
 /**
  * Prova que o contexto sobe com a infraestrutura de teste e que cada peça
- * responde de verdade.
+ * responde de verdade: banco, Kafka e storage que o upload usa (spec 001,
+ * RF1).
  */
 @IntegrationTest
 class InfrastructureIntegrationTest {

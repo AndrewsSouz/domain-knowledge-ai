@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
-/** Vetores de teste conhecidos do SHA-256 (FIPS 180-2). */
+/** Vetores de teste conhecidos do SHA-256 (FIPS 180-2): o hash que detecta o duplicado (spec 001, RF2). */
 class ContentHasherTest {
 
     @Test

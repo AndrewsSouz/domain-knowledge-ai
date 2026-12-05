@@ -14,7 +14,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
-/** Janela de 60 s com 90 requisições e 27 mil tokens, relógio controlado. */
+/** Janela de 60 s com 90 requisições e 27 mil tokens, relógio controlado (spec 002, RF7). */
 class EmbeddingRateLimiterTest {
 
     private final ManualClock clock = new ManualClock(Instant.parse("2026-12-03T12:00:00Z"));

@@ -11,7 +11,7 @@ import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.Status;
 import software.amazon.awssdk.services.s3.S3Client;
 
-/** O storage aparece no health e fica {@code DOWN} quando o bucket não responde. */
+/** O storage aparece no health e fica {@code DOWN} quando o bucket não responde (spec 001, RNF4). */
 @IntegrationTest
 class StorageHealthIndicatorIntegrationTest {
 

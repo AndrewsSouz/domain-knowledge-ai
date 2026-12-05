@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
+/** O tipo vem do conteúdo, não da extensão nem do {@code Content-Type} (spec 001, RF1). */
 class ContentTypeDetectorTest {
 
     private final ContentTypeDetector detector = new ContentTypeDetector();

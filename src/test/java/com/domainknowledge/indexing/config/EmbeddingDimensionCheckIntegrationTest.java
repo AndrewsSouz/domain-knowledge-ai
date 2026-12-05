@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** A dimensão da coluna {@code vector(768)} lida do banco, comparada com a configurada. */
+/** A dimensão da coluna {@code vector(768)} lida do banco, comparada com a configurada (plan 002 §10). */
 @IntegrationTest
 class EmbeddingDimensionCheckIntegrationTest {
 

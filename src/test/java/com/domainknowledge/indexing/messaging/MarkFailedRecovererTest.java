@@ -15,6 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.kafka.listener.ListenerExecutionFailedException;
 import org.springframework.kafka.support.serializer.DeserializationException;
 
+/**
+ * Documento que esgotou as tentativas vira {@code FAILED} com o motivo; o que
+ * não é falha dele só vai pro log (spec 001, RF7).
+ */
 class MarkFailedRecovererTest {
 
     private final DocumentLifecycle lifecycle = mock(DocumentLifecycle.class);

@@ -35,7 +35,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Cada transição do plan §5 contra os cinco status de origem: nos aceitos ela
- * muda o status e o {@code updatedAt}; nos outros não muda nada.
+ * muda o status e o {@code updatedAt}; nos outros não muda nada (spec 001,
+ * RF6; spec 006, RF2).
  */
 @IntegrationTest
 class DocumentLifecycleIntegrationTest {

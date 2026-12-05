@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.converter.BeanOutputConverter;
 
+/** Schema da resposta sem o {@code format} dos números, que o modo estrito da OpenAI recusa (plan 003 §6.4). */
 class PortableOutputConverterTest {
 
     record Answer(boolean answered, String answer, List<Integer> citations, long tokens, double score,

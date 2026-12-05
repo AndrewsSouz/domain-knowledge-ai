@@ -12,7 +12,7 @@ import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.Status;
 
-/** O Kafka aparece no health e fica {@code DOWN} quando não responde. */
+/** O Kafka aparece no health e fica {@code DOWN} quando não responde (spec 001, RNF4). */
 @IntegrationTest
 class KafkaHealthIndicatorIntegrationTest {
 

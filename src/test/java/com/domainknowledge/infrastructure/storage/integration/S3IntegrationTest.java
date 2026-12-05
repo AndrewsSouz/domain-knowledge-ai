@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import software.amazon.awssdk.services.s3.S3Client;
 
-/** {@link S3Integration} contra o RustFS do Testcontainers. */
+/** {@link S3Integration} contra o RustFS do Testcontainers: onde o upload grava o original (spec 001, RF1). */
 @IntegrationTest
 class S3IntegrationTest {
 

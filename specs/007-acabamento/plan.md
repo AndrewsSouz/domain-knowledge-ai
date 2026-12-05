@@ -97,12 +97,13 @@ correção (A1). Nenhuma correção muda API, evento, schema ou mensagem
 | Nenhuma classe chamada `*Utils` ou `*Helper` | §5 | regra de nome |
 | Sem `System.out`, `printStackTrace` nem `java.util.logging` | §11 | `GeneralCodingRules` |
 | Teste de integração sem `@MockitoBean` e `@MockitoSpyBean` | §12 | campos de classes com `@IntegrationTest` |
-| Teste sem `Thread.sleep` | §12 | `noClasses()` dos testes chamando `Thread.sleep` (fora o `support/`, se um dublê precisar) |
+| Teste sem `Thread.sleep` | §12 | `noClasses()` dos testes chamando `Thread.sleep`, fora os servidores falsos dos testes de timeout do LLM (revisão, R20) |
 
-As regras de teste leem as classes de teste, então o `ArchitectureTest`
-passa a importar os dois conjuntos (hoje só a produção); as regras de
-produção continuam ignorando os testes. Uma regra que hoje falha só entra
-junto com a correção que a faz passar.
+As regras de teste leem as classes de teste e ficam numa classe irmã,
+`TestCodeArchitectureTest`, que importa só os testes; o `ArchitectureTest`
+continua lendo só a produção, porque as regras dele valem pros mesmos
+pacotes em que os testes moram. Uma regra que hoje falha só entra junto
+com a correção que a faz passar.
 
 ## 5. Bloco 2 — Trace pelo outbox (RF6, ADR 0014)
 

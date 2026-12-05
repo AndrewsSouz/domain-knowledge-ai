@@ -13,6 +13,10 @@ import java.io.InputStream;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Texto do PDF por página e do DOCX inteiro; documento sem texto, protegido
+ * ou grande demais falha (spec 002, RF1 e RF2).
+ */
 class TextExtractorTest {
 
     private final TextExtractor extractor = extractorWithLimit(1_000_000);

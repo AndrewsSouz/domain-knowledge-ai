@@ -12,6 +12,7 @@ import com.domainknowledge.support.IngestionFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+/** A interrupção pelo desligamento sobe sem deixar a thread marcada (spec 002; plan 002 §9). */
 class IngestionConsumerTest {
 
     private final DocumentIndexingService indexingService = mock(DocumentIndexingService.class);

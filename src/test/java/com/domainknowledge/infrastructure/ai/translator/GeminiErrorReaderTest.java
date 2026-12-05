@@ -6,6 +6,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Detalhes do erro do Gemini (cota do dia, espera, chave inválida) lidos da
+ * mensagem do SDK (spec 002, RF7; spec 003, RF7).
+ */
 class GeminiErrorReaderTest {
 
     @Test

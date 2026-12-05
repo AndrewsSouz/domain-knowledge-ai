@@ -35,7 +35,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
 - [x] T009 (e695b35) **R09:** `chat.util.TokenUsage.describe` no lugar do estático
   do `QuestionAnsweringService`; `PromptBuilder.history` documentado pro
   uso da reescrita.
-- [ ] T010 **R15, R16:** `errorBody` devolve `Optional`; `DurationFormat`
+- [x] T010 (4480dc2) **R15, R16:** `errorBody` devolve `Optional`; `DurationFormat`
   com horas e dias no log do `OutboxCleaner`.
 - [ ] T011 **R19:** critério da spec no javadoc dos testes da tabela.
   Regras dos testes (sem `@MockitoBean` em `@IntegrationTest`, sem
