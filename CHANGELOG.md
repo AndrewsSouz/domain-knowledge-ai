@@ -16,6 +16,8 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Spec 005 na 0.5.1: a pergunta reescrita aparece na resposta e na
   conversa, e no log só o tamanho dela; reescrita vazia ou longa demais dá
   `502`.
+- Spec 005 na 0.5.2: a demo D1 espera a regra de trample e uma regra da
+  etapa de first strike, não necessariamente a 702.7.
 - MongoDB no `docker compose` (histórico das conversas), no health e nos
   testes de integração.
 - Conversas: `POST /v1/conversations` cria (sem chamar o LLM), `GET` lista

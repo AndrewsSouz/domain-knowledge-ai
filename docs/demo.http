@@ -536,8 +536,10 @@ Content-Type: application/json
 { "question": "como funciona trample?" }
 
 ### 41. Continuação: "ela" é a criatura com trample. Esperado: rewrittenQuestion
-# falando de trample e de first strike juntos, e a resposta citando as duas
-# regras (702.19 e 702.7). O log mostra "Pergunta reescrita (caracteres: ...".
+# falando de trample e de first strike juntos, e a resposta tratando das
+# duas, citando a 702.19 e uma regra da etapa de first strike (na D1 de
+# 05/12/2026, a 702.4, de double strike; a 702.7 ficou fora do top-5). O log
+# mostra "Pergunta reescrita (caracteres: ...".
 POST {{baseUrl}}/v1/conversations/{{conversation.response.body.$.id}}/questions
 X-User-Id: {{user}}
 X-User-Groups: {{groups}}

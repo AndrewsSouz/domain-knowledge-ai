@@ -2,7 +2,7 @@
 id: "005"
 slug: conversa
 titulo: "Fatia 5 — Conversa"
-versao: "0.5.1"
+versao: "0.5.2"
 status: aprovada
 criada_em: 2026-12-05
 revisada_em: 2026-12-05
@@ -143,7 +143,10 @@ Demo (roteiro manual, com chave), sobre as regras completas:
 
 - **D1** "Como funciona trample?" e, na mesma conversa, "e se ela também
   tiver first strike?": a pergunta reescrita fala das duas habilidades, e a
-  resposta cita as regras de trample (702.19) e de first strike (702.7).
+  resposta trata das duas juntas, citando a regra de trample (702.19) e
+  uma regra sobre a etapa de dano de first strike (a 702.7, ou outra que a
+  descreva, como a de double strike, 702.4). Qual trecho entra no top-k é
+  ajuste de recuperação, avaliado na fatia 7.
 - **D2** A mesma segunda pergunta, avulsa (`POST /v1/questions`), pra
   comparar: sem o histórico, a busca não sabe de trample.
 - **D3** Outra pessoa tenta ler a conversa da D1 → `404`.
