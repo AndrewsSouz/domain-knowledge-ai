@@ -54,7 +54,7 @@ versão 0.3.0.
   7 tokens levou 28 s. Daí os commits `d46f1e5` (log do erro com o
   motivo) e `b471cb7` (`thinking-level: low`; teste de que o schema vai
   nativo, como `responseJsonSchema`), e a T302.*
-- [ ] T302 Groq como segundo provedor (spec 0.3.2, plan §6.5): starter da
+- [x] T302 (5674dc2) Groq como segundo provedor (spec 0.3.2, plan §6.5): starter da
   OpenAI, propriedades do §9, `OpenAiChatConfiguration` (chave
   obrigatória), `OpenAiChatErrorTranslator`, `com.openai` na regra do A8.
   A6 (Groq, OpenAI SDK), A7.
@@ -65,6 +65,11 @@ versão 0.3.0.
   (relacionadas 0,68–0,84; mesmo assunto sem resposta 0,59–0,64; sem
   relação 0,49–0,51). Sem relação e mesmo assunto → "não encontrei", sem
   chamar o LLM.
+  *Rodada em 04/12 (~21h20) com o limiar em 0,65, pela `/v1/questions`
+  com o LLM fake: as quatro do mesmo assunto (melhor score 0,59–0,64) e as
+  sem relação (0,49) → "não encontrei", "LLM não chamado" no log;
+  relacionadas passam (trample 5/5 trechos, first strike 2/5). Falta a
+  confirmação do Andrews.*
 - [ ] T305 **D3:** GIF da pergunta e da resposta no README, gravado no
   terminal.
 - [ ] T306 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,

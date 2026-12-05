@@ -176,6 +176,7 @@ search:
 
 question:
   # Score mínimo (similaridade de cosseno) pra um trecho entrar no prompt
-  # (spec 003, RF3). Medido com o gemini-embedding-2; outro modelo de
-  # embedding exige recalibrar.
-  similarity-threshold: 0.60
+  # (spec 003, RF3). Calibrado na D2 com o gemini-embedding-2 (plan §12):
+  # relacionadas a partir de 0,68, mesmo assunto sem resposta até 0,64, sem
+  # relação ~0,50. Outro modelo de embedding exige recalibrar.
+  similarity-threshold: 0.65
