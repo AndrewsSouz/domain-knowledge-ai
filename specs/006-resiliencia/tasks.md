@@ -42,7 +42,7 @@ Fim do bloco: o upload não chama o Kafka, e o Kafka fora não dá mais `503`.
 Fim do bloco: o dono reprocessa um documento `FAILED` sem reenviar o
 arquivo.
 
-- [ ] T201 `DocumentReprocessService`, `DocumentReprocessController`,
+- [x] T201 (0190431) `DocumentReprocessService`, `DocumentReprocessController`,
   `DocumentNotOwnedException` (`403`) e `DocumentNotFailedException`
   (`409`) no `ApiExceptionHandler`. A6, A7.
 

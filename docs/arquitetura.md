@@ -9,9 +9,11 @@ Boot** (ADR 0002), não serviços separados. O esboço inicial está em
 | Componente | Lado | Responsabilidade |
 | --- | --- | --- |
 | `SecurityConfiguration` + `GatewayHeaderAuthenticationFilter` | síncrono | Lê quem chama nos cabeçalhos do gateway (`X-User-Id`, `X-User-Groups`) e devolve `401` sem eles. A aplicação não autentica (ADR 0011). O controller recebe a pessoa como `Caller`. |
-| `DocumentUploadController` + `DocumentController` | síncrono | `POST /v1/documents` (upload) e `GET /v1/documents` (leitura). Recebem, delegam, traduzem o resultado em HTTP. |
-| `DocumentUploadService` | síncrono | Orquestra o upload: valida os grupos (só os de quem envia), calcula o hash, trata duplicado (por dono), grava no storage, registra, publica. |
-| `IngestionProducer` | síncrono | Só publica o evento no Kafka. Não toca no banco. |
+| `DocumentUploadController` + `DocumentReprocessController` + `DocumentController` | síncrono | `POST /v1/documents` (upload), `POST /v1/documents/{id}/reprocess` e `GET /v1/documents` (leitura). Recebem, delegam, traduzem o resultado em HTTP. |
+| `DocumentUploadService` | síncrono | Orquestra o upload: valida os grupos (só os de quem envia), calcula o hash, trata duplicado (por dono), grava no storage e registra o documento com o evento. |
+| `DocumentReprocessService` | síncrono | Reprocesso de um documento `FAILED` pelo dono, com o arquivo que já está no storage (spec 006). |
+| `DocumentEnqueuer` + `Outbox` | síncrono | Muda o documento e grava o evento no outbox na mesma transação (§2, ADR 0013). Ninguém publica direto no Kafka. |
+| `OutboxPublisher` + `DocumentQueuedListener` | assíncrono | A cada 2 s, publica os eventos pendentes do outbox em ordem, esperando a confirmação do Kafka; o documento vira `QUEUED` na mesma transação. |
 | `IngestionConsumer` | assíncrono | Só recebe o evento e delega. Não toca no banco. |
 | `DocumentIndexingService` | assíncrono | Assume o documento, chama extração, chunking, embeddings e gravação dos vetores, marca o resultado. |
 | `TextExtractor` / `TextChunker` | assíncrono | Texto do arquivo, página a página (Tika) / divisão em trechos. Separados pra permitir OCR no futuro. |
@@ -29,12 +31,14 @@ Regras que guiam o desenho:
 
 - O arquivo vai pro storage **antes** do evento: o evento leva só a
   referência (ADR 0004).
-- Producer e consumer são adaptadores finos; quem muda status é o serviço,
-  pelo `DocumentLifecycle`.
+- Publicador e consumidor são adaptadores finos; quem muda status é o
+  serviço, pelo `DocumentLifecycle`. Nenhum domínio usa o `KafkaTemplate`:
+  o evento vai pro outbox, na transação do dado que o gerou (ADR 0013, regra
+  no `ArchitectureTest`).
 - Storage e embedding ficam atrás de uma interface própria; o LLM, atrás do
   `ChatClient` do Spring AI, que já é a abstração portável (ADR 0009).
   Trocar de provedor não mexe na regra. O Kafka fica atrás de adaptadores
-  finos (`IngestionProducer`, `IngestionConsumer`), sem interface.
+  finos (`OutboxPublisher`, `IngestionConsumer`), sem interface.
 - No código, os domínios (`document`, `ingestion`, `indexing`, `retrieval`,
   `chat`, `conversation`) ficam no primeiro nível dos pacotes, e os clientes de sistemas
   externos (S3, provedor de IA) em `infrastructure/` (ADR 0002; tabela de
@@ -43,7 +47,7 @@ Regras que guiam o desenho:
   configuração dele conhecem o Spring Security, e os domínios recebem a
   pessoa como parâmetro (`Caller`, ADR 0011).
 
-## 2. Fluxo de ingestão (fatias 1 e 2)
+## 2. Fluxo de ingestão (fatias 1, 2 e 6)
 
 ```mermaid
 flowchart LR
@@ -51,15 +55,15 @@ flowchart LR
     ctrl --> up[DocumentUploadService]
     up -->|"1. put original"| s3i[S3Integration]
     s3i --> s3[(RustFS / S3)]
-    up -->|"2. save RECEIVED"| repo[DocumentRepository]
-    repo --> pg[(PostgreSQL)]
-    up -->|"3. publish"| prod[IngestionProducer]
-    prod --> kafka{{"Kafka<br/>document-uploaded"}}
-    up -->|"4. status QUEUED"| repo
+    up -->|"2. documento RECEIVED + evento<br/>(uma transação)"| enq[DocumentEnqueuer]
+    enq --> pg[("PostgreSQL<br/>document + outbox_event")]
+    pub[OutboxPublisher] -->|"3. a cada 2 s: pendentes"| pg
+    pub -->|"4. publish, espera o ack"| kafka{{"Kafka<br/>document-uploaded"}}
+    pub -->|"5. publicado + QUEUED"| pg
 
     kafka --> cons[IngestionConsumer]
     cons --> idx[DocumentIndexingService]
-    idx -->|status| repo
+    idx -->|status| pg
     idx -->|get original| s3i
     idx --> ext[TextExtractor]
     idx --> chk[TextChunker]
@@ -73,7 +77,7 @@ flowchart LR
 `PostgreSQL` e `PostgreSQL + pgvector` são o **mesmo servidor** (ADR 0003),
 desenhados separados só pra mostrar os dois papéis.
 
-### Sequência do upload (síncrono, fatia 1)
+### Sequência do upload (síncrono; outbox desde a fatia 6)
 
 ```mermaid
 sequenceDiagram
@@ -82,27 +86,33 @@ sequenceDiagram
     participant API as DocumentUploadController
     participant U as DocumentUploadService
     participant S3 as S3Integration
-    participant DB as DocumentRepository
-    participant P as IngestionProducer
+    participant DB as Postgres (document + outbox_event)
+    participant P as OutboxPublisher
+    participant K as Kafka
     C->>API: POST /v1/documents (arquivo)
     API->>U: upload(file)
     U->>U: valida tipo e tamanho, calcula SHA-256
-    U->>DB: já existe esse SHA-256?
-    alt duplicado em QUEUED, PROCESSING ou INDEXED
+    U->>DB: já existe esse SHA-256 (do mesmo dono)?
+    alt duplicado em RECEIVED, QUEUED, PROCESSING ou INDEXED
         U-->>C: 200 + documento existente
-    else duplicado em RECEIVED ou FAILED
-        U->>DB: status=RECEIVED (limpa o erro)
-        U->>P: publish DocumentUploadedEvent
-        U->>DB: status=QUEUED
+    else duplicado em FAILED
+        U->>DB: transação: status=RECEIVED (limpa o erro) + evento
         U-->>C: 202 (reenfileirado)
     else novo
         U->>S3: put documents/{id}/v1/original.pdf
-        U->>DB: insert status=RECEIVED
-        U->>P: publish DocumentUploadedEvent
-        U->>DB: status=QUEUED
-        U-->>C: 202 + Location {id, status: QUEUED}
+        U->>DB: transação: insert status=RECEIVED + evento
+        U-->>C: 202 + Location {id, status: RECEIVED}
+    end
+    loop a cada 2 s
+        P->>DB: pendentes (for update skip locked)
+        P->>K: publish, espera o ack
+        P->>DB: publicado + status=QUEUED
     end
 ```
+
+O `POST /v1/documents/{id}/reprocess` faz o mesmo que o duplicado em
+`FAILED`, sem o arquivo: só o dono pede, e o documento tem que estar
+`FAILED` (spec 006).
 
 ## 3. Fluxo de consulta (fatia 3)
 
@@ -173,20 +183,21 @@ isso. A conversa fica no MongoDB, separada da base de conhecimento (ADR
 ```mermaid
 stateDiagram-v2
     [*] --> RECEIVED: original no S3 + linha no banco
-    RECEIVED --> QUEUED: evento publicado
-    RECEIVED --> PROCESSING: consumidor mais rápido que o upload
+    RECEIVED --> QUEUED: evento publicado pelo outbox
+    RECEIVED --> PROCESSING: consumidor mais rápido que o publicador
     QUEUED --> PROCESSING: consumidor pegou
     PROCESSING --> PROCESSING: mensagem reentregue após queda
     PROCESSING --> INDEXED: trechos gravados
     PROCESSING --> FAILED: erro não retentável ou retries esgotados
-    FAILED --> RECEIVED: mesmo arquivo reenviado
+    FAILED --> RECEIVED: reprocesso ou mesmo arquivo reenviado
     INDEXED --> [*]
 ```
 
 - Cada seta é um `UPDATE` condicional (`WHERE status IN (...)`), feito só
   pelo `DocumentLifecycle`; transição fora do desenho não muda nada.
-- Um documento que fica muito tempo em `RECEIVED` é sinal de falha na
-  publicação (§6).
+- Todo documento `RECEIVED` tem o evento no outbox. Se ele fica muito tempo
+  assim, o Kafka está fora: o evento espera na tabela, e o log avisa com um
+  `WARN` por minuto (§6).
 - Na fatia 2, gravar os trechos e mudar pra `INDEXED` acontece **na mesma
   transação**, porque metadados e vetores estão no mesmo Postgres
   (ADR 0003). Ou os dois acontecem, ou nenhum.
@@ -221,18 +232,19 @@ mensagem = `documentId` (garante ordem por documento na mesma partição).
 
 ## 6. Riscos conhecidos (registrados, resolvidos depois)
 
-- **Dual write (banco + Kafka):** se o insert der certo e o publish falhar, o
-  documento fica `RECEIVED` até o arquivo ser reenviado (RF2). Fatia 1 aceita
-  isso e deixa visível. Fatia 6 tira essa dependência com **Transactional
-  Outbox** (o evento é gravado numa
-  tabela na mesma transação do documento, e um publicador separado manda pro
-  Kafka).
-- **Timeout não é "não entregue":** quando o producer desiste por timeout,
-  a mensagem pode ter chegado ao broker mesmo assim. O upload responde `503`
-  e o documento fica `RECEIVED`, mas o consumidor pode receber o evento e
-  assumir o documento direto de `RECEIVED` (por isso essa transição existe).
-  Visto de verdade no teste do A8, com o Kafka pausado; o outbox da fatia 6
-  também resolve isso.
+- **Dual write (banco + Kafka), resolvido na fatia 6:** até a 0.5.0, o
+  upload gravava o documento e publicava no Kafka na mesma requisição. Com
+  o Kafka fora, o documento ficava `RECEIVED` e a API respondia `503`; e um
+  timeout do producer não garantia que a mensagem não tinha chegado. Agora
+  o evento é gravado na tabela `outbox_event` na mesma transação do
+  documento (**Transactional Outbox**, ADR 0013), e o `OutboxPublisher`
+  manda pro Kafka depois. Com o Kafka fora, o upload responde `202`, e o
+  evento sai quando ele volta.
+- **Publicação por polling:** o publicador consulta a tabela a cada 2 s, e
+  o evento espera até um ciclo pra sair. Se a aplicação cair entre
+  publicar e confirmar, o evento sai de novo (pelo menos uma vez; a
+  entrega duplicada abaixo cobre). A evolução (acordar o publicador no
+  commit, ou CDC) está no backlog e no ADR 0013.
 - **Entrega duplicada:** o Kafka garante "pelo menos uma vez". O consumidor
   ignora evento de documento que já está `INDEXED` ou `FAILED` naquela
   versão; em `PROCESSING` ele processa de novo (a aplicação pode ter caído no

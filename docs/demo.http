@@ -1,6 +1,6 @@
 # Roteiro da demo: fatia 1 (ingestão), fatia 2 (indexação e busca), fatia 3
-# (pergunta respondida pelo LLM), fatia 4 (permissão na recuperação) e fatia
-# 5 (conversa).
+# (pergunta respondida pelo LLM), fatia 4 (permissão na recuperação), fatia
+# 5 (conversa) e fatia 6 (Kafka fora do ar e reprocesso).
 #
 # Feito pra extensão REST Client do VS Code (humao.rest-client): cada bloco
 # separado por ### é uma requisição, com "Send Request" em cima. As
@@ -19,7 +19,8 @@
 # Parte 3: 15 a 22 (indexação e busca, fatia 2). Parte 4: derrubar a
 # aplicação no meio da indexação. Parte 5: 23 a 28 (perguntas ao LLM,
 # fatia 3). Parte 6: 29 a 38 (quem lê o quê, fatia 4). Parte 7: 39 a 45
-# (conversa, fatia 5). As partes 3 a 7 estão no fim do arquivo.
+# (conversa, fatia 5). Parte 8: 46 a 52 (Kafka fora e reprocesso, fatia 6).
+# As partes 3 a 8 estão no fim do arquivo.
 #
 # Cota do Gemini: com GEMINI_API_KEY no .env, todo upload é indexado de
 # verdade. As regras completas (requisições 2 e 13) levam ~9 min cada e
@@ -42,7 +43,8 @@
 GET {{baseUrl}}/actuator/health
 
 ### 2. Upload das Comprehensive Rules.
-# Esperado: 202, status QUEUED e o header Location apontando pro documento.
+# Esperado: 202, status RECEIVED e o header Location apontando pro documento.
+# O documento vira QUEUED em até 2 s, quando o evento sai do outbox pro Kafka.
 # Se a mesma pessoa já tinha enviado o arquivo, 200 com o mesmo id
 # (duplicado). O duplicado vale por dono: as regras enviadas antes da 0.4.0
 # não têm dono, e enviar de novo cria outro documento e indexa tudo outra vez
@@ -185,7 +187,7 @@ X-User-Groups: {{groups}}
 #      log mostrar "partitions assigned".
 # ---------------------------------------------------------------------------
 
-### 13. Upload com o consumidor desligado: 202, QUEUED.
+### 13. Upload com o consumidor desligado: 202, RECEIVED.
 # @name rulesDocx
 POST {{baseUrl}}/v1/documents
 X-User-Id: {{user}}
@@ -571,4 +573,108 @@ X-User-Groups: {{groups}}
 ### 45. Outra pessoa tenta ler a conversa: 404, igual a um id que não existe.
 GET {{baseUrl}}/v1/conversations/{{conversation.response.body.$.id}}
 X-User-Id: edu
+X-User-Groups: todos
+
+# ---------------------------------------------------------------------------
+# Parte 8: o Kafka fora do ar e o reprocesso (fatia 6, D1 e D2).
+#
+# O upload não chama o Kafka: o documento e o evento são gravados juntos no
+# Postgres (outbox), e um publicador manda o evento a cada 2 s. Com o Kafka
+# fora, o evento espera na tabela. Pra ver a tabela:
+#   docker compose exec postgres psql -U dka -d dka -c \
+#     "select id, message_key, created_at, published_at, attempts, last_error
+#        from outbox_event order by id desc limit 5"
+#
+# D1, com a aplicação rodando normal:
+#   1. docker compose stop kafka
+#   2. Mandar o upload 46 e o 47: 202 na hora, e o documento RECEIVED.
+#   3. Esperar um minuto: o log mostra "Kafka indisponível: 1 eventos
+#      pendentes, o mais antigo há 1 min".
+#   4. docker compose start kafka. Em alguns segundos, "Publicação no Kafka
+#      retomada", "Evento publicado; documento na fila (esperou ...)", e o 47
+#      mostra INDEXED.
+#
+# D2, um documento FAILED de verdade:
+#   1. Parar a aplicação (Ctrl+C) e subir com uma chave do embedding errada:
+#        ./gradlew bootRun --args='--ai.gemini.api-key=chave-invalida'
+#   2. Mandar o upload 48 e repetir o 49 até FAILED, com o errorMessage do
+#      provedor.
+#   3. Parar e subir normal (./gradlew bootRun). Mandar o 50 (403), o 51
+#      (202) e repetir o 49 até INDEXED, sem reenviar o arquivo. O 52 dá 409.
+# ---------------------------------------------------------------------------
+
+### 46. Com o Kafka parado: upload do recorte 702 pela ana. Esperado: 202 na
+# hora, status RECEIVED. (Pela ana, e não por {{user}}: o mesmo arquivo da
+# mesma pessoa seria duplicado.)
+# @name outage
+POST {{baseUrl}}/v1/documents
+X-User-Id: ana
+X-User-Groups: todos
+Content-Type: multipart/form-data; boundary=dka-boundary
+
+--dka-boundary
+Content-Disposition: form-data; name="title"
+
+Regras 702 (Kafka fora)
+--dka-boundary
+Content-Disposition: form-data; name="groups"
+
+todos
+--dka-boundary
+Content-Disposition: form-data; name="file"; filename="keyword-abilities-702.pdf"
+Content-Type: application/pdf
+
+< ./corpus/keyword-abilities-702.pdf
+--dka-boundary--
+
+### 47. Status: RECEIVED enquanto o Kafka está fora; INDEXED depois que ele
+# volta.
+GET {{baseUrl}}/v1/documents/{{outage.response.body.$.id}}
+X-User-Id: ana
+X-User-Groups: todos
+
+### 48. Com a chave do embedding errada: upload do recorte pela bia, pro
+# grupo todos. Esperado: 202; a indexação falha.
+# @name broken
+POST {{baseUrl}}/v1/documents
+X-User-Id: bia
+X-User-Groups: todos
+Content-Type: multipart/form-data; boundary=dka-boundary
+
+--dka-boundary
+Content-Disposition: form-data; name="title"
+
+Regras 702 (reprocesso)
+--dka-boundary
+Content-Disposition: form-data; name="groups"
+
+todos
+--dka-boundary
+Content-Disposition: form-data; name="file"; filename="keyword-abilities-702.pdf"
+Content-Type: application/pdf
+
+< ./corpus/keyword-abilities-702.pdf
+--dka-boundary--
+
+### 49. Status: FAILED com o errorMessage; depois do reprocesso, INDEXED.
+GET {{baseUrl}}/v1/documents/{{broken.response.body.$.id}}
+X-User-Id: bia
+X-User-Groups: todos
+
+### 50. A ana lê o documento (grupo todos), mas não enviou: 403.
+POST {{baseUrl}}/v1/documents/{{broken.response.body.$.id}}/reprocess
+X-User-Id: ana
+X-User-Groups: todos
+
+### 51. A bia reprocessa (com a chave certa): 202, status RECEIVED, sem
+# reenviar o arquivo. No log: "Reprocesso pedido; documento de volta pra
+# fila (o erro era: ...)".
+POST {{baseUrl}}/v1/documents/{{broken.response.body.$.id}}/reprocess
+X-User-Id: bia
+X-User-Groups: todos
+
+### 52. De novo, com o documento já INDEXED: 409, "O documento está INDEXED;
+# só documento FAILED é reprocessado".
+POST {{baseUrl}}/v1/documents/{{broken.response.body.$.id}}/reprocess
+X-User-Id: bia
 X-User-Groups: todos

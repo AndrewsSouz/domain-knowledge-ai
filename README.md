@@ -17,7 +17,7 @@ flowchart LR
     client([Cliente]) -->|POST /v1/documents| api[API Spring Boot]
     api -->|original| s3[(Storage S3)]
     api -->|metadados e status| pg[(PostgreSQL)]
-    api -->|evento com a referência| kafka{{Kafka}}
+    api -->|evento com a referência, pelo outbox| kafka{{Kafka}}
     kafka --> worker[Indexação]
     worker -->|baixa o original| s3
     worker -->|trechos + embeddings| pgv[(pgvector)]
@@ -27,8 +27,10 @@ flowchart LR
     api -->|histórico da conversa| mongo[(MongoDB)]
 ```
 
-1. **Ingestão:** o upload grava o original no storage, registra o documento
-   e publica um evento no Kafka. A API responde na hora com o id e o status.
+1. **Ingestão:** o upload grava o original no storage e registra o documento
+   junto com o evento, numa transação só (outbox); um publicador manda o
+   evento pro Kafka logo depois. A API responde na hora com o id e o status,
+   mesmo com o Kafka fora do ar.
 2. **Indexação:** um consumidor extrai o texto, quebra em trechos, gera
    embeddings e grava no pgvector.
 3. **Consulta:** a pergunta vira embedding, os trechos mais parecidos são
@@ -109,7 +111,8 @@ documentos enviados antes da 0.4.0 ficam no grupo `todos`.
 | Método e caminho | O quê |
 | --- | --- |
 | `POST /v1/documents` | Upload (PDF ou DOCX, até 20 MB), com os grupos que podem ler (`groups`, só grupos de quem envia); responde na hora com o id e o status. |
-| `GET /v1/documents` e `/v1/documents/{id}` | Documentos e status (`QUEUED`, `PROCESSING`, `INDEXED`, `FAILED`). |
+| `GET /v1/documents` e `/v1/documents/{id}` | Documentos e status (`RECEIVED`, `QUEUED`, `PROCESSING`, `INDEXED`, `FAILED`). |
+| `POST /v1/documents/{id}/reprocess` | Indexa de novo um documento `FAILED` (cota do provedor, por exemplo), com o arquivo que já está no storage; só quem enviou. |
 | `GET /v1/documents/{id}/chunks` | Trechos de um documento indexado, com as páginas. |
 | `POST /v1/search` | Busca semântica: os trechos mais parecidos com a pergunta, com o documento de origem e o score. |
 | `POST /v1/questions` | Pergunta respondida pelo LLM só com os trechos relevantes, citando as fontes (documento, páginas e trecho). |
@@ -221,7 +224,8 @@ semântica; a quarta, a aplicação derrubada no meio de uma indexação; a
 quinta, as perguntas ao LLM; a sexta, quem lê o quê: um documento só pros
 organizadores de um torneio e a mesma pergunta feita por três pessoas de
 grupos diferentes; a sétima, uma conversa com pergunta de continuação,
-comparada com a mesma pergunta avulsa.
+comparada com a mesma pergunta avulsa; a oitava, o upload com o Kafka fora
+do ar e o reprocesso de um documento que falhou.
 
 O corpus da demo são as Comprehensive Rules de Magic: The Gathering
 (veja [docs/visao.md](docs/visao.md)). Baixe o PDF e o DOCX em
