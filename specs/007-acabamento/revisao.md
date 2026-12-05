@@ -223,7 +223,11 @@ do R01, e a mesma regra do `ArchitectureTest` falharia.
 **Proposta:** mover pra `infrastructure.ai.integration`, com os outros
 adaptadores do provedor (o conversor adapta o schema da resposta ao que os
 provedores aceitam).
-**Decisão:** corrigir (T005).
+**Decisão:** corrigir (T005). Na correção, o destino virou um papel novo,
+`infrastructure.ai.converter`: o `chat` usa o conversor, e a regra do ADR
+0010 (o `chat` não depende de `infrastructure.ai.integration`, onde está o
+cliente de embedding) falharia. O conversor também não é cliente de
+sistema externo, que é o que o `integration` guarda.
 
 ### R14 · risco · §11 Logs
 

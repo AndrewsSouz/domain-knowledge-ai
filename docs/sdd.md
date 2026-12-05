@@ -62,9 +62,10 @@ cada um, um subpacote por papel da classe, criado quando aparece a primeira:
 | `observability` | contexto de log (MDC); métricas e tracing | `shared.observability.LogContext` |
 | `advisor` | advisors do `ChatClient` (interceptores do Spring AI) | `infrastructure.ai.advisor.ProviderErrorAdvisor` |
 | `translator` | tradução do erro de um provedor pra exceção da aplicação | `infrastructure.ai.translator.GeminiChatErrorTranslator` |
+| `converter` | conversão da saída estruturada do LLM (o schema que vai no prompt e a leitura da resposta) | `infrastructure.ai.converter.PortableOutputConverter` |
 | `config` | `@Configuration`, propriedades e o que roda na subida | `shared.config.ClockConfiguration` |
 | `health` | indicadores do `/actuator/health` | `infrastructure.storage.health.StorageHealthIndicator` |
-| `util` | utilitários sem estado de negócio | `shared.util.DurationFormat` |
+| `util` | funções puras: classe `final`, construtor privado, só membros estáticos | `shared.util.DurationFormat` |
 
 Nos testes, os pacotes espelham os de produção e só têm testes. Teste de
 ponta a ponta de um domínio fica na raiz dele

@@ -3,11 +3,11 @@ package com.domainknowledge.infrastructure.ai.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.domainknowledge.infrastructure.ai.converter.PortableOutputConverter;
 import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
-import com.domainknowledge.infrastructure.ai.util.PortableOutputConverter;
-import com.domainknowledge.shared.util.Sleeper;
+import com.domainknowledge.shared.service.Sleeper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;

@@ -1,7 +1,7 @@
 package com.domainknowledge.shared.config;
 
-import com.domainknowledge.shared.util.ShutdownAwareSleeper;
-import com.domainknowledge.shared.util.Sleeper;
+import com.domainknowledge.shared.service.ShutdownAwareSleeper;
+import com.domainknowledge.shared.service.Sleeper;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

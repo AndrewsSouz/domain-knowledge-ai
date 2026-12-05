@@ -1,4 +1,4 @@
-package com.domainknowledge.infrastructure.ai.util;
+package com.domainknowledge.infrastructure.ai.converter;
 
 import java.util.Set;
 import org.springframework.ai.converter.BeanOutputConverter;

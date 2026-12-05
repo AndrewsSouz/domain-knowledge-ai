@@ -1,4 +1,4 @@
-package com.domainknowledge.infrastructure.ai.util;
+package com.domainknowledge.infrastructure.ai.converter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -3,7 +3,7 @@ package com.domainknowledge.infrastructure.ai.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
-import com.domainknowledge.shared.util.Sleeper;
+import com.domainknowledge.shared.service.Sleeper;
 import com.google.genai.Client;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;

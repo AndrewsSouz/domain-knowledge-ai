@@ -11,7 +11,7 @@ import com.domainknowledge.infrastructure.ai.exception.EmbeddingRequestException
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableException;
 import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegration;
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
-import com.domainknowledge.shared.util.Sleeper;
+import com.domainknowledge.shared.service.Sleeper;
 import com.domainknowledge.support.ManualClock;
 import com.domainknowledge.support.ScriptedEmbeddingIntegration;
 import java.time.Duration;

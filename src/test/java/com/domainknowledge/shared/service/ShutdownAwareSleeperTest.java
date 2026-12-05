@@ -1,4 +1,4 @@
-package com.domainknowledge.shared.util;
+package com.domainknowledge.shared.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

@@ -1,9 +1,12 @@
 package com.domainknowledge;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -28,7 +31,7 @@ class ArchitectureTest {
     /** Os papéis da tabela do {@code docs/sdd.md}: o último nível de todo pacote. */
     private static final String[] ROLES = {
         "model", "exception", "repository", "service", "integration", "messaging",
-        "controller", "handler", "advisor", "translator", "config", "health", "util",
+        "controller", "handler", "advisor", "translator", "converter", "config", "health", "util",
         "security", "observability"};
 
     /**
@@ -45,6 +48,35 @@ class ArchitectureTest {
                             "com.domainknowledge.infrastructure.*." + role))
                     .toArray(String[]::new))
             .because("o pacote diz o papel da classe (tabela no docs/sdd.md)");
+
+    /** Boas práticas §5: utilitário é função pura; o que tem estado ou instância tem papel próprio. */
+    @ArchTest
+    static final ArchRule utilitiesAreFinalWithoutInstances = classes()
+            .that().resideInAPackage("..util").and().areTopLevelClasses()
+            .should().haveModifier(JavaModifier.FINAL)
+            .andShould().haveOnlyPrivateConstructors()
+            .because("util guarda função pura, sem estado (docs/boas-praticas.md §5)");
+
+    @ArchTest
+    static final ArchRule utilityMethodsAreStatic = methods()
+            .that().areDeclaredInClassesThat().resideInAPackage("..util")
+            .and().areDeclaredInClassesThat().areTopLevelClasses()
+            .should().beStatic()
+            .because("util guarda função pura, sem estado (docs/boas-praticas.md §5)");
+
+    @ArchTest
+    static final ArchRule utilityFieldsAreStatic = fields()
+            .that().areDeclaredInClassesThat().resideInAPackage("..util")
+            .and().areDeclaredInClassesThat().areTopLevelClasses()
+            .should().beStatic()
+            .because("util guarda função pura, sem estado (docs/boas-praticas.md §5)");
+
+    /** Boas práticas §5: o nome diz o que a classe faz; "Utils" e "Helper" não dizem. */
+    @ArchTest
+    static final ArchRule noUtilsOrHelpers = noClasses()
+            .should().haveSimpleNameEndingWith("Utils")
+            .orShould().haveSimpleNameEndingWith("Helper")
+            .because("o nome diz o que a classe faz (docs/boas-praticas.md §5)");
 
     @ArchTest
     static final ArchRule controllersInController = classes()

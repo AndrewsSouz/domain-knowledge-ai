@@ -5,7 +5,7 @@ import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
 import com.domainknowledge.infrastructure.ai.translator.GeminiChatErrorTranslator;
 import com.domainknowledge.infrastructure.ai.translator.GenericChatErrorTranslator;
-import com.domainknowledge.shared.util.Sleeper;
+import com.domainknowledge.shared.service.Sleeper;
 import com.domainknowledge.support.GeminiSdkErrors;
 import com.domainknowledge.support.ScriptedChatModel;
 import java.time.Duration;

@@ -92,7 +92,7 @@ correção (A1). Nenhuma correção muda API, evento, schema ou mensagem
 | Regra | Seção da página | Como |
 | --- | --- | --- |
 | Sem injeção por campo (`@Autowired` em campo) na produção | §10 | `GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION` |
-| Classe de `util` é `final`, com construtor privado e só métodos estáticos | §5 | `classes().that().resideInAPackage("..util..")`, exceto as interfaces de costura (`Sleeper`) |
+| Classe de `util` é `final`, com construtor privado e só métodos e campos estáticos | §5 | `classes().that().resideInAPackage("..util")`; o que tem estado sai do `util` (revisão, R01 e R13) |
 | `@Transactional` fora de controller | §10 | `noClasses().that().resideInAPackage("..controller..")` / métodos anotados |
 | Nenhuma classe chamada `*Utils` ou `*Helper` | §5 | regra de nome |
 | Sem `System.out`, `printStackTrace` nem `java.util.logging` | §11 | `GeneralCodingRules` |

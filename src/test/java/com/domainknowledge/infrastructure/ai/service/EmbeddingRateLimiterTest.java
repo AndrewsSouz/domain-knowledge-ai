@@ -3,7 +3,7 @@ package com.domainknowledge.infrastructure.ai.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.domainknowledge.infrastructure.ai.config.EmbeddingProperties;
-import com.domainknowledge.shared.util.Sleeper;
+import com.domainknowledge.shared.service.Sleeper;
 import com.domainknowledge.support.ManualClock;
 import java.time.Duration;
 import java.time.Instant;

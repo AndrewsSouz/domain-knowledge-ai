@@ -6,8 +6,8 @@ import com.domainknowledge.infrastructure.ai.exception.EmbeddingRateLimitedExcep
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableException;
 import com.domainknowledge.infrastructure.ai.integration.EmbeddingIntegration;
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
+import com.domainknowledge.shared.service.Sleeper;
 import com.domainknowledge.shared.util.DurationFormat;
-import com.domainknowledge.shared.util.Sleeper;
 import com.domainknowledge.shared.util.TokenEstimator;
 import java.time.Clock;
 import java.time.Duration;

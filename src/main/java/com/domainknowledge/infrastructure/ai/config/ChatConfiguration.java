@@ -4,7 +4,7 @@ import com.domainknowledge.infrastructure.ai.advisor.ProviderErrorAdvisor;
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
 import com.domainknowledge.infrastructure.ai.translator.ChatErrorTranslator;
 import com.domainknowledge.infrastructure.ai.translator.GenericChatErrorTranslator;
-import com.domainknowledge.shared.util.Sleeper;
+import com.domainknowledge.shared.service.Sleeper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;

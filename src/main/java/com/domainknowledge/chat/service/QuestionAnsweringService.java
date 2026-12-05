@@ -7,7 +7,7 @@ import com.domainknowledge.chat.model.LlmAnswer;
 import com.domainknowledge.chat.model.QuestionRequest;
 import com.domainknowledge.chat.model.QuestionResult;
 import com.domainknowledge.indexing.model.SimilarChunk;
-import com.domainknowledge.infrastructure.ai.util.PortableOutputConverter;
+import com.domainknowledge.infrastructure.ai.converter.PortableOutputConverter;
 import com.domainknowledge.retrieval.model.RelevantChunks;
 import com.domainknowledge.retrieval.service.RetrievalService;
 import com.domainknowledge.shared.model.Caller;

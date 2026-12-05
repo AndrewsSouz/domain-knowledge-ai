@@ -17,7 +17,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
   viram as tasks T003 a T011, uma por domínio (ou por achado grande).
 - [x] T003 (ec36e3b) **R18 (bug):** `ShutdownAwareSleeperTest` espera a thread
   dormindo (`TIMED_WAITING`) antes do desligamento, sem `Thread.sleep`. A1.
-- [ ] T004 **R14 (risco):** falha do ciclo do `OutboxPublisher` com o banco
+- [x] T004 (8a91c31) **R14 (risco):** falha do ciclo do `OutboxPublisher` com o banco
   fora vira `WARN` uma vez, no máximo um por minuto depois, e a volta é
   avisada; listener do domínio que falha continua `ERROR`. Comentário do
   `catch` (R22). A1.
