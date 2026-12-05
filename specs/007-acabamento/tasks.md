@@ -56,7 +56,7 @@ Fim do bloco: métricas no `/actuator/prometheus`, um trace do upload ao
   amostragem, exportação OTLP desligada por padrão, observação do Kafka
   ligada, tracing e métricas no `@IntegrationTest`, trace id no log. A7,
   RNF3, RNF6.
-- [ ] T102 Trace pelo outbox: `V6__outbox_trace_parent.sql`, `Outbox`
+- [x] T102 Trace pelo outbox: `V6__outbox_trace_parent.sql`, `Outbox`
   grava o `traceparent`, `OutboxPublisher` publica no span filho; ADR
   0014 aceito. A5.
 - [ ] T103 Métricas e observações da indexação (`dka.indexing.*`, espera

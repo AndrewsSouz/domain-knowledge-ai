@@ -1,6 +1,7 @@
 package com.domainknowledge.infrastructure.kafka.repository;
 
 import com.domainknowledge.infrastructure.kafka.model.OutboxBacklog;
+import com.domainknowledge.infrastructure.kafka.model.NewOutboxEvent;
 import com.domainknowledge.infrastructure.kafka.model.OutboxEvent;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -19,13 +20,14 @@ public class OutboxRepository {
     private final JdbcClient jdbcClient;
 
     /** @return o id do evento gravado */
-    public long insert(String topic, String key, String payload, Instant createdAt) {
+    public long insert(NewOutboxEvent event) {
         return jdbcClient.sql("""
-                        insert into outbox_event (topic, message_key, payload, created_at)
-                        values (?, ?, cast(? as jsonb), ?)
+                        insert into outbox_event (topic, message_key, payload, created_at, trace_parent)
+                        values (?, ?, cast(? as jsonb), ?, ?)
                         returning id
                         """)
-                .params(topic, key, payload, Timestamp.from(createdAt))
+                .params(event.topic(), event.key(), event.payload(), Timestamp.from(event.createdAt()),
+                        event.traceParent())
                 .query(Long.class)
                 .single();
     }
@@ -38,7 +40,7 @@ public class OutboxRepository {
     @Transactional(propagation = Propagation.MANDATORY)
     public List<OutboxEvent> lockPending(int limit) {
         return jdbcClient.sql("""
-                        select id, topic, message_key, payload::text as payload, created_at, attempts
+                        select id, topic, message_key, payload::text as payload, created_at, attempts, trace_parent
                           from outbox_event
                          where published_at is null
                          order by id
@@ -53,6 +55,7 @@ public class OutboxRepository {
                         .payload(rs.getString("payload"))
                         .createdAt(rs.getTimestamp("created_at").toInstant())
                         .attempts(rs.getInt("attempts"))
+                        .traceParent(rs.getString("trace_parent"))
                         .build())
                 .list();
     }

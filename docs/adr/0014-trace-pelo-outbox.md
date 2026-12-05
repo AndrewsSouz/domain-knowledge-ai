@@ -1,6 +1,6 @@
 # ADR 0014 — Trace do upload atravessando o outbox
 
-- **Status:** proposto
+- **Status:** aceito
 - **Data:** 2026-12-05
 - **Spec:** 007-acabamento §6, decisão 4
 

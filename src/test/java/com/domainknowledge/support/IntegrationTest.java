@@ -26,16 +26,18 @@ import org.springframework.context.annotation.Import;
  * {@link AutoConfigureMetrics}): o Boot os desliga nos testes por padrão, e
  * aqui o trace id no log e o {@code /actuator/prometheus} são testados (spec
  * 007). A exportação OTLP continua desligada, como fora do perfil
- * {@code observability}.
+ * {@code observability}; os spans vão pro exportador em memória do
+ * {@link TestTracingConfiguration}, a cada 100 ms em vez dos 5 s do padrão.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "ai.embedding.requests-per-minute=1000000",
         "ai.embedding.tokens-per-minute=1000000000",
-        "outbox.poll-interval=100ms"})
+        "outbox.poll-interval=100ms",
+        "management.opentelemetry.tracing.export.schedule-delay=100ms"})
 @AutoConfigureTracing
 @AutoConfigureMetrics
-@Import({TestcontainersConfiguration.class, TestAiConfiguration.class})
+@Import({TestcontainersConfiguration.class, TestAiConfiguration.class, TestTracingConfiguration.class})
 public @interface IntegrationTest {
 }

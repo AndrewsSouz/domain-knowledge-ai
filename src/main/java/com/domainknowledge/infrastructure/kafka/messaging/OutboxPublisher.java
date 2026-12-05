@@ -5,7 +5,11 @@ import com.domainknowledge.infrastructure.kafka.model.OutboxBacklog;
 import com.domainknowledge.infrastructure.kafka.model.OutboxEvent;
 import com.domainknowledge.infrastructure.kafka.model.OutboxEventPublished;
 import com.domainknowledge.infrastructure.kafka.repository.OutboxRepository;
+import com.domainknowledge.infrastructure.kafka.service.Outbox;
 import com.domainknowledge.shared.util.DurationFormat;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.observation.transport.ReceiverContext;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -39,6 +43,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>Se a aplicação cair entre publicar e confirmar a transação, o evento
  * volta a ser pendente e sai de novo (pelo menos uma vez, RF3).
+ *
+ * <p>Cada envio roda numa observação {@code outbox publish} que continua o
+ * trace de quem gravou o evento (o {@code traceparent} guardado, ADR 0014):
+ * o span do envio do Kafka nasce dentro dela e leva o trace no cabeçalho da
+ * mensagem. Evento sem trace guardado publica no trace do ciclo, como antes.
  */
 @Slf4j
 @Component
@@ -63,6 +72,7 @@ public class OutboxPublisher {
     private final TransactionTemplate transaction;
     private final OutboxProperties properties;
     private final Clock clock;
+    private final ObservationRegistry observations;
 
     /** O último ciclo falhou: o próximo que der certo avisa a volta. */
     private volatile boolean failing;
@@ -122,6 +132,26 @@ public class OutboxPublisher {
     }
 
     private Optional<String> send(OutboxEvent event) {
+        ReceiverContext<OutboxEvent> context = new ReceiverContext<>(
+                (stored, header) -> Outbox.TRACEPARENT.equals(header) ? stored.traceParent() : null);
+        context.setCarrier(event);
+        Observation observation = Observation.createNotStarted("dka.outbox.publish", () -> context, observations)
+                .contextualName("outbox publish")
+                .lowCardinalityKeyValue("topic", event.topic())
+                .highCardinalityKeyValue("outbox.key", event.key())
+                .highCardinalityKeyValue("outbox.waited",
+                        DurationFormat.format(Duration.between(event.createdAt(), clock.instant())))
+                .start();
+        try (Observation.Scope scope = observation.openScope()) {
+            Optional<String> error = sendNow(event);
+            observation.lowCardinalityKeyValue("outcome", error.isPresent() ? "failed" : "published");
+            return error;
+        } finally {
+            observation.stop();
+        }
+    }
+
+    private Optional<String> sendNow(OutboxEvent event) {
         try {
             RecordMetadata metadata = kafkaTemplate.send(event.topic(), event.key(), event.payload())
                     .get(PUBLISH_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)

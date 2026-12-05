@@ -3,10 +3,13 @@ package com.domainknowledge.infrastructure.kafka.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.domainknowledge.infrastructure.kafka.model.NewOutboxEvent;
 import com.domainknowledge.infrastructure.kafka.model.OutboxBacklog;
 import com.domainknowledge.infrastructure.kafka.model.OutboxEvent;
 import com.domainknowledge.infrastructure.kafka.service.Outbox;
 import com.domainknowledge.support.IntegrationTest;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +49,9 @@ class OutboxRepositoryIntegrationTest {
     @Autowired
     PlatformTransactionManager transactionManager;
 
+    @Autowired
+    Tracer tracer;
+
     @Test
     void appendRequiresATransaction() {
         assertThatThrownBy(() -> outbox.append(TOPIC, "k", Map.of("a", 1)))
@@ -65,6 +71,26 @@ class OutboxRepositoryIntegrationTest {
             JsonNode payload = json.readTree(event.payload());
             assertThat(payload.get("documentId").asString()).isEqualTo("doc-1");
             assertThat(payload.get("version").asInt()).isEqualTo(2);
+            assertThat(event.traceParent()).as("fora de um trace").isNull();
+        });
+    }
+
+    /** Spec 007, RF6; ADR 0014: o evento guarda o trace de quem gravou, pro publicador continuar. */
+    @Test
+    void appendStoresTheTraceParentOfTheCurrentSpan() {
+        inRolledBackTransaction(() -> {
+            clearTable();
+            Span span = tracer.nextSpan().name("upload").start();
+            try (Tracer.SpanInScope scope = tracer.withSpan(span)) {
+                outbox.append(TOPIC, "doc-1", Map.of("a", 1));
+            } finally {
+                span.end();
+            }
+
+            OutboxEvent event = repository.lockPending(1).getFirst();
+            // 00-<trace id>-<span id>-<flags>; as flags dependem da versão do W3C.
+            assertThat(event.traceParent()).startsWith(
+                    "00-%s-%s-".formatted(span.context().traceId(), span.context().spanId()));
         });
     }
 
@@ -72,9 +98,9 @@ class OutboxRepositoryIntegrationTest {
     void locksPendingInInsertionOrderAndSkipsPublished() {
         inRolledBackTransaction(() -> {
             clearTable();
-            long first = repository.insert(TOPIC, "a", "{\"n\": 1}", T0);
-            long second = repository.insert(TOPIC, "b", "{\"n\": 2}", T0.minusSeconds(60));
-            long third = repository.insert(TOPIC, "c", "{\"n\": 3}", T0);
+            long first = insert("a", "{\"n\": 1}", T0);
+            long second = insert("b", "{\"n\": 2}", T0.minusSeconds(60));
+            long third = insert("c", "{\"n\": 3}", T0);
             repository.markPublished(second, T0.plusSeconds(1));
 
             List<OutboxEvent> pending = repository.lockPending(10);
@@ -89,7 +115,7 @@ class OutboxRepositoryIntegrationTest {
     void recordsFailures() {
         inRolledBackTransaction(() -> {
             clearTable();
-            long id = repository.insert(TOPIC, "a", "{}", T0);
+            long id = insert("a", "{}", T0);
 
             repository.recordFailure(id, "Kafka fora");
             repository.recordFailure(id, "Kafka fora de novo");
@@ -106,14 +132,19 @@ class OutboxRepositoryIntegrationTest {
             clearTable();
             assertThat(repository.backlog()).isEqualTo(OutboxBacklog.builder().pending(0).build());
 
-            repository.insert(TOPIC, "a", "{}", T0);
-            repository.insert(TOPIC, "b", "{}", T0.minusSeconds(90));
-            long published = repository.insert(TOPIC, "c", "{}", T0.minusSeconds(600));
+            insert("a", "{}", T0);
+            insert("b", "{}", T0.minusSeconds(90));
+            long published = insert("c", "{}", T0.minusSeconds(600));
             repository.markPublished(published, T0);
 
             assertThat(repository.backlog()).isEqualTo(OutboxBacklog.builder()
                     .pending(2).oldestCreatedAt(T0.minusSeconds(90)).build());
         });
+    }
+
+    private long insert(String key, String payload, Instant createdAt) {
+        return repository.insert(NewOutboxEvent.builder()
+                .topic(TOPIC).key(key).payload(payload).createdAt(createdAt).build());
     }
 
     /** Dentro da transação do teste: some no rollback, e o resto da suíte não perde nada. */

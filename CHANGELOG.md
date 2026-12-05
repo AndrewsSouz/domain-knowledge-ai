@@ -5,6 +5,15 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Adicionado
+
+- Traces pelo Micrometer Tracing com o OpenTelemetry (exportação OTLP só
+  com `OTEL_EXPORT_ENABLED`) e métricas em `/actuator/prometheus`; o id do
+  trace nas linhas de log.
+- O trace do upload atravessa o outbox (ADR 0014, aceito): o evento guarda
+  o `traceparent` de quem o gravou, e a publicação, o envio e a indexação
+  continuam o mesmo trace, mesmo depois de o Kafka voltar.
+
 ## [0.7.0] - 2026-12-05
 
 Fatia 7, bloco 1: revisão de todo o código pelas boas práticas (spec 007,

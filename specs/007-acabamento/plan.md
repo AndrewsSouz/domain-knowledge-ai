@@ -118,12 +118,17 @@ o trace do upload:
    `Propagator` do Micrometer Tracing e grava o cabeçalho W3C
    (`traceparent`, `00-<trace id>-<span id>-01`). Sem span atual (o
    reprocesso também tem requisição; a V5 não tem), grava nulo.
-3. **`OutboxPublisher`**, pra cada evento com `trace_parent`: extrai o
-   contexto, abre um span `outbox publish` filho dele (com o tópico e o
-   tempo de espera no outbox como atributos) e manda a mensagem dentro
-   desse span. O `KafkaTemplate` com observação ligada
-   (`spring.kafka.template.observation-enabled`) cria o span do envio e
-   põe o `traceparent` no cabeçalho da mensagem.
+3. **`OutboxPublisher`**, pra cada evento: abre uma observação
+   `outbox publish` (`dka.outbox.publish`) com um `ReceiverContext` que lê
+   o `trace_parent` guardado; o handler de propagação do Micrometer
+   Tracing extrai o contexto e faz dele o pai do span. Um span aberto
+   direto pelo `Tracer` não bastaria: o ciclo agendado já é uma observação,
+   e a do `KafkaTemplate` nasceria filha dela. Atributos: o tópico, a chave
+   (`outbox.key`, o id do documento), o tempo de espera no outbox e o
+   resultado (`published`, `failed`). Sem `trace_parent`, o span fica no
+   trace do ciclo, como antes. O `KafkaTemplate` com observação ligada
+   (`spring.kafka.template.observation-enabled`) cria o span do envio
+   dentro dela e põe o `traceparent` no cabeçalho da mensagem.
 4. **Consumidor** com observação ligada
    (`spring.kafka.listener.observation-enabled`): lê o cabeçalho e
    continua o trace; a indexação roda dentro dele.

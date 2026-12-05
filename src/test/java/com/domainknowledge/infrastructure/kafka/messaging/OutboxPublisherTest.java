@@ -22,6 +22,7 @@ import com.domainknowledge.infrastructure.kafka.model.OutboxEvent;
 import com.domainknowledge.infrastructure.kafka.model.OutboxEventPublished;
 import com.domainknowledge.infrastructure.kafka.repository.OutboxRepository;
 import com.domainknowledge.support.ManualClock;
+import io.micrometer.observation.ObservationRegistry;
 import java.net.ConnectException;
 import java.time.Duration;
 import java.time.Instant;
@@ -67,7 +68,7 @@ class OutboxPublisherTest {
                 .pollInterval(Duration.ofSeconds(2)).batchSize(50).warnAfter(Duration.ofMinutes(1))
                 .retention(Duration.ofDays(7)).cleanupInterval(Duration.ofHours(1)).build();
         publisher = new OutboxPublisher(repository, kafka, applicationEvents,
-                new TransactionTemplate(transactionManager), properties, clock);
+                new TransactionTemplate(transactionManager), properties, clock, ObservationRegistry.NOOP);
         when(repository.backlog()).thenReturn(OutboxBacklog.builder().pending(0).build());
     }
 

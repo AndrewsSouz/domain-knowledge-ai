@@ -2,6 +2,7 @@ package com.domainknowledge.infrastructure.kafka.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.domainknowledge.infrastructure.kafka.model.NewOutboxEvent;
 import com.domainknowledge.infrastructure.kafka.repository.OutboxRepository;
 import com.domainknowledge.support.IntegrationTest;
 import java.time.Duration;
@@ -39,11 +40,11 @@ class OutboxCleanerIntegrationTest {
         transaction.executeWithoutResult(status -> {
             status.setRollbackOnly();
             Instant now = Instant.now();
-            long old = repository.insert(TOPIC, "old", "{}", now.minus(Duration.ofDays(9)));
+            long old = insert("old", "{}", now.minus(Duration.ofDays(9)));
             repository.markPublished(old, now.minus(Duration.ofDays(8)));
-            long recent = repository.insert(TOPIC, "recent", "{}", now.minus(Duration.ofDays(2)));
+            long recent = insert("recent", "{}", now.minus(Duration.ofDays(2)));
             repository.markPublished(recent, now.minus(Duration.ofDays(1)));
-            repository.insert(TOPIC, "pending", "{}", now.minus(Duration.ofDays(30)));
+            insert("pending", "{}", now.minus(Duration.ofDays(30)));
 
             cleaner.cleanUp();
 
@@ -51,5 +52,10 @@ class OutboxCleanerIntegrationTest {
                     .param(TOPIC).query(String.class).list();
             assertThat(left).containsExactly("recent", "pending");
         });
+    }
+
+    private long insert(String key, String payload, Instant createdAt) {
+        return repository.insert(NewOutboxEvent.builder()
+                .topic(TOPIC).key(key).payload(payload).createdAt(createdAt).build());
     }
 }
