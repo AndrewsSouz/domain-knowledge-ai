@@ -2,6 +2,7 @@ package com.domainknowledge.indexing.controller;
 
 import com.domainknowledge.indexing.model.Chunk;
 import com.domainknowledge.indexing.service.ChunkQueryService;
+import com.domainknowledge.shared.model.Caller;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
@@ -25,12 +26,16 @@ class ChunkController {
 
     private final ChunkQueryService chunks;
 
-    /** Na ordem do documento: índice, texto e páginas; o vetor não sai. */
+    /**
+     * Na ordem do documento: índice, texto e páginas; o vetor não sai.
+     * Documento que a pessoa não lê dá {@code 404} (spec 004, RF5).
+     */
     @GetMapping("/{id}/chunks")
     PagedModel<Chunk> list(
             @PathVariable UUID id,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return new PagedModel<>(chunks.findByDocument(id, page, size));
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            Caller caller) {
+        return new PagedModel<>(chunks.findByDocument(id, caller, page, size));
     }
 }

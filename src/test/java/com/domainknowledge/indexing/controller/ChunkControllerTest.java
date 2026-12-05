@@ -1,5 +1,6 @@
 package com.domainknowledge.indexing.controller;
 
+import static com.domainknowledge.support.IngestionFixtures.TEST_CALLER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,7 +38,7 @@ class ChunkControllerTest {
     void returnsAPageOfChunks() {
         UUID id = UUID.randomUUID();
         Chunk chunk = Chunk.builder().index(0).content("Política de Viagens").pageStart(1).pageEnd(2).build();
-        when(chunks.findByDocument(id, 0, 20)).thenReturn(new PageImpl<>(List.of(chunk), PageRequest.of(0, 20), 1));
+        when(chunks.findByDocument(id, TEST_CALLER, 0, 20)).thenReturn(new PageImpl<>(List.of(chunk), PageRequest.of(0, 20), 1));
 
         MvcTestResult result = mvc.get().uri("/v1/documents/{id}/chunks", id).exchange();
 
@@ -52,16 +53,16 @@ class ChunkControllerTest {
     @Test
     void passesThePageAndSize() {
         UUID id = UUID.randomUUID();
-        when(chunks.findByDocument(id, 3, 5)).thenReturn(new PageImpl<>(List.of()));
+        when(chunks.findByDocument(id, TEST_CALLER, 3, 5)).thenReturn(new PageImpl<>(List.of()));
 
         assertThat(mvc.get().uri("/v1/documents/{id}/chunks?page=3&size=5", id).exchange()).hasStatusOk();
-        verify(chunks).findByDocument(id, 3, 5);
+        verify(chunks).findByDocument(id, TEST_CALLER, 3, 5);
     }
 
     @Test
     void unknownDocumentAnswers404AsProblemDetails() {
         UUID id = UUID.randomUUID();
-        when(chunks.findByDocument(id, 0, 20)).thenThrow(new DocumentNotFoundException(id));
+        when(chunks.findByDocument(id, TEST_CALLER, 0, 20)).thenThrow(new DocumentNotFoundException(id));
 
         MvcTestResult result = mvc.get().uri("/v1/documents/{id}/chunks", id).exchange();
 

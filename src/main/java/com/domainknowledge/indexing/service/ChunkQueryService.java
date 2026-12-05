@@ -6,6 +6,7 @@ import com.domainknowledge.document.service.DocumentQueryService;
 import com.domainknowledge.indexing.model.Chunk;
 import com.domainknowledge.indexing.model.SimilarChunk;
 import com.domainknowledge.indexing.repository.ChunkRepository;
+import com.domainknowledge.shared.model.Caller;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -31,10 +32,11 @@ public class ChunkQueryService {
      * RF9). Só documento {@code INDEXED} tem trecho visível (RF5): em qualquer
      * outro status, a página vem vazia.
      *
-     * @throws com.domainknowledge.document.exception.DocumentNotFoundException se o id não existe
+     * @throws com.domainknowledge.document.exception.DocumentNotFoundException
+     *         se o id não existe ou a pessoa não lê o documento (spec 004, RF5)
      */
-    public Page<Chunk> findByDocument(UUID documentId, int page, int size) {
-        Document document = documents.getById(documentId);
+    public Page<Chunk> findByDocument(UUID documentId, Caller caller, int page, int size) {
+        Document document = documents.getReadable(documentId, caller);
         PageRequest pageable = PageRequest.of(page, size);
         if (document.getStatus() != DocumentStatus.INDEXED) {
             return Page.empty(pageable);

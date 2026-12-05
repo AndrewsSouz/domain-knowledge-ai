@@ -3,6 +3,7 @@ package com.domainknowledge.document.controller;
 import com.domainknowledge.document.model.DocumentResponse;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.service.DocumentQueryService;
+import com.domainknowledge.shared.model.Caller;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
@@ -15,7 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Leitura de documentos (spec 001, RF3 e RF4). O {@code POST} do mesmo caminho fica no
+ * Leitura de documentos (spec 001, RF3 e RF4), só dos que a pessoa lê (spec
+ * 004, RF5). O {@code POST} do mesmo caminho fica no
  * {@code DocumentUploadController}, do domínio de ingestão.
  */
 @RestController
@@ -25,20 +27,23 @@ class DocumentController {
 
     private final DocumentQueryService documents;
 
+    /** Documento que a pessoa não lê dá {@code 404}, como o que não existe (spec 004, RF5). */
     @GetMapping("/{id}")
-    DocumentResponse get(@PathVariable UUID id) {
-        return DocumentResponse.from(documents.getById(id));
+    DocumentResponse get(@PathVariable UUID id, Caller caller) {
+        return DocumentResponse.from(documents.getReadable(id, caller));
     }
 
     /**
      * Página de documentos, mais recentes primeiro. O {@link PagedModel} é o
      * formato estável de página do Spring Data: {@code content} + {@code page}.
+     * Só os documentos que a pessoa lê (spec 004, RF5).
      */
     @GetMapping
     PagedModel<DocumentResponse> list(
             @RequestParam(required = false) DocumentStatus status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return new PagedModel<>(documents.list(status, page, size).map(DocumentResponse::from));
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            Caller caller) {
+        return new PagedModel<>(documents.list(caller, status, page, size).map(DocumentResponse::from));
     }
 }

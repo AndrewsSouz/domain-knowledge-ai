@@ -111,7 +111,7 @@ class ChunkApiIntegrationTest {
      */
     @Test
     void documentNotIndexedListsNothing() {
-        Document document = lifecycle.register(DocumentFixtures.newDocument());
+        Document document = lifecycle.register(DocumentFixtures.ownedBy(ApiClient.TEST_USER));
         lifecycle.claimForProcessing(document.getId());
         FakeEmbeddingIntegration fake = new FakeEmbeddingIntegration(768);
         chunks.insertAll(List.of(NewChunk.builder()

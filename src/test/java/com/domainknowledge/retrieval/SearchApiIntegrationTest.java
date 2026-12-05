@@ -84,7 +84,7 @@ class SearchApiIntegrationTest {
         UUID indexed = upload("fixtures/travel-policy.pdf");
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                 assertThat(documents.findById(indexed).orElseThrow().getStatus()).isEqualTo(DocumentStatus.INDEXED));
-        Chunk target = chunkQueries.findByDocument(indexed, 0, 100).getContent().get(2);
+        Chunk target = chunkQueries.findByDocument(indexed, IngestionFixtures.TEST_CALLER, 0, 100).getContent().get(2);
         UUID processing = processingDocumentWithChunk(target.content());
 
         ResponseEntity<String> response = search(Map.of("query", target.content(), "topK", 3));

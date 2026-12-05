@@ -94,7 +94,7 @@ class QuestionApiIntegrationTest {
     @Test
     void answersCitingTheExcerptThatMatches() throws IOException {
         UUID indexed = indexed("fixtures/travel-policy.pdf");
-        Chunk target = chunkQueries.findByDocument(indexed, 0, 100).getContent().stream()
+        Chunk target = chunkQueries.findByDocument(indexed, IngestionFixtures.TEST_CALLER, 0, 100).getContent().stream()
                 .min(Comparator.comparingInt(chunk -> chunk.content().length()))
                 .orElseThrow();
         assertThat(target.content()).hasSizeLessThanOrEqualTo(2000);
