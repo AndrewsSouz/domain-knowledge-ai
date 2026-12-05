@@ -3,10 +3,10 @@ id: "003"
 slug: consulta
 titulo: "Fatia 3 — Consulta RAG"
 versao: "0.3.3"
-status: aprovada
+status: congelada
 criada_em: 2026-12-04
 revisada_em: 2026-12-04
-implementacao: "—"
+implementacao: "0.3.0"
 ---
 
 > Escopo da fatia 3 do `docs/roadmap.md`. Alterações de escopo sobem a versão

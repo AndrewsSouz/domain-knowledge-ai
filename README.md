@@ -5,9 +5,9 @@ RAG corporativo em Java e Spring Boot: funcionários sobem documentos internos
 conteúdo, e qualquer pessoa autorizada pergunta em linguagem natural e recebe
 a resposta **com as fontes**.
 
-> **Status:** em construção. Fatias 1 (ingestão, 0.1.0) e 2 (indexação e
-> busca semântica sem LLM, 0.2.0) de 5 entregues; a próxima é a consulta
-> com LLM e fontes. Veja o [roadmap](docs/roadmap.md).
+> **Status:** em construção. Fatias 1 a 3 de 5 entregues: ingestão (0.1.0),
+> indexação e busca semântica (0.2.0) e consulta com LLM e fontes (0.3.0);
+> a próxima é segurança e resiliência. Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 
@@ -37,9 +37,10 @@ Detalhes em [docs/arquitetura.md](docs/arquitetura.md); decisões técnicas em
 
 ## Stack
 
-Java 25 · Spring Boot 4.1 · Gradle · Apache Kafka 4 (KRaft) · PostgreSQL 18 +
-pgvector · storage S3 (RustFS local) · Flyway · Testcontainers · Apache
-Tika · Gemini Embedding 2
+Java 25 · Spring Boot 4.1 · Spring AI 2.0 · Gradle · Apache Kafka 4 (KRaft) ·
+PostgreSQL 18 + pgvector · storage S3 (RustFS local) · Flyway ·
+Testcontainers · ArchUnit · Apache Tika · Gemini Embedding 2 · Gemini Flash
+ou Groq (`gpt-oss-120b`) como LLM
 
 ## Como rodar
 
@@ -67,6 +68,24 @@ plano gratuito, o Google pode usar o conteúdo enviado pra melhorar os
 produtos dele; o corpus da demo é público, e um uso corporativo pediria o
 plano pago ([ADR 0007](docs/adr/0007-embedding-gemini.md)).
 
+**LLM (opcional).** A resposta às perguntas vem de um LLM, escolhido pela
+variável `AI_CHAT_PROVIDER`:
+
+| `AI_CHAT_PROVIDER` | LLM | Chave no `.env` |
+| --- | --- | --- |
+| (sem a variável) | fake: responde citando o primeiro trecho, pra testar o fluxo | — |
+| `openai` | Groq, `openai/gpt-oss-120b`, pela API compatível com a da OpenAI | `GROQ_API_KEY` ([console.groq.com](https://console.groq.com/keys)) |
+| `google-genai` | Gemini Flash | `GEMINI_API_KEY` (a mesma do embedding) |
+
+```bash
+AI_CHAT_PROVIDER=openai ./gradlew bootRun
+```
+
+Provedor escolhido sem a chave dele não sobe. No plano gratuito, o Groq dá
+1.000 perguntas por dia e o Gemini Flash, 20; pergunta sem trecho
+relevante responde "não encontrei" sem chamar o LLM e não gasta cota
+([ADR 0009](docs/adr/0009-llm-spring-ai-chatclient.md)).
+
 **API:**
 
 | Método e caminho | O quê |
@@ -75,6 +94,51 @@ plano pago ([ADR 0007](docs/adr/0007-embedding-gemini.md)).
 | `GET /v1/documents` e `/v1/documents/{id}` | Documentos e status (`QUEUED`, `PROCESSING`, `INDEXED`, `FAILED`). |
 | `GET /v1/documents/{id}/chunks` | Trechos de um documento indexado, com as páginas. |
 | `POST /v1/search` | Busca semântica: os trechos mais parecidos com a pergunta, com o documento de origem e o score. |
+| `POST /v1/questions` | Pergunta respondida pelo LLM só com os trechos relevantes, citando as fontes (documento, páginas e trecho). |
+
+Exemplo, com as regras completas indexadas e o Groq (resposta e trechos
+encurtados):
+
+```http
+POST /v1/questions
+Content-Type: application/json
+
+{ "question": "como funciona trample?" }
+```
+
+```json
+{
+  "answered": true,
+  "answer": "Trample permite que, ao atacar, o controlador da criatura primeiro atribua dano letal às criaturas que a bloqueiam. Depois que todo o dano letal foi atribuído, qualquer dano excedente pode ser distribuído como o controlador desejar entre as criaturas bloqueadoras restantes e o jogador (ou planeswalker) que está sendo atacado. [...] [1][2]",
+  "sources": [
+    {
+      "number": 1,
+      "documentId": "a886b360-2fcb-4da8-be65-29e07223a1d7",
+      "documentTitle": "Comprehensive Rules",
+      "chunkIndex": 304,
+      "pageStart": 152,
+      "pageEnd": 153,
+      "score": 0.76,
+      "content": "The ability has no effect when a creature with trample is blocking or is dealing [...]"
+    },
+    {
+      "number": 2,
+      "documentId": "a886b360-2fcb-4da8-be65-29e07223a1d7",
+      "documentTitle": "Comprehensive Rules",
+      "chunkIndex": 305,
+      "pageStart": 153,
+      "pageEnd": 153,
+      "score": 0.70,
+      "content": "The attacking creature’s controller can divide the rest of the damage as they [...]"
+    }
+  ]
+}
+```
+
+A resposta sai na língua da pergunta, mesmo com as regras em inglês.
+Pergunta sem relação com os documentos ("qual a receita de bolo de
+cenoura?") responde `"answered": false` e "Não encontrei essa informação
+nos documentos.", sem chamar o LLM.
 
 ### Demo
 
@@ -84,7 +148,8 @@ do VS Code: upload, acompanhamento do status até `INDEXED`, duplicado,
 listagem e os erros (tipo não aceito, arquivo vazio, id inexistente). A
 segunda parte mostra o Kafka guardando o pedido enquanto a aplicação está
 fora do ar; a terceira, a indexação de verdade, os trechos e a busca
-semântica; a quarta, a aplicação derrubada no meio de uma indexação.
+semântica; a quarta, a aplicação derrubada no meio de uma indexação; a
+quinta, as perguntas ao LLM.
 
 O corpus da demo são as Comprehensive Rules de Magic: The Gathering
 (veja [docs/visao.md](docs/visao.md)). Baixe o PDF e o DOCX em

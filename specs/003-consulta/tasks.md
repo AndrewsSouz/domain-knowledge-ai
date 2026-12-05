@@ -47,7 +47,7 @@ Fim do bloco: `POST /v1/questions` responde ponta a ponta com o fake.
 Fim do bloco: o Groq respondendo de verdade, D1 e D2 confirmadas, versão
 0.3.0.
 
-- [ ] T301 `docs/demo.http` (parte 5, perguntas) e uma chamada real de
+- [x] T301 (156e887) `docs/demo.http` (parte 5, perguntas) e uma chamada real de
   fumaça: saída estruturada, língua da resposta, tokens no log.
   *Em 04/12 (~20h30), o Gemini estava em pico: um `503` "high demand" e
   três timeouts de 30 s, ~5 da cota do dia gastas; uma chamada direta com
@@ -62,7 +62,7 @@ Fim do bloco: o Groq respondendo de verdade, D1 e D2 confirmadas, versão
   OpenAI, propriedades do §9, `OpenAiChatConfiguration` (chave
   obrigatória), `OpenAiChatErrorTranslator`, `com.openai` na regra do A8.
   A6 (Groq, OpenAI SDK), A7.
-- [ ] T303 **D1:** perguntas em português sobre as regras completas →
+- [x] T303 (156e887) **D1:** perguntas em português sobre as regras completas →
   resposta correta, em português, citando 702.19 e 702.2 com página; em
   inglês → inglês. No Groq (spec 0.3.3: o Gemini fica sem rodada).
   *Rodada em 04/12 (~21h40–21h50), plan §12: 702.19b (p. 152–153), 702.2

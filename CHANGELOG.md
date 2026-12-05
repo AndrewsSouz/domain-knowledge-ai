@@ -5,26 +5,53 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
-### Alterado
+## [0.3.0] - 2026-12-04
 
-- Spec 003 na 0.3.3: pergunta que se escreve igual em português e em
-  espanhol é respondida em português; a demo D1 roda só no Groq; o GIF no
-  README sai do escopo.
-- Pacotes por papel revistos: o tratamento de erro HTTP sai de
-  `shared.controller` pra `shared.handler`; o advisor e os tradutores de
-  erro do LLM ganham `advisor` e `translator`; dublês e fixtures de teste
-  vão pra `support`. A tabela de papéis passa pro `docs/sdd.md`, e o
-  `ArchitectureTest` falha o build se uma classe ficar fora dela.
+Fatia 3: consulta RAG, a pergunta respondida pelo LLM com as fontes
+(spec 003).
 
 ### Adicionado
 
-- Spec 003 (fatia 3, consulta RAG): pergunta respondida pelo LLM só com os
-  trechos dos documentos, citando as fontes, com o provedor do LLM
-  trocável por configuração.
-- Plan e tasks da spec 003; ADR 0009 (LLM pelo `ChatClient` do Spring AI,
-  com o provedor trocável por configuração: Gemini ou Groq).
+- Spec 003 (fatia 3, consulta RAG) com plan e tasks; ADR 0009 (LLM pelo
+  `ChatClient` do Spring AI, com o provedor trocável por configuração).
+- `POST /v1/questions`: a pergunta vira embedding, os trechos acima do
+  limiar de similaridade (0,65) vão pro LLM com as instruções, e a
+  resposta volta com as fontes citadas (documento, trecho, páginas, score
+  e texto). Sem trecho acima do limiar, "não encontrei" sem chamar o LLM.
+- Prompt em arquivos versionados (`src/main/resources/prompts/`): só os
+  trechos, citação `[n]`, "não sei" em vez de completar, resposta na
+  língua da pergunta (português quando ela se escreve igual em espanhol),
+  trecho tratado como dado e não como instrução.
+- Saída estruturada: o LLM devolve texto e números dos trechos usados num
+  JSON com schema; número que não corresponde a trecho enviado é
+  descartado.
+- Dois provedores do LLM, escolhidos por `AI_CHAT_PROVIDER`: Gemini Flash
+  (`google-genai`, com a `GEMINI_API_KEY`) e Groq (`openai`, com o
+  `gpt-oss-120b` e a `GROQ_API_KEY`). Sem a variável, um LLM fake; com a
+  variável e sem a chave, a aplicação não sobe.
+- Limites do provedor: limite por minuto com espera curta repete uma vez;
+  espera longa responde `503` com `Retry-After`; cota do dia e provedor
+  fora, `503`; resposta fora do formato, `502`. O retry dos SDKs e o do
+  Spring AI ficam desligados.
+- Log de cada pergunta com o tempo de cada etapa, trechos acima do
+  limiar, tokens gastos e se houve resposta, sem o texto da pergunta.
+- Regras de arquitetura no build (ArchUnit): só `infrastructure/ai` usa
+  pacote de provedor, e toda classe fica num pacote de papel da tabela do
+  `docs/sdd.md`.
+- Parte 5 do `docs/demo.http`: perguntas ao LLM.
 - Backlog: reindexação de todos os documentos pra trocar o modelo de
   embedding.
+
+### Alterado
+
+- Spring Boot 4.1.3 (o Spring AI 2.0.3 é compilado contra ele).
+- Pacotes por papel revistos: o tratamento de erro HTTP sai de
+  `shared.controller` pra `shared.handler`; o advisor e os tradutores de
+  erro do LLM ganham `advisor` e `translator`; dublês e fixtures de teste
+  vão pra `support`. A tabela de papéis passa pro `docs/sdd.md`.
+- Spec 003 na 0.3.3: pergunta que se escreve igual em português e em
+  espanhol é respondida em português; a demo D1 roda só no Groq; o GIF no
+  README sai do escopo.
 
 ## [0.2.0] - 2026-12-04
 
