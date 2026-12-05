@@ -202,9 +202,13 @@ commit
     documento na fila (esperou <tempo> no outbox)`.
   - Publicador, `DEBUG` por evento (tópico, partição, offset).
   - Falha: `WARN` no máximo uma vez por minuto enquanto o pendente mais
-    antigo tiver mais de `outbox.warn-after`: `Kafka indisponível: <n>
-    eventos pendentes, o mais antigo há <tempo>`. Na volta, `INFO`:
-    `Publicação retomada: <n> eventos pendentes`.
+    antigo tiver mais de `outbox.warn-after`: `Kafka indisponível;
+    pendentes no outbox: <n>, o mais antigo há <tempo>`. Na volta, `INFO`:
+    `Publicação no Kafka retomada; pendentes no outbox: <n>`.
+  - O `LoggingProducerListener` do Spring Kafka (o padrão do Boot) logaria
+    um `ERROR` com o evento inteiro a cada tentativa, a cada ciclo, com o
+    Kafka fora. Ele é trocado por um listener que não loga: quem registra a
+    falha é o publicador. (Achado da D1.)
 - **Payload:** o `Outbox.append` serializa com o `JsonMapper` do Boot
   (Jackson 3). O evento que chega ao consumidor tem que ser o mesmo de hoje
   (spec 006, RNF5): um teste lê o JSON publicado com o deserializador do

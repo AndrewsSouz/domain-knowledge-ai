@@ -127,7 +127,7 @@ public class OutboxPublisher {
             if (failing) {
                 failing = false;
                 lastWarning = null;
-                log.info("Publicação no Kafka retomada; {} eventos pendentes", repository.backlog().pending());
+                log.info("Publicação no Kafka retomada; pendentes no outbox: {}", repository.backlog().pending());
             }
             return;
         }
@@ -147,7 +147,7 @@ public class OutboxPublisher {
         boolean warnedRecently = lastWarning != null && Duration.between(lastWarning, now).compareTo(WARN_EVERY) < 0;
         if (age.compareTo(properties.warnAfter()) >= 0 && !warnedRecently) {
             lastWarning = now;
-            log.warn("Kafka indisponível: {} eventos pendentes, o mais antigo há {}",
+            log.warn("Kafka indisponível; pendentes no outbox: {}, o mais antigo há {}",
                     backlog.pending(), DurationFormat.format(age));
         }
     }

@@ -20,6 +20,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaAdmin;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.LoggingProducerListener;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -51,6 +54,9 @@ class OutboxPublisherIntegrationTest {
     @Autowired
     KafkaAdmin kafkaAdmin;
 
+    @Autowired
+    KafkaTemplate<String, String> kafkaTemplate;
+
     @Test
     void publishesTheStoredJsonAsIsAndMarksIt() {
         String key = UUID.randomUUID().toString();
@@ -65,6 +71,14 @@ class OutboxPublisherIntegrationTest {
         assertThat(value.isObject()).isTrue();
         assertThat(value.get("documentId").asString()).isEqualTo(key);
         assertThat(records.getFirst().headers().lastHeader("__TypeId__")).isNull();
+    }
+
+    /** Achado da D1: com o Kafka fora, a falha é do publicador, sem um ERROR com o evento a cada ciclo. */
+    @Test
+    void kafkaTemplateDoesNotLogEveryFailedSend() {
+        assertThat(ReflectionTestUtils.getField(kafkaTemplate, "producerListener"))
+                .isNotNull()
+                .isNotInstanceOf(LoggingProducerListener.class);
     }
 
     /** A5: dois publicadores ao mesmo tempo (mais o agendado) e cada evento sai uma vez só. */

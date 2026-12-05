@@ -588,8 +588,8 @@ X-User-Groups: todos
 # D1, com a aplicação rodando normal:
 #   1. docker compose stop kafka
 #   2. Mandar o upload 46 e o 47: 202 na hora, e o documento RECEIVED.
-#   3. Esperar um minuto: o log mostra "Kafka indisponível: 1 eventos
-#      pendentes, o mais antigo há 1 min".
+#   3. Esperar um minuto: o log mostra "Kafka indisponível; pendentes no
+#      outbox: 1, o mais antigo há 1 min".
 #   4. docker compose start kafka. Em alguns segundos, "Publicação no Kafka
 #      retomada", "Evento publicado; documento na fila (esperou ...)", e o 47
 #      mostra INDEXED.
