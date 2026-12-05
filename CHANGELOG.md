@@ -16,6 +16,18 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Spec 005 na 0.5.1: a pergunta reescrita aparece na resposta e na
   conversa, e no log só o tamanho dela; reescrita vazia ou longa demais dá
   `502`.
+- MongoDB no `docker compose` (histórico das conversas), no health e nos
+  testes de integração.
+- Conversas: `POST /v1/conversations` cria (sem chamar o LLM), `GET` lista
+  as da pessoa e lê uma com todas as mensagens; conversa de outra pessoa
+  dá `404`. Conversa parada por 30 dias é apagada pelo MongoDB
+  (`conversation.expire-after`).
+- `POST /v1/conversations/{id}/questions`: a pergunta de continuação é
+  reescrita pelo LLM com as últimas 10 mensagens antes da busca, e a
+  resposta leva o histórico no prompt; a pergunta reescrita volta na
+  resposta e fica na conversa, com as fontes de cada resposta.
+- Log com o id da conversa (`[conversationId]`) e uma linha da reescrita
+  (tamanhos, tempo e tokens, sem o texto).
 
 ## [0.4.0] - 2026-12-05
 

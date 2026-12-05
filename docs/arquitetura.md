@@ -20,7 +20,10 @@ Boot** (ADR 0002), não serviços separados. O esboço inicial está em
 | `S3Integration` | os dois | Grava o original no upload; lê no processamento (ADR 0005). |
 | `DocumentRepository` + `DocumentLifecycle` + `DocumentQueryService` | os dois | Metadados e ciclo de vida. O `DocumentLifecycle` é a única porta pra mudar status; o `DocumentQueryService`, pra ler: a API só vê o que a pessoa lê, e o documento alheio dá `404`, como o que não existe. |
 | `RetrievalService` | consulta | Recuperação sem LLM: embedding da pergunta, top-k e limiar de similaridade. Atende o `POST /v1/search` e o `chat` (§3, ADR 0010). |
-| `QuestionAnsweringService` + `ChatClient` | consulta | Pede os trechos relevantes ao `RetrievalService`, monta o prompt, chama o LLM pelo `ChatClient` do Spring AI e devolve a resposta com as fontes (§3, ADR 0009). |
+| `QuestionAnsweringService` + `ChatClient` | consulta | Pede os trechos relevantes ao `RetrievalService`, monta o prompt (com o histórico, numa conversa), chama o LLM pelo `ChatClient` do Spring AI e devolve a resposta com as fontes (§3, ADR 0009). |
+| `QuestionRewriter` | consulta | Numa conversa, reescreve a pergunta de continuação com o histórico pra que ela se entenda sozinha; é ela que vai pra busca (§3.1, spec 005). |
+| `ConversationController` + `ConversationService` | consulta | `/v1/conversations`: cria, lista, lê e pergunta. Orquestra a pergunta na conversa: janela do histórico, reescrita, resposta, gravação do par (§3.1). |
+| `ConversationRepository` | consulta | A conversa no MongoDB, um documento com as mensagens; sempre filtrando por dono, e expiração por TTL (ADR 0012). |
 
 Regras que guiam o desenho:
 
@@ -33,7 +36,7 @@ Regras que guiam o desenho:
   Trocar de provedor não mexe na regra. O Kafka fica atrás de adaptadores
   finos (`IngestionProducer`, `IngestionConsumer`), sem interface.
 - No código, os domínios (`document`, `ingestion`, `indexing`, `retrieval`,
-  `chat`) ficam no primeiro nível dos pacotes, e os clientes de sistemas
+  `chat`, `conversation`) ficam no primeiro nível dos pacotes, e os clientes de sistemas
   externos (S3, provedor de IA) em `infrastructure/` (ADR 0002; tabela de
   papéis no `docs/sdd.md`).
 - Quem chama vem do gateway, por cabeçalho; só `shared.security` e a
@@ -140,6 +143,30 @@ O provedor do LLM é escolhido por `AI_CHAT_PROVIDER` (`google-genai` ou
 `openai`, este apontado pro Groq); sem ela, um LLM fake. O advisor traduz o
 erro do provedor e faz no máximo uma repetição curta; o retry dos SDKs fica
 desligado (ADR 0009).
+
+### 3.1 Pergunta numa conversa (fatia 5)
+
+```mermaid
+flowchart LR
+    client([Cliente]) -->|"POST /v1/conversations/{id}/questions"| cc[ConversationController]
+    cc --> cs[ConversationService]
+    cs -->|"1. últimas 10 mensagens<br/>(só do dono)"| mongo[("MongoDB")]
+    cs -->|"2. com histórico:<br/>reescreve a pergunta"| rw[QuestionRewriter]
+    rw --> llm[("LLM")]
+    cs -->|"3. resposta: busca pela reescrita,<br/>prompt com o histórico"| qa[QuestionAnsweringService]
+    qa --> llm
+    cs -->|"4. grava o par"| mongo
+    cs -->|"resposta + fontes<br/>+ pergunta reescrita"| client
+```
+
+A busca não lê a conversa: "e se ela também tiver first strike?" vira um
+vetor só de "first strike". Por isso, com histórico, o LLM reescreve a
+pergunta antes da busca ("como trample e first strike funcionam juntos?").
+A resposta usa a pergunta original, com as últimas mensagens no prompt; os
+trechos continuam passando pelo filtro de permissão. O `chat` não sabe que
+a conversa existe: recebe o histórico como parâmetro, e o ArchUnit trava
+isso. A conversa fica no MongoDB, separada da base de conhecimento (ADR
+0012).
 
 ## 4. Ciclo de vida do documento
 
