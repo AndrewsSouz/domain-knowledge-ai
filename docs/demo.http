@@ -1,4 +1,5 @@
-# Roteiro da demo: fatia 1 (ingestão) e fatia 2 (indexação e busca).
+# Roteiro da demo: fatia 1 (ingestão), fatia 2 (indexação e busca) e
+# fatia 3 (pergunta respondida pelo LLM).
 #
 # Feito pra extensão REST Client do VS Code (humao.rest-client): cada bloco
 # separado por ### é uma requisição, com "Send Request" em cima. As
@@ -15,7 +16,8 @@
 #
 # Parte 1: requisições 1 a 12. Parte 2: 13 e 14 (o Kafka guarda o pedido).
 # Parte 3: 15 a 22 (indexação e busca, fatia 2). Parte 4: derrubar a
-# aplicação no meio da indexação. As partes 3 e 4 estão no fim do arquivo.
+# aplicação no meio da indexação. Parte 5: 23 a 28 (perguntas ao LLM,
+# fatia 3). As partes 3 a 5 estão no fim do arquivo.
 #
 # Cota do Gemini: com GEMINI_API_KEY no .env, todo upload é indexado de
 # verdade. As regras completas (requisições 2 e 13) levam ~9 min cada e
@@ -277,3 +279,61 @@ Content-Type: application/json
 #          "select document_id, count(*), count(distinct chunk_index) from chunk
 #           group by document_id"
 # ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Parte 5: pergunta respondida pelo LLM, com as fontes (fatia 3).
+#
+# Precisa de documento INDEXED com o Gemini (as regras completas da
+# requisição 2, ou o recorte da 15) e do LLM ligado, um dos dois:
+#   AI_CHAT_PROVIDER=openai ./gradlew bootRun         (Groq, GROQ_API_KEY)
+#   AI_CHAT_PROVIDER=google-genai ./gradlew bootRun   (Gemini, GEMINI_API_KEY)
+# Sem AI_CHAT_PROVIDER, responde o LLM fake, que só cita o primeiro trecho.
+# As mesmas perguntas nos dois provedores: só a variável muda.
+#
+# Cota: o Groq dá 1.000 perguntas por dia e 8 mil tokens por minuto (umas 2
+# perguntas por minuto); o Gemini Flash, 20 por dia. Só gasta a pergunta que
+# tem trecho acima do limiar (question.similarity-threshold); as sem relação
+# respondem "não encontrei" sem chamar o LLM (o log diz "LLM não chamado").
+# Em pico de uso, o provedor pode demorar mais que o timeout (ai.chat.timeout,
+# 30 s) e a resposta é 503.
+# ---------------------------------------------------------------------------
+
+### 23. "Como funciona trample?". Esperado: 200, answered true, resposta em
+# português citando [n], e as fontes com a regra 702.19 e a página.
+POST {{baseUrl}}/v1/questions
+Content-Type: application/json
+
+{ "question": "como funciona trample?" }
+
+### 24. Outra regra de combate: deathtouch (702.2).
+POST {{baseUrl}}/v1/questions
+Content-Type: application/json
+
+{ "question": "o que acontece quando uma criatura com deathtouch causa dano?" }
+
+### 25. Pergunta em inglês: a resposta sai em inglês.
+POST {{baseUrl}}/v1/questions
+Content-Type: application/json
+
+{ "question": "how does first strike work?" }
+
+### 26. Sem relação com os documentos: 200, answered false, "Não encontrei
+# essa informação nos documentos.", sem chamar o LLM (não gasta cota).
+POST {{baseUrl}}/v1/questions
+Content-Type: application/json
+
+{ "question": "qual a receita de bolo de cenoura?" }
+
+### 27. Mesmo assunto, mas as regras não respondem (preço de carta não é
+# regra). Esperado: answered false; ou o limiar corta antes do LLM, ou o
+# LLM diz que os trechos não respondem.
+POST {{baseUrl}}/v1/questions
+Content-Type: application/json
+
+{ "question": "qual é a carta de Magic mais cara do mundo?" }
+
+### 28. Pedido inválido: pergunta vazia → 400 com a mensagem do campo.
+POST {{baseUrl}}/v1/questions
+Content-Type: application/json
+
+{ "question": "" }
