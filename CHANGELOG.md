@@ -5,6 +5,18 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Adicionado
+
+- Spec 006 (fatia 6, resiliência da indexação): o evento do upload é
+  gravado no Postgres na mesma transação do documento (outbox) e publicado
+  no Kafka por um publicador separado, então o upload não depende do Kafka
+  no ar; o dono reprocessa um documento `FAILED` sem reenviar o arquivo.
+
+### Alterado
+
+- Roadmap: a fatia 6 fica com o outbox e o reprocesso; novas tentativas
+  sem bloquear a partição, DLQ e nova versão de documento vão pro backlog.
+
 ## [0.5.0] - 2026-12-05
 
 Fatia 5: conversa, perguntas em sequência com o histórico guardado e a

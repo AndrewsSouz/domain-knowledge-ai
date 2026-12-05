@@ -10,7 +10,7 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
 | 3. Consulta RAG | 003 | 0.3.0 | Pergunta → trechos → LLM → resposta com fontes. Primeira versão demonstrável. | entregue |
 | 4. Permissão na recuperação | 004 | 0.4.0 | Cada documento diz quais grupos podem lê-lo. Quem chama é identificado pelo gateway na frente da aplicação (cabeçalho), e a busca, a pergunta e a leitura de documentos só enxergam o que essa pessoa pode ler. O filtro fica na consulta vetorial, antes do top-k e do LLM. | entregue |
 | 5. Conversa | 005 | 0.5.0 | Perguntas em sequência numa conversa: o histórico fica guardado, e a pergunta de continuação ("e se ela também tiver first strike?") é reescrita com o histórico antes da busca. | entregue |
-| 6. Resiliência da indexação | 006 | 0.6.0 | Outbox entre o banco e o Kafka, novas tentativas com DLQ, reprocessar `FAILED` sem reenviar o arquivo, nova versão de documento. | — |
+| 6. Resiliência da indexação | 006 | 0.6.0 | Outbox entre o banco e o Kafka (o upload não depende do Kafka no ar) e reprocessar `FAILED` sem reenviar o arquivo. | — |
 | 7. Acabamento | 007 | 0.7.0 → 1.0.0 | Métricas e tracing, avaliação da qualidade das respostas, análise de dependências (OWASP) e qualidade (Sonar), README final. | — |
 
 ## Decisões por fatia
@@ -32,6 +32,11 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
   conversa própria, com dono, fontes e pergunta reescrita; as últimas 10
   mensagens entram na reescrita da pergunta e na resposta. A resposta em
   streaming continua no backlog.
+- **Fatia 6:** outbox no Postgres com um publicador por polling dentro da
+  aplicação, sem CDC (vira ADR); o documento só vira `QUEUED` quando o
+  evento é publicado; reprocesso só pelo dono, um documento por vez. DLQ,
+  tentativas sem bloquear a partição e nova versão de documento vão pro
+  backlog.
 
 ## Backlog
 
@@ -40,6 +45,12 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
   documentos e quando consultar outro sistema).
 - Busca híbrida (texto + vetor) e reranking.
 - OCR pra PDF escaneado.
+- Novas tentativas sem bloquear a partição (tópicos de espera) e DLQ pra
+  mensagem que esgota as tentativas. Hoje são 3 tentativas na própria
+  partição, e o documento vai pra `FAILED`.
+- Nova versão de documento: o mesmo documento (id e permissões) com um
+  arquivo novo, a busca usando a versão anterior até a nova ficar
+  indexada.
 - Retomar a indexação de onde parou (hoje, uma queda no meio gera todos os
   embeddings de novo).
 - Página web simples pra upload e pergunta.

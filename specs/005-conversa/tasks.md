@@ -86,6 +86,6 @@ Fim do bloco: D1 a D3 confirmadas, versão 0.5.0.
   **Confirmado pelo Andrews em 05/12/2026: "confirmado, pode afrouxar a
   D1".** A D1 passou a esperar a regra de trample e uma regra da etapa de
   first strike (spec 0.5.2), sem exigir a 702.7.
-- [ ] T403 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
+- [x] T403 (20cf959) Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   `docs/sdd.md`, README, CHANGELOG), `VERSION` 0.5.0, spec `congelada`
   com `implementacao: "0.5.0"`. Tag `v0.5.0`.
