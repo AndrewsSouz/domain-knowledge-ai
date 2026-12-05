@@ -230,7 +230,10 @@ Os três serviços no `docker-compose.yml` com `profiles: [observability]`,
 `mem_limit` em cada um, Grafana sem login (anônimo, só leitura, porta
 3000), Jaeger com armazenamento em memória (porta 16686, OTLP em 4318).
 `docker compose --profile observability up -d` sobe tudo; sem o perfil,
-nada muda.
+nada muda. Imagens: `prom/prometheus:v3.16.0`, `grafana/grafana:13.3.1`,
+`jaegertracing/jaeger:2.23.0`. Pro p50 e p95 do painel, `dka.indexing`,
+`dka.question.*` e as observações do LLM no Spring AI publicam os baldes
+do histograma (`management.metrics.distribution.percentiles-histogram`).
 
 ### 6.6 Alternativa registrada
 

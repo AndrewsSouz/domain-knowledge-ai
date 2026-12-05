@@ -6,6 +6,13 @@
 #   docker compose ps         status e healthcheck
 #   docker compose down       para (os dados ficam nos volumes)
 #   docker compose down -v    para e apaga os dados
+#
+# Perfil observability (spec 007, RF9): Prometheus, Grafana e Jaeger, fora do
+# compose padrão. A aplicação manda os traces pro Jaeger com
+# OTEL_EXPORT_ENABLED=true no .env.
+#
+#   docker compose --profile observability up -d    sobe tudo, com os três
+#   Grafana http://localhost:3000 · Jaeger http://localhost:16686 · Prometheus http://localhost:9090
 
 name: domain-knowledge-ai
 
@@ -101,6 +108,57 @@ services:
       timeout: 5s
       retries: 12
     mem_limit: 512m
+    restart: unless-stopped
+
+  # Métricas: lê o /actuator/prometheus da aplicação, que roda na máquina.
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: [observability]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      # Dados só pra demo: dois dias, sem volume (somem no down).
+      - --storage.tsdb.retention.time=2d
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    mem_limit: 256m
+    restart: unless-stopped
+
+  # Painel: abre direto no painel da aplicação, sem login (só leitura).
+  grafana:
+    image: grafana/grafana:13.3.1
+    profiles: [observability]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/dka.json
+      # Sem chamadas pra fora: estatísticas de uso e checagem de versão.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - jaeger
+    mem_limit: 256m
+    restart: unless-stopped
+
+  # Traces: recebe OTLP da aplicação (4318) e guarda em memória.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: [observability]
+    ports:
+      - "16686:16686" # interface web
+      - "4318:4318"   # OTLP por HTTP
+    mem_limit: 256m
     restart: unless-stopped
 
 volumes:

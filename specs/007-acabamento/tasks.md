@@ -64,7 +64,7 @@ Fim do bloco: métricas no `/actuator/prometheus`, um trace do upload ao
 - [x] T104 Métricas e observações da pergunta e da conversa
   (`dka.question.*`, `dka.questions`, `dka.llm.provider.refusals`). A3,
   A4, A6.
-- [ ] T105 Perfil `observability` do compose (Prometheus, Grafana com o
+- [x] T105 Perfil `observability` do compose (Prometheus, Grafana com o
   painel, Jaeger), `.env.example`, README e `docs/demo.http`.
 - [ ] T106 **D1:** painel e traces com o recorte 702; memória do perfil.
 - [ ] T107 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,

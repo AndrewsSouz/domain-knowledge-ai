@@ -70,6 +70,30 @@ docker compose up -d          # PostgreSQL, Kafka, storage S3 e MongoDB
 | PostgreSQL | `localhost:5432`, banco `dka` |
 | Kafka | `localhost:9092` |
 | MongoDB (conversas) | `localhost:27017`, banco `dka` (usuário e senha: `MONGODB_USER` / `MONGODB_PASSWORD` do `.env`) |
+| Métricas | http://localhost:8080/actuator/prometheus |
+
+**Métricas e traces (opcional).** Um perfil do compose sobe o Prometheus,
+o Grafana com um painel pronto (documentos por status, duração da
+indexação, outbox, perguntas por resultado, duração de cada etapa, tokens
+e recusas do provedor) e o Jaeger, que mostra os traces: o do upload segue
+pelo outbox e pelo Kafka até o fim da indexação, e o da pergunta tem um
+span por etapa. Com `OTEL_EXPORT_ENABLED=true` no `.env`, a aplicação manda
+os traces pro Jaeger; sem ele, gera e descarta. Cada linha de log de uma
+requisição leva o id do trace.
+
+```bash
+docker compose --profile observability up -d
+```
+
+| Serviço | Endereço |
+| --- | --- |
+| Grafana (painel, sem login) | http://localhost:3000 |
+| Jaeger (traces) | http://localhost:16686 |
+| Prometheus | http://localhost:9090 |
+
+O `/actuator` fica na porta da API, aberto como o health: o gateway só
+encaminha `/v1/**` (ADR 0011). Num deploy de verdade, o primeiro passo é
+uma porta de gerenciamento própria (`management.server.port`).
 
 **Chave do Gemini (opcional).** Os embeddings (vetores que representam o
 sentido de cada trecho) vêm do Gemini. Crie uma chave no
@@ -226,7 +250,8 @@ quinta, as perguntas ao LLM; a sexta, quem lê o quê: um documento só pros
 organizadores de um torneio e a mesma pergunta feita por três pessoas de
 grupos diferentes; a sétima, uma conversa com pergunta de continuação,
 comparada com a mesma pergunta avulsa; a oitava, o upload com o Kafka fora
-do ar e o reprocesso de um documento que falhou.
+do ar e o reprocesso de um documento que falhou; a nona, o painel e os
+traces com o perfil de observabilidade.
 
 O corpus da demo são as Comprehensive Rules de Magic: The Gathering
 (veja [docs/visao.md](docs/visao.md)). Baixe o PDF e o DOCX em

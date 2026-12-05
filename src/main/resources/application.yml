@@ -143,6 +143,15 @@ management:
         # Métricas pro Prometheus (spec 007, RF5), abertas como o health: o
         # gateway só encaminha /v1/** (ADR 0011).
         include: health,prometheus
+  metrics:
+    distribution:
+      # Baldes do histograma pro p50 e p95 no painel (spec 007, RF5): sem
+      # eles, o timer só publica contagem, soma e máximo.
+      percentiles-histogram:
+        dka.indexing: true
+        dka.question: true
+        gen_ai.client.operation: true
+        spring.ai.chat.client: true
   tracing:
     sampling:
       # Todo pedido vira trace: o volume é pequeno, e a amostra de 10% do

@@ -1,6 +1,7 @@
 # Roteiro da demo: fatia 1 (ingestão), fatia 2 (indexação e busca), fatia 3
 # (pergunta respondida pelo LLM), fatia 4 (permissão na recuperação), fatia
-# 5 (conversa) e fatia 6 (Kafka fora do ar e reprocesso).
+# 5 (conversa), fatia 6 (Kafka fora do ar e reprocesso) e fatia 7
+# (métricas e traces).
 #
 # Feito pra extensão REST Client do VS Code (humao.rest-client): cada bloco
 # separado por ### é uma requisição, com "Send Request" em cima. As
@@ -20,7 +21,8 @@
 # aplicação no meio da indexação. Parte 5: 23 a 28 (perguntas ao LLM,
 # fatia 3). Parte 6: 29 a 38 (quem lê o quê, fatia 4). Parte 7: 39 a 45
 # (conversa, fatia 5). Parte 8: 46 a 52 (Kafka fora e reprocesso, fatia 6).
-# As partes 3 a 8 estão no fim do arquivo.
+# Parte 9: 53 a 59 (métricas e traces, fatia 7). As partes 3 a 9 estão no
+# fim do arquivo.
 #
 # Cota do Gemini: com GEMINI_API_KEY no .env, todo upload é indexado de
 # verdade. As regras completas (requisições 2 e 13) levam ~9 min cada e
@@ -678,3 +680,95 @@ X-User-Groups: todos
 POST {{baseUrl}}/v1/documents/{{broken.response.body.$.id}}/reprocess
 X-User-Id: bia
 X-User-Groups: todos
+
+# ---------------------------------------------------------------------------
+# Parte 9: métricas e traces (fatia 7, D1).
+#
+# Antes:
+#   1. No .env: OTEL_EXPORT_ENABLED=true (os traces vão pro Jaeger).
+#   2. docker compose --profile observability up -d
+#   3. ./gradlew bootRun, com o LLM ligado (AI_CHAT_PROVIDER) e o recorte
+#      702 em docs/corpus (como na parte 8).
+#
+# Onde olhar:
+#   Grafana     http://localhost:3000 (abre no painel, sem login)
+#   Jaeger      http://localhost:16686, serviço domain-knowledge-ai
+#   Prometheus  http://localhost:9090
+#   Memória do perfil: docker stats --no-stream
+#
+# No log, cada linha de requisição leva o id do trace depois de [userId]:
+# copiar e colar na busca do Jaeger leva direto ao trace.
+# ---------------------------------------------------------------------------
+
+### 53. Upload do recorte 702 por outra pessoa (o duplicado é por dono).
+# No Jaeger, o trace do POST /v1/documents segue até o fim da indexação:
+# outbox publish, document-uploaded send, document-uploaded process, index
+# document, extract text, os lotes de embedding e write chunks.
+# @name observed
+POST {{baseUrl}}/v1/documents
+X-User-Id: obs
+X-User-Groups: todos
+Content-Type: multipart/form-data; boundary=dka-boundary
+
+--dka-boundary
+Content-Disposition: form-data; name="title"
+
+Regras 702 (observabilidade)
+--dka-boundary
+Content-Disposition: form-data; name="groups"
+
+todos
+--dka-boundary
+Content-Disposition: form-data; name="file"; filename="keyword-abilities-702.pdf"
+Content-Type: application/pdf
+
+< ./corpus/keyword-abilities-702.pdf
+--dka-boundary--
+
+### 54. Status até INDEXED. No painel: "Documentos por status" e a duração
+# da indexação.
+GET {{baseUrl}}/v1/documents/{{observed.response.body.$.id}}
+X-User-Id: obs
+X-User-Groups: todos
+
+### 55. Pergunta respondida. No painel: "Perguntas por minuto" com
+# standalone answered; no Jaeger, os spans do embedding, da busca e do LLM.
+POST {{baseUrl}}/v1/questions
+X-User-Id: obs
+X-User-Groups: todos
+Content-Type: application/json
+
+{ "question": "como funciona trample?" }
+
+### 56. Pergunta sem trecho acima do limiar: standalone below.threshold, e
+# o trace sem o span do LLM.
+POST {{baseUrl}}/v1/questions
+X-User-Id: obs
+X-User-Groups: todos
+Content-Type: application/json
+
+{ "question": "qual a receita de bolo de cenoura?" }
+
+### 57. Conversa nova.
+# @name observedConversation
+POST {{baseUrl}}/v1/conversations
+X-User-Id: obs
+X-User-Groups: todos
+
+### 58. Duas perguntas na conversa (mandar esta, depois a 59). O trace da
+# segunda tem question history, question rewrite, question embedding,
+# question retrieval e o LLM.
+POST {{baseUrl}}/v1/conversations/{{observedConversation.response.body.$.id}}/questions
+X-User-Id: obs
+X-User-Groups: todos
+Content-Type: application/json
+
+{ "question": "como funciona trample?" }
+
+### 59. A continuação, reescrita com o histórico.
+POST {{baseUrl}}/v1/conversations/{{observedConversation.response.body.$.id}}/questions
+X-User-Id: obs
+X-User-Groups: todos
+Content-Type: application/json
+
+{ "question": "e se ela também tiver first strike?" }

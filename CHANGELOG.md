@@ -22,6 +22,9 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   disse que os trechos não respondem"), a duração do histórico, da
   reescrita, do embedding e da busca, e as recusas do provedor do LLM por
   motivo. As tarefas agendadas não abrem trace.
+- Perfil `observability` do compose: Prometheus, Grafana com o painel da
+  aplicação (sem login, só leitura) e Jaeger; parte 9 do `docs/demo.http`
+  e a seção no README.
 
 ## [0.7.0] - 2026-12-05
 

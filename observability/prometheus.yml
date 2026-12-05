@@ -1,0 +1,11 @@
+# Prometheus do perfil observability (spec 007, RF9): lê as métricas da
+# aplicação, que roda fora do compose (./gradlew bootRun), na máquina.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: domain-knowledge-ai
+    metrics_path: /actuator/prometheus
+    static_configs:
+      # host.docker.internal aponta pra máquina (extra_hosts no compose).
+      - targets: ["host.docker.internal:8080"]
