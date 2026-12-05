@@ -13,7 +13,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
 - [x] T001 (f99702f) Revisão de todo o código (produção e testes) pelo
   `docs/boas-praticas.md`, com o levantamento por script dos sinais da §2;
   achados em `specs/007-acabamento/revisao.md` (plan §3). Sem código.
-- [ ] T002 Decisão dos achados de clareza (os 12 aprovados); as correções
+- [x] T002 (72814c4) Decisão dos achados de clareza (os 12 aprovados); as correções
   viram as tasks T003 a T011, uma por domínio (ou por achado grande).
 - [ ] T003 **R18 (bug):** `ShutdownAwareSleeperTest` espera a thread
   dormindo (`TIMED_WAITING`) antes do desligamento, sem `Thread.sleep`. A1.

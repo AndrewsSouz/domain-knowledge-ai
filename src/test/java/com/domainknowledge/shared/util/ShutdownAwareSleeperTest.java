@@ -2,6 +2,7 @@ package com.domainknowledge.shared.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.mock;
 
 import java.time.Duration;
@@ -24,18 +25,24 @@ class ShutdownAwareSleeperTest {
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(50));
     }
 
-    /** Uma espera de um minuto termina na hora quando a aplicação começa a desligar. */
+    /**
+     * Uma espera de um minuto termina na hora quando a aplicação começa a desligar. O desligamento
+     * só é disparado com a thread já dormindo ({@code TIMED_WAITING}); antes disso, a espera nem
+     * começaria, e o caso seria o do {@link #afterShutdownNoSleepStarts()}.
+     */
     @Test
     void shutdownWakesAPendingSleep() throws Exception {
-        CompletableFuture<Throwable> outcome = CompletableFuture.supplyAsync(() -> {
+        CompletableFuture<Throwable> outcome = new CompletableFuture<>();
+        Thread sleeping = new Thread(() -> {
             try {
                 sleeper.sleep(Duration.ofMinutes(1));
-                return null;
+                outcome.complete(null);
             } catch (InterruptedException e) {
-                return e;
+                outcome.complete(e);
             }
         });
-        Thread.sleep(100);
+        sleeping.start();
+        await().atMost(Duration.ofSeconds(2)).until(() -> sleeping.getState() == Thread.State.TIMED_WAITING);
 
         sleeper.onApplicationEvent(new ContextClosedEvent(mock(ApplicationContext.class)));
 
