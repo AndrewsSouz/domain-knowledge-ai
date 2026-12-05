@@ -3,6 +3,7 @@ package com.domainknowledge.chat.service;
 import com.domainknowledge.chat.exception.UnreadableRewriteException;
 import com.domainknowledge.chat.model.HistoryMessage;
 import com.domainknowledge.chat.model.RewrittenQuestion;
+import com.domainknowledge.chat.util.TokenUsage;
 import com.domainknowledge.retrieval.model.SearchRequest;
 import com.domainknowledge.shared.util.DurationFormat;
 import java.io.IOException;
@@ -80,7 +81,7 @@ public class QuestionRewriter {
         }
         log.info("Pergunta reescrita (caracteres: {} → {}, histórico: {} mensagens, LLM {}, {})",
                 question.length(), text.length(), history.size(), DurationFormat.format(took),
-                QuestionAnsweringService.usage(response));
+                TokenUsage.describe(response));
         return RewrittenQuestion.builder().text(text).build();
     }
 

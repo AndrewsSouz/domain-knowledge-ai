@@ -30,7 +30,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
 - [x] T007 (c8eaaeb) **R03, R04, R21, R22:** `ingestion` e `document`: `!= FAILED` no
   lugar do conjunto, comentário impessoal, nulo vira vazio nos records
   (`Caller`, `UploadRequest`, `NewDocument`), comentários desatualizados.
-- [ ] T008 **R06:** `DocumentIndexer` vira uma classe só (sem o
+- [x] T008 (9803c3d) **R06:** `DocumentIndexer` vira uma classe só (sem o
   `EmbeddingIndexer`).
 - [ ] T009 **R09:** `chat.util.TokenUsage.describe` no lugar do estático
   do `QuestionAnsweringService`; `PromptBuilder.history` documentado pro

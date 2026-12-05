@@ -76,6 +76,10 @@ public class PromptBuilder {
      * As mensagens anteriores, da mais antiga pra mais nova. As citações
      * {@code [n]} das respostas antigas saem: apontavam pros trechos daquela
      * pergunta, e aqui se confundiriam com os numerados agora.
+     *
+     * <p>Também monta o histórico do prompt da reescrita
+     * ({@link QuestionRewriter}): as duas chamadas ao LLM veem a conversa do
+     * mesmo jeito.
      */
     static String history(List<HistoryMessage> history) {
         if (history.isEmpty()) {

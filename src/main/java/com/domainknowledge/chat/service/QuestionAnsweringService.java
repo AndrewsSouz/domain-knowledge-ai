@@ -6,6 +6,7 @@ import com.domainknowledge.chat.model.AnswerSource;
 import com.domainknowledge.chat.model.LlmAnswer;
 import com.domainknowledge.chat.model.QuestionRequest;
 import com.domainknowledge.chat.model.QuestionResult;
+import com.domainknowledge.chat.util.TokenUsage;
 import com.domainknowledge.indexing.model.SimilarChunk;
 import com.domainknowledge.infrastructure.ai.converter.PortableOutputConverter;
 import com.domainknowledge.retrieval.model.RelevantChunks;
@@ -26,7 +27,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.AdvisorParams;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ResponseEntity;
-import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
@@ -105,7 +105,7 @@ public class QuestionAnsweringService {
         if (answer == null || (answer.answered() && (answer.answer() == null || answer.answer().isBlank()))) {
             throw new UnreadableAnswerException("O LLM respondeu sem o texto da resposta");
         }
-        String usage = usage(response.response());
+        String usage = TokenUsage.describe(response.response());
         if (!answer.answered()) {
             log.info("LLM disse que os trechos não respondem ({}, LLM {}, {})",
                     steps, DurationFormat.format(llm), usage);
@@ -168,14 +168,6 @@ public class QuestionAnsweringService {
                 .score(chunk.score())
                 .content(chunk.content())
                 .build();
-    }
-
-    static String usage(ChatResponse response) {
-        Usage usage = response == null ? null : response.getMetadata().getUsage();
-        if (usage == null) {
-            return "tokens: ?";
-        }
-        return "tokens: %s de entrada e %s de saída".formatted(usage.getPromptTokens(), usage.getCompletionTokens());
     }
 
     /**
