@@ -12,6 +12,7 @@ import com.domainknowledge.infrastructure.ai.model.GeminiErrorDetail;
 import com.domainknowledge.infrastructure.ai.translator.GeminiErrorReader;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import lombok.Builder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -126,8 +127,8 @@ public class GeminiEmbeddingIntegration implements EmbeddingIntegration {
     }
 
     private static EmbeddingException translate(RestClientResponseException e) {
-        ErrorBody error = errorBody(e);
-        List<GeminiErrorDetail> details = error == null ? List.of() : error.details();
+        Optional<ErrorBody> error = errorBody(e);
+        List<GeminiErrorDetail> details = error.map(ErrorBody::details).orElse(List.of());
         int status = e.getStatusCode().value();
         if (status == HttpStatus.TOO_MANY_REQUESTS.value()) {
             if (GeminiErrorReader.isDailyQuota(details)) {
@@ -142,18 +143,17 @@ public class GeminiEmbeddingIntegration implements EmbeddingIntegration {
         if (GeminiErrorReader.isInvalidKey(details)) {
             return new EmbeddingRequestException("Chave da API do Gemini inválida; confira a GEMINI_API_KEY", e);
         }
-        String message = error != null && error.message() != null ? error.message() : e.getStatusText();
+        String message = error.map(ErrorBody::message).orElse(e.getStatusText());
         return new EmbeddingRequestException(
                 "Provedor de embedding recusou o pedido (%d): %s".formatted(status, message), e);
     }
 
-    /** Corpo de erro padrão do Google ({@code google.rpc.Status}); nulo se não for JSON. */
-    private static ErrorBody errorBody(RestClientResponseException e) {
+    /** Corpo de erro padrão do Google ({@code google.rpc.Status}); vazio se não for JSON. */
+    private static Optional<ErrorBody> errorBody(RestClientResponseException e) {
         try {
-            ErrorResponse response = e.getResponseBodyAs(ErrorResponse.class);
-            return response == null ? null : response.error();
+            return Optional.ofNullable(e.getResponseBodyAs(ErrorResponse.class)).map(ErrorResponse::error);
         } catch (RuntimeException notJson) {
-            return null;
+            return Optional.empty();
         }
     }
 

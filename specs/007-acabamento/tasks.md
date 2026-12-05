@@ -32,7 +32,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
   (`Caller`, `UploadRequest`, `NewDocument`), comentários desatualizados.
 - [x] T008 (9803c3d) **R06:** `DocumentIndexer` vira uma classe só (sem o
   `EmbeddingIndexer`).
-- [ ] T009 **R09:** `chat.util.TokenUsage.describe` no lugar do estático
+- [x] T009 (e695b35) **R09:** `chat.util.TokenUsage.describe` no lugar do estático
   do `QuestionAnsweringService`; `PromptBuilder.history` documentado pro
   uso da reescrita.
 - [ ] T010 **R15, R16:** `errorBody` devolve `Optional`; `DurationFormat`

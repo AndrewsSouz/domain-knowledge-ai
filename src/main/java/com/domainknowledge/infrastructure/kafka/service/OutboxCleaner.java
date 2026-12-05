@@ -2,6 +2,7 @@ package com.domainknowledge.infrastructure.kafka.service;
 
 import com.domainknowledge.infrastructure.kafka.config.OutboxProperties;
 import com.domainknowledge.infrastructure.kafka.repository.OutboxRepository;
+import com.domainknowledge.shared.util.DurationFormat;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,8 +27,8 @@ public class OutboxCleaner {
     public void cleanUp() {
         int deleted = repository.deletePublishedBefore(clock.instant().minus(properties.retention()));
         if (deleted > 0) {
-            log.info("Outbox: {} eventos publicados há mais de {} dias apagados",
-                    deleted, properties.retention().toDays());
+            log.info("Outbox: {} eventos publicados há mais de {} apagados",
+                    deleted, DurationFormat.format(properties.retention()));
         }
     }
 }
