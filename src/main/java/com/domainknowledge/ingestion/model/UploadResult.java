@@ -11,7 +11,7 @@ public sealed interface UploadResult {
 
     Document document();
 
-    /** Documento novo, ou duplicado em {@code RECEIVED}/{@code FAILED} que voltou pra fila. */
+    /** Documento novo, ou duplicado em {@code FAILED} que voltou pra fila. */
     record Accepted(Document document) implements UploadResult {
     }
 

@@ -10,7 +10,8 @@ import lombok.Builder;
  * no banco (arquitetura §5). Leva só a referência ao arquivo, nunca o
  * conteúdo (ADR 0004). É o contrato entre o upload e a indexação.
  *
- * @param eventId pra rastreio e idempotência
+ * @param eventId pra rastreio; a idempotência vem do status do documento
+ *                (spec 001, RF6)
  * @param sha256  o consumidor confere se o arquivo baixado é o mesmo que subiu
  */
 @Builder

@@ -10,12 +10,12 @@ import lombok.Builder;
  *
  * @param id     o identificador da pessoa ({@code X-User-Id})
  * @param groups os grupos dela, normalizados ({@code X-User-Groups}); vazio
- *               se ela não está em grupo nenhum
+ *               (ou nulo) se ela não está em grupo nenhum
  */
 @Builder
 public record Caller(String id, Set<String> groups) {
 
     public Caller {
-        groups = Set.copyOf(groups);
+        groups = groups == null ? Set.of() : Set.copyOf(groups);
     }
 }

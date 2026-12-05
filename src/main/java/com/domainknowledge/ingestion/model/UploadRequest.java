@@ -10,8 +10,8 @@ import org.springframework.core.io.InputStreamSource;
  *
  * @param title   opcional; sem título, vale o nome do arquivo
  * @param caller  quem está enviando: vira o dono (spec 004, RF2)
- * @param groups  grupos que podem ler, como vieram no pedido; nulo ou vazio,
- *                só o dono lê
+ * @param groups  grupos que podem ler, como vieram no pedido; vazio (ou
+ *                nulo), só o dono lê
  * @param content abre um stream novo a cada leitura (o {@code MultipartFile}
  *                implementa {@link InputStreamSource}), porque o conteúdo é
  *                lido três vezes: detectar o tipo, calcular o hash e gravar
@@ -19,4 +19,8 @@ import org.springframework.core.io.InputStreamSource;
 @Builder
 public record UploadRequest(String originalFilename, String title, long sizeBytes, InputStreamSource content,
         Caller caller, List<String> groups) {
+
+    public UploadRequest {
+        groups = groups == null ? List.of() : List.copyOf(groups);
+    }
 }

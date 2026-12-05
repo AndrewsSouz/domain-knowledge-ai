@@ -34,7 +34,8 @@ public class DocumentIndexingService {
     public void index(DocumentUploadedEvent event) {
         Document document = documents.getById(event.documentId());
         if (document.getVersion() != event.version()) {
-            // Evento de outra versão do documento (fatia 6). Por enquanto não acontece.
+            // Evento de outra versão do documento. Não acontece enquanto nova versão
+            // do mesmo documento estiver no backlog (roadmap).
             log.warn("Evento da versão {} ignorado: o documento está na versão {}",
                     event.version(), document.getVersion());
             return;

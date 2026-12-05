@@ -6,7 +6,7 @@ package com.domainknowledge.document.model;
  */
 public enum DocumentStatus {
 
-    /** Original no storage e registro no banco; evento ainda não confirmado pelo Kafka. */
+    /** Original no storage e registro no banco; evento esperando no outbox. */
     RECEIVED,
 
     /** Evento publicado; esperando o consumidor. */

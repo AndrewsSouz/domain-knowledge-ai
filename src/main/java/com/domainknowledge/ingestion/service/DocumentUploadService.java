@@ -4,7 +4,6 @@ import static com.domainknowledge.document.model.DocumentStatus.FAILED;
 
 import com.domainknowledge.document.exception.DuplicateDocumentException;
 import com.domainknowledge.document.model.Document;
-import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.model.NewDocument;
 import com.domainknowledge.document.service.DocumentQueryService;
 import com.domainknowledge.infrastructure.storage.model.ObjectUpload;
@@ -24,7 +23,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -48,13 +46,6 @@ import org.springframework.util.StringUtils;
 @Service
 @RequiredArgsConstructor
 public class DocumentUploadService {
-
-    /**
-     * Duplicado nesses estados volta pra fila (spec 006, RF7): a indexação
-     * falhou. Um {@code RECEIVED} já tem o evento esperando no outbox e
-     * responde como os outros estados do caminho, sem evento novo.
-     */
-    private static final Set<DocumentStatus> REQUEUEABLE = Set.of(FAILED);
 
     /** Spec 004, RF2. */
     static final int MAX_GROUPS = 20;
@@ -99,7 +90,7 @@ public class DocumentUploadService {
 
     /** Normalizados, dentro dos limites, e só os que a pessoa tem. */
     private static List<String> groupsOf(UploadRequest request) {
-        SortedSet<String> groups = GroupNames.normalize(request.groups() == null ? List.of() : request.groups());
+        SortedSet<String> groups = GroupNames.normalize(request.groups());
         if (groups.size() > MAX_GROUPS) {
             throw new InvalidGroupsException("No máximo %d grupos por documento".formatted(MAX_GROUPS));
         }
@@ -137,7 +128,7 @@ public class DocumentUploadService {
                     .build());
         } catch (DuplicateDocumentException e) {
             // Outra requisição com o mesmo arquivo registrou primeiro. O objeto
-            // que gravamos acima fica órfão (inofensivo).
+            // gravado acima fica órfão (inofensivo).
             Document winner = documents.findBySha256AndOwner(sha256, request.caller().id()).orElseThrow();
             log.info("Upload concorrente do mesmo arquivo; usando o documento {}, já registrado", winner.getId());
             return handleDuplicate(winner);
@@ -146,8 +137,13 @@ public class DocumentUploadService {
         return new UploadResult.Accepted(document);
     }
 
+    /**
+     * Só o duplicado em {@code FAILED} volta pra fila (spec 006, RF7): a
+     * indexação falhou. Um {@code RECEIVED} já tem o evento esperando no
+     * outbox e responde como os outros estados do caminho, sem evento novo.
+     */
     private UploadResult handleDuplicate(Document existing) {
-        if (!REQUEUEABLE.contains(existing.getStatus())) {
+        if (existing.getStatus() != FAILED) {
             log.info("Arquivo já enviado; o documento está {} e nada foi publicado", existing.getStatus());
             return new UploadResult.AlreadyExists(existing);
         }

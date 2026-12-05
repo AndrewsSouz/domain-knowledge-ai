@@ -56,7 +56,7 @@ public class Document implements Persistable<UUID> {
 
     private String storageKey;
 
-    /** Versão do documento (fatia 6: nova versão do mesmo documento). Não é lock otimista. */
+    /** Versão do documento (sempre 1; nova versão do mesmo documento está no backlog). Não é lock otimista. */
     private int version;
 
     @Enumerated(EnumType.STRING)
@@ -100,7 +100,7 @@ public class Document implements Persistable<UUID> {
                 .sha256(data.sha256())
                 .storageKey(data.storageKey())
                 .uploadedBy(data.uploadedBy())
-                .groups(data.groups() == null ? List.of() : List.copyOf(data.groups()))
+                .groups(data.groups())
                 .version(1)
                 .status(DocumentStatus.RECEIVED)
                 .createdAt(at)
