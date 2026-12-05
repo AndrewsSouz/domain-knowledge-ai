@@ -10,6 +10,8 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Spec 004 (fatia 4, permissão na recuperação): cada documento diz quais
   grupos podem lê-lo, a identidade vem do gateway por cabeçalho, e a busca
   filtra os trechos permitidos antes do top-k e do LLM.
+- Plan e tasks da spec 004; ADR 0011 (identidade e grupos pelo cabeçalho
+  do gateway, sem autenticação na aplicação).
 
 ### Alterado
 
