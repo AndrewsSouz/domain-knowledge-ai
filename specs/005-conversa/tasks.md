@@ -34,7 +34,7 @@ Fim do bloco: a conversa grava, acrescenta pares e expira.
 Fim do bloco: a pessoa conversa, com o histórico na resposta (ainda sem
 reescrita).
 
-- [ ] T201 `ConversationService` (criar, ler, listar),
+- [x] T201 (a896512) `ConversationService` (criar, ler, listar),
   `ConversationController` (`POST` e `GET /v1/conversations`, `GET
   /{id}`), `ConversationNotFoundException` (`404`, também pra alheia),
   `conversationId` no MDC e no padrão do log. A6, A9.

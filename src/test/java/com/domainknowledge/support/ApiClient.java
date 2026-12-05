@@ -1,5 +1,6 @@
 package com.domainknowledge.support;
 
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -41,8 +42,15 @@ public final class ApiClient {
         return base(port).build();
     }
 
+    /**
+     * Com o cliente HTTP do JDK, explícito. Sem isso, o Spring escolhe o
+     * Apache HttpClient 5 (que vem com o SDK da AWS), e a estratégia padrão
+     * dele repete sozinha a requisição que volta {@code 503} ou {@code 429},
+     * POST inclusive: o teste veria a segunda resposta, não a do servidor.
+     */
     private static RestClient.Builder base(int port) {
         return RestClient.builder()
+                .requestFactory(new JdkClientHttpRequestFactory())
                 .baseUrl("http://localhost:" + port)
                 .defaultStatusHandler(status -> true, (request, response) -> { });
     }

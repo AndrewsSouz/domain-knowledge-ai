@@ -1,11 +1,13 @@
 package com.domainknowledge.chat.service;
 
+import com.domainknowledge.chat.model.HistoryMessage;
 import com.domainknowledge.indexing.model.SimilarChunk;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.springframework.ai.chat.prompt.PromptTemplate;
@@ -21,8 +23,9 @@ import org.springframework.stereotype.Component;
  *   <li><b>instruções de sistema</b> (<i>system prompt</i>): como o modelo
  *       deve se comportar; responder só com os trechos, citar, dizer que não
  *       sabe;</li>
- *   <li><b>mensagem do usuário</b>: a pergunta e os trechos, numerados a
- *       partir de 1, com o título do documento e as páginas.</li>
+ *   <li><b>mensagem do usuário</b>: numa conversa, as mensagens anteriores
+ *       (spec 005, RF4); depois a pergunta e os trechos, numerados a partir
+ *       de 1, com o título do documento e as páginas.</li>
  * </ul>
  *
  * <p>Os textos ficam em {@code src/main/resources/prompts/}, versionados e
@@ -31,6 +34,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class PromptBuilder {
+
+    /** Citação {@code [n]} de uma resposta, com o espaço antes dela. */
+    private static final Pattern CITATION = Pattern.compile("\\s*\\[\\d+]");
 
     private final String system;
     private final PromptTemplate user;
@@ -51,10 +57,34 @@ public class PromptBuilder {
      * não quebra nada.
      */
     public String user(String question, List<SimilarChunk> excerpts) {
+        return user(question, excerpts, List.of());
+    }
+
+    /**
+     * A mensagem do usuário com o histórico da conversa antes da pergunta. Sem
+     * histórico, é igual à da pergunta avulsa. O histórico vai aqui, e não nas
+     * instruções de sistema: é dado, como os trechos (regra 6).
+     */
+    public String user(String question, List<SimilarChunk> excerpts, List<HistoryMessage> history) {
         String numbered = IntStream.range(0, excerpts.size())
                 .mapToObj(i -> excerpt(i + 1, excerpts.get(i)))
                 .collect(Collectors.joining("\n\n"));
-        return user.render(Map.of("question", question, "excerpts", numbered));
+        return user.render(Map.of("history", history(history), "question", question, "excerpts", numbered));
+    }
+
+    /**
+     * As mensagens anteriores, da mais antiga pra mais nova. As citações
+     * {@code [n]} das respostas antigas saem: apontavam pros trechos daquela
+     * pergunta, e aqui se confundiriam com os numerados agora.
+     */
+    private static String history(List<HistoryMessage> history) {
+        if (history.isEmpty()) {
+            return "";
+        }
+        return history.stream()
+                .map(message -> (message.role() == HistoryMessage.Role.USER ? "User: " : "Assistant: ")
+                        + CITATION.matcher(message.content()).replaceAll(""))
+                .collect(Collectors.joining("\n\n", "Conversation so far (oldest first):\n\n", "\n\n"));
     }
 
     private static String excerpt(int number, SimilarChunk chunk) {

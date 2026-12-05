@@ -90,7 +90,7 @@ class QuestionControllerTest {
 
     @Test
     void notFoundIsStill200() {
-        when(questions.answer(any(), any())).thenReturn(QuestionResult.notFound());
+        when(questions.answer(any(QuestionRequest.class), any())).thenReturn(QuestionResult.notFound());
 
         MvcTestResult result = post("""
                 {"question": "receita de bolo de cenoura"}""");
@@ -122,7 +122,7 @@ class QuestionControllerTest {
     /** A4: {@code topK} fora da faixa → 400 com o máximo. */
     @Test
     void topKOutOfRangeAnswers400() {
-        when(questions.answer(any(), any())).thenThrow(new InvalidSearchException("O topK deve ficar entre 1 e 20"));
+        when(questions.answer(any(QuestionRequest.class), any())).thenThrow(new InvalidSearchException("O topK deve ficar entre 1 e 20"));
 
         MvcTestResult result = post("""
                 {"question": "trample", "topK": 0}""");
@@ -134,7 +134,7 @@ class QuestionControllerTest {
     /** A6: limite longo do provedor → 503 com Retry-After em segundos inteiros, pra cima. */
     @Test
     void rateLimitedAnswers503WithRetryAfter() {
-        when(questions.answer(any(), any())).thenThrow(new ChatRateLimitedException(Duration.ofMillis(33_200), null));
+        when(questions.answer(any(QuestionRequest.class), any())).thenThrow(new ChatRateLimitedException(Duration.ofMillis(33_200), null));
 
         MvcTestResult result = post("""
                 {"question": "trample"}""");
@@ -146,7 +146,7 @@ class QuestionControllerTest {
 
     @Test
     void dailyQuotaAnswers503() {
-        when(questions.answer(any(), any())).thenThrow(new ChatQuotaExhaustedException(null));
+        when(questions.answer(any(QuestionRequest.class), any())).thenThrow(new ChatQuotaExhaustedException(null));
 
         MvcTestResult result = post("""
                 {"question": "trample"}""");
@@ -158,7 +158,7 @@ class QuestionControllerTest {
 
     @Test
     void providerDownAnswers503() {
-        when(questions.answer(any(), any())).thenThrow(new ChatUnavailableException(new RuntimeException("timeout")));
+        when(questions.answer(any(QuestionRequest.class), any())).thenThrow(new ChatUnavailableException(new RuntimeException("timeout")));
 
         MvcTestResult result = post("""
                 {"question": "trample"}""");
@@ -170,7 +170,7 @@ class QuestionControllerTest {
     /** A6: resposta fora do formato → 502. */
     @Test
     void unreadableAnswerAnswers502() {
-        when(questions.answer(any(), any())).thenThrow(new UnreadableAnswerException("JSON inválido"));
+        when(questions.answer(any(QuestionRequest.class), any())).thenThrow(new UnreadableAnswerException("JSON inválido"));
 
         MvcTestResult result = post("""
                 {"question": "trample"}""");

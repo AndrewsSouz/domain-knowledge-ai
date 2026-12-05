@@ -1,9 +1,12 @@
 package com.domainknowledge.conversation.controller;
 
+import com.domainknowledge.chat.model.QuestionRequest;
+import com.domainknowledge.conversation.model.ConversationQuestionResult;
 import com.domainknowledge.conversation.model.ConversationResponse;
 import com.domainknowledge.conversation.model.ConversationSummary;
 import com.domainknowledge.conversation.service.ConversationService;
 import com.domainknowledge.shared.model.Caller;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
@@ -14,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -55,5 +59,16 @@ class ConversationController {
     @GetMapping("/{id}")
     ConversationResponse get(@PathVariable UUID id, Caller caller) {
         return ConversationResponse.from(conversations.get(id, caller));
+    }
+
+    /**
+     * Pergunta na conversa (spec 005, RF2). O mesmo corpo da pergunta avulsa
+     * ({@code POST /v1/questions}); a resposta traz também a pergunta
+     * reescrita.
+     */
+    @PostMapping("/{id}/questions")
+    ConversationQuestionResult ask(@PathVariable UUID id, @Valid @RequestBody QuestionRequest request,
+            Caller caller) {
+        return conversations.ask(id, request, caller);
     }
 }

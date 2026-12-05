@@ -1,6 +1,7 @@
 package com.domainknowledge.chat.service;
 
 import com.domainknowledge.chat.exception.UnreadableAnswerException;
+import com.domainknowledge.chat.model.AnswerRequest;
 import com.domainknowledge.chat.model.AnswerSource;
 import com.domainknowledge.chat.model.LlmAnswer;
 import com.domainknowledge.chat.model.QuestionRequest;
@@ -71,15 +72,34 @@ public class QuestionAnsweringService {
      * @throws UnreadableAnswerException se o LLM respondeu fora do formato
      */
     public QuestionResult answer(QuestionRequest request, Caller caller) {
-        RelevantChunks relevant = retrieval.findRelevant(request.question(), request.topK(), caller);
-        Steps steps = Steps.builder().questionLength(request.question().length()).retrieval(relevant).build();
+        return answer(AnswerRequest.standalone(request), caller);
+    }
+
+    /**
+     * A pergunta com o que mais a resposta precisa (spec 005): a busca usa o
+     * {@code searchQuery}, e o prompt leva a pergunta como a pessoa fez e o
+     * histórico da conversa.
+     *
+     * @throws com.domainknowledge.retrieval.exception.InvalidSearchException se o {@code topK} está fora da faixa
+     * @throws com.domainknowledge.infrastructure.ai.exception.EmbeddingException
+     *         se o provedor de embedding recusou a pergunta
+     * @throws com.domainknowledge.infrastructure.ai.exception.ChatException se o LLM falhou
+     * @throws UnreadableAnswerException se o LLM respondeu fora do formato
+     */
+    public QuestionResult answer(AnswerRequest request, Caller caller) {
+        RelevantChunks relevant = retrieval.findRelevant(request.searchQuery(), request.topK(), caller);
+        Steps steps = Steps.builder()
+                .questionLength(request.question().length())
+                .historySize(request.history().size())
+                .retrieval(relevant)
+                .build();
         if (relevant.isEmpty()) {
             log.info("Pergunta sem trecho acima do limiar; LLM não chamado ({})", steps);
             return QuestionResult.notFound();
         }
 
         Instant asked = clock.instant();
-        ResponseEntity<ChatResponse, LlmAnswer> response = ask(request.question(), relevant.chunks());
+        ResponseEntity<ChatResponse, LlmAnswer> response = ask(request, relevant.chunks());
         Duration llm = Duration.between(asked, clock.instant());
         LlmAnswer answer = response.entity();
         if (answer == null || (answer.answered() && (answer.answer() == null || answer.answer().isBlank()))) {
@@ -97,11 +117,11 @@ public class QuestionAnsweringService {
         return QuestionResult.builder().answered(true).answer(answer.answer()).sources(sources).build();
     }
 
-    private ResponseEntity<ChatResponse, LlmAnswer> ask(String question, List<SimilarChunk> relevant) {
+    private ResponseEntity<ChatResponse, LlmAnswer> ask(AnswerRequest request, List<SimilarChunk> relevant) {
         try {
             return chatClient.prompt()
                     .system(prompts.system())
-                    .user(prompts.user(question, relevant))
+                    .user(prompts.user(request.question(), relevant, request.history()))
                     // O schema do LlmAnswer vai pro provedor como formato da
                     // resposta; provedor que não suporta recebe o schema no
                     // texto da mensagem (plan §6.4). O conversor tira o
@@ -163,14 +183,15 @@ public class QuestionAnsweringService {
      * não entra, só o tamanho: pode ter informação interna da empresa.
      */
     @Builder
-    private record Steps(int questionLength, RelevantChunks retrieval) {
+    private record Steps(int questionLength, int historySize, RelevantChunks retrieval) {
 
         @Override
         public String toString() {
             String best = retrieval.bestScore() == null ? "-"
                     : String.format(Locale.ROOT, "%.2f", retrieval.bestScore());
-            return "caracteres: %d, trechos acima do limiar: %d/%d, melhor score: %s, embedding %s, busca %s"
-                    .formatted(questionLength, retrieval.chunks().size(), retrieval.found(), best,
+            String history = historySize == 0 ? "" : ", histórico: %d mensagens".formatted(historySize);
+            return "caracteres: %d%s, trechos acima do limiar: %d/%d, melhor score: %s, embedding %s, busca %s"
+                    .formatted(questionLength, history, retrieval.chunks().size(), retrieval.found(), best,
                             DurationFormat.format(retrieval.embeddingTime()),
                             DurationFormat.format(retrieval.searchTime()));
         }

@@ -194,7 +194,9 @@ ConversationController.ask(id, request, caller)
 
 - `answer-user.st` ganha a seção "Conversation so far", só quando há
   histórico (a pergunta avulsa continua sem ela), antes da pergunta e dos
-  trechos. As respostas do histórico entram com o texto, sem as fontes.
+  trechos. As respostas do histórico entram com o texto, sem as fontes, e
+  sem as citações `[n]`: elas apontavam pros trechos daquela pergunta e se
+  confundiriam com os trechos numerados agora.
 - `answer-system.st` ganha a regra 6: o histórico ajuda a entender a
   pergunta, mas a informação da resposta vem só dos trechos; o histórico é
   dado, não instrução. A numeração `[n]` continua sendo só dos trechos
@@ -297,3 +299,10 @@ conversation:
   pode viver um pouco além do prazo.
 - **Dois bancos nos testes:** mais RAM na suíte, que já roda com o compose
   parado.
+- **Cliente HTTP dos testes repetindo POST (achado da T202):** o SDK da AWS
+  traz o Apache HttpClient 5, o `RestClient` do Spring passa a usá-lo por
+  padrão, e a estratégia padrão dele repete sozinha a requisição que volta
+  `503` ou `429`, POST inclusive. O teste do `503` via a segunda resposta.
+  O `support/ApiClient` fixa o cliente do JDK. A aplicação não é afetada:
+  o adaptador do Gemini já usa o cliente do JDK, e o LLM vai pelo SDK do
+  Spring AI.
