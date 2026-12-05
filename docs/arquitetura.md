@@ -16,9 +16,9 @@ Boot** (ADR 0002), não serviços separados. O esboço inicial está em
 | `DocumentIndexingService` | assíncrono | Assume o documento, chama extração, chunking, embeddings e gravação dos vetores, marca o resultado. |
 | `TextExtractor` / `TextChunker` | assíncrono | Texto do arquivo, página a página (Tika) / divisão em trechos. Separados pra permitir OCR no futuro. |
 | `EmbeddingService` + `EmbeddingIntegration` | assíncrono e consulta | Regra de embedding (lote, limite do provedor) / adaptador do provedor de IA. |
-| `ChunkRepository` + `ChunkQueryService` | assíncrono e consulta | Grava os trechos com os vetores e busca por similaridade (pgvector, ADR 0003 e 0008). Outros pacotes leem pelo `ChunkQueryService`. |
+| `ChunkRepository` + `ChunkQueryService` | assíncrono e consulta | Grava os trechos com os vetores e busca por similaridade só entre os documentos que a pessoa lê (pgvector, ADR 0003 e 0008; filtro no §3). Outros pacotes leem pelo `ChunkQueryService`. |
 | `S3Integration` | os dois | Grava o original no upload; lê no processamento (ADR 0005). |
-| `DocumentRepository` + `DocumentLifecycle` + `DocumentQueryService` | os dois | Metadados e ciclo de vida. O `DocumentLifecycle` é a única porta pra mudar status; o `DocumentQueryService`, pra ler. |
+| `DocumentRepository` + `DocumentLifecycle` + `DocumentQueryService` | os dois | Metadados e ciclo de vida. O `DocumentLifecycle` é a única porta pra mudar status; o `DocumentQueryService`, pra ler: a API só vê o que a pessoa lê, e o documento alheio dá `404`, como o que não existe. |
 | `RetrievalService` | consulta | Recuperação sem LLM: embedding da pergunta, top-k e limiar de similaridade. Atende o `POST /v1/search` e o `chat` (§3, ADR 0010). |
 | `QuestionAnsweringService` + `ChatClient` | consulta | Pede os trechos relevantes ao `RetrievalService`, monta o prompt, chama o LLM pelo `ChatClient` do Spring AI e devolve a resposta com as fontes (§3, ADR 0009). |
 
@@ -109,7 +109,7 @@ flowchart LR
     qc --> qa[QuestionAnsweringService]
     qa -->|"1. trechos relevantes"| ret["RetrievalService<br/>(aplica o limiar)"]
     ret -->|"embed pergunta"| emb[EmbeddingService]
-    ret -->|"top-k<br/>(+ filtro de permissão, fatia 4)"| vdb[ChunkQueryService]
+    ret -->|"top-k entre os<br/>trechos permitidos"| vdb[ChunkQueryService]
     vdb --> pgv[("PostgreSQL + pgvector")]
     qa -->|"2. monta prompt<br/>só com os trechos"| pb[PromptBuilder]
     qa -->|"3. gera resposta"| chat[ChatClient]
@@ -122,6 +122,15 @@ A recuperação (passo 1) é o domínio `retrieval`, que já existia na fatia 2
 como busca semântica sem LLM (`POST /v1/search`); o prompt e o LLM ficam
 no domínio `chat`, que pede os trechos ao `retrieval` e não sabe como
 foram achados (ADR 0010).
+
+O filtro de permissão fica na consulta ao banco, antes do top-k (spec
+004): só entram trechos de documentos de que a pessoa é dona ou de cujos
+grupos participa. Filtrar a resposta depois não serviria, porque o LLM já
+teria lido o trecho proibido. E filtrar só depois de achar os *k* mais
+parecidos devolveria menos de *k* quando parte deles fosse proibida. Com o
+índice HNSW, a consulta liga a busca iterativa do pgvector
+(`hnsw.iterative_scan = strict_order`): o índice continua andando no grafo
+até completar os *k* entre os permitidos.
 
 Sem trecho acima do limiar de similaridade, a resposta é "não encontrei isso
 nos documentos", sem chamar o LLM. Isso evita resposta inventada e economiza

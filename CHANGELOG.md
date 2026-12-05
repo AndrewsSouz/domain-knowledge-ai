@@ -23,6 +23,12 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Upload com `groups` (campo repetido ou com vírgulas): quem envia vira o
   dono e só pode dar acesso a grupos de que participa (`403` dizendo
   qual); até 20 grupos, nome com até 100 caracteres (`400`).
+- Listagem, `GET` e trechos de documento só do que a pessoa lê: o dono ou
+  quem participa de algum dos grupos. Documento alheio dá `404`, igual a
+  um id que não existe.
+- Busca e pergunta só com trechos de documentos que a pessoa lê. O filtro
+  fica na consulta ao banco, antes do top-k e do LLM, e com a busca
+  iterativa do pgvector o top-k continua cheio mesmo usando o índice HNSW.
 
 ### Alterado
 
