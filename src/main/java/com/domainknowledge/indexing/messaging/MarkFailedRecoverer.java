@@ -2,7 +2,7 @@ package com.domainknowledge.indexing.messaging;
 
 import com.domainknowledge.document.service.DocumentLifecycle;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingInterruptedException;
-import com.domainknowledge.shared.util.LogContext;
+import com.domainknowledge.shared.observability.LogContext;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

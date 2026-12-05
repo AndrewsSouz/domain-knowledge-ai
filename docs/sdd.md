@@ -56,6 +56,7 @@ cada um, um subpacote por papel da classe, criado quando aparece a primeira:
 | `controller` | endpoints HTTP, só eles | `retrieval.controller.SearchController` |
 | `handler` | tradução de erro em resposta HTTP | `shared.handler.ApiExceptionHandler` |
 | `security` | identidade de quem chama: leitura dos cabeçalhos do gateway, `401` | `shared.security.GatewayHeaderAuthenticationFilter` |
+| `observability` | contexto de log (MDC); métricas e tracing | `shared.observability.LogContext` |
 | `advisor` | advisors do `ChatClient` (interceptores do Spring AI) | `infrastructure.ai.advisor.ProviderErrorAdvisor` |
 | `translator` | tradução do erro de um provedor pra exceção da aplicação | `infrastructure.ai.translator.GeminiChatErrorTranslator` |
 | `config` | `@Configuration`, propriedades e o que roda na subida | `shared.config.ClockConfiguration` |

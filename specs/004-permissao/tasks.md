@@ -10,7 +10,7 @@ executado e confirmado.
 Fim do bloco: toda requisição a `/v1` precisa dos cabeçalhos do gateway, e
 os testes que já existem passam com uma identidade padrão.
 
-- [ ] T001 `spring-boot-starter-security`; `SecurityConfiguration` (filtro
+- [x] T001 (d279cc1) `spring-boot-starter-security`; `SecurityConfiguration` (filtro
   de cabeçalho com `exceptionIfHeaderMissing = false`, `/actuator/**` e
   `/error` abertos, sem sessão nem CSRF), `GatewayProperties`,
   `GatewayGroupsDetailsSource` e `GroupNames` (normalização),

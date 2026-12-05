@@ -1,4 +1,4 @@
-package com.domainknowledge.shared.util;
+package com.domainknowledge.shared.observability;
 
 import java.util.UUID;
 import org.slf4j.MDC;
@@ -13,6 +13,7 @@ import org.slf4j.MDC;
 public final class LogContext {
 
     public static final String DOCUMENT_ID = "documentId";
+    public static final String USER_ID = "userId";
 
     private LogContext() {
     }
@@ -20,5 +21,13 @@ public final class LogContext {
     /** Use com try-with-resources: o id sai do MDC no fim do bloco, mesmo com exceção. */
     public static MDC.MDCCloseable documentId(UUID documentId) {
         return MDC.putCloseable(DOCUMENT_ID, documentId.toString());
+    }
+
+    /**
+     * Quem fez a requisição (spec 004, RNF2), com o mesmo uso do
+     * {@link #documentId}. Os grupos não entram: podem ser muitos.
+     */
+    public static MDC.MDCCloseable userId(String userId) {
+        return MDC.putCloseable(USER_ID, userId);
     }
 }

@@ -7,6 +7,7 @@ import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.repository.DocumentRepository;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
+import com.domainknowledge.support.ApiClient;
 import com.domainknowledge.support.IntegrationTest;
 import java.io.IOException;
 import java.time.Duration;
@@ -19,11 +20,12 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Logs com o documentId (RNF3) e health com cada componente (RNF4). */
+/** Logs com o documentId (RNF3) e quem pediu (spec 004, RNF2), e health com cada componente (RNF4). */
 @IntegrationTest
 @ExtendWith(OutputCaptureExtension.class)
 class ObservabilityIntegrationTest {
@@ -61,6 +63,20 @@ class ObservabilityIntegrationTest {
                 .anyMatch(line -> line.contains("recebido"))                  // consumidor
                 .anyMatch(line -> line.contains("Texto extraído"))            // indexador
                 .anyMatch(line -> line.contains("indexado")));                // fim
+    }
+
+    /**
+     * Spec 004, RNF2 e A8: as linhas de uma requisição saem com quem pediu,
+     * posto no MDC pelo filtro que roda depois da cadeia do Spring Security.
+     */
+    @Test
+    void linesOfARequestCarryTheUserId(CapturedOutput output) {
+        ApiClient.as(port, "ana-logs", "todos").post().uri("/v1/search")
+                .contentType(MediaType.APPLICATION_JSON).body("{\"query\": \"trample\"}")
+                .retrieve().toBodilessEntity();
+
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(output.getOut().lines())
+                .anyMatch(line -> line.contains("[ana-logs]") && line.contains("Busca com topK")));
     }
 
     /** RNF4: health com banco, Kafka e storage, sem expor os detalhes de cada um. */

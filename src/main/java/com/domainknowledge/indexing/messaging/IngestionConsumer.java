@@ -3,7 +3,7 @@ package com.domainknowledge.indexing.messaging;
 import com.domainknowledge.indexing.service.DocumentIndexingService;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingInterruptedException;
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
-import com.domainknowledge.shared.util.LogContext;
+import com.domainknowledge.shared.observability.LogContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;

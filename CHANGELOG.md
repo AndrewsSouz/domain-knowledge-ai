@@ -15,6 +15,8 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Identidade pelo gateway: toda requisição a `/v1` traz `X-User-Id` e
   `X-User-Groups`; sem o `X-User-Id`, `401` em Problem Details. O
   Actuator continua aberto.
+- Log de cada requisição com o id de quem pediu (`[userId]`), ao lado do
+  `[documentId]`.
 
 ### Alterado
 

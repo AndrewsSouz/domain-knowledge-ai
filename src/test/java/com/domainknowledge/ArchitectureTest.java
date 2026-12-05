@@ -27,7 +27,7 @@ class ArchitectureTest {
     private static final String[] ROLES = {
         "model", "exception", "repository", "service", "integration", "messaging",
         "controller", "handler", "advisor", "translator", "config", "health", "util",
-        "security"};
+        "security", "observability"};
 
     /**
      * Toda classe mora em {@code <domínio>.<papel>} ou
