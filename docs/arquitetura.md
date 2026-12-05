@@ -252,4 +252,5 @@ mensagem = `documentId` (garante ordem por documento na mesma partição).
   Actuator nunca mostra os detalhes da infraestrutura: qualquer requisição
   com o cabeçalho conta como autenticada.
 - **Máquina de desenvolvimento modesta (~8 GB de RAM):** Kafka em modo KRaft com um nó e heap
-  limitado, sem Kafka UI nem Zookeeper; detalhe no plan da fatia 1.
+  limitado, sem Kafka UI nem Zookeeper (detalhe no plan da fatia 1); MongoDB
+  com o cache em 256 MB e limite de 512 MB no compose (plan da fatia 5).

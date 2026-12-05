@@ -61,7 +61,7 @@ Fim do bloco: D1 a D3 confirmadas, versão 0.5.0.
 
 - [x] T401 (09e6049) Parte 7 do `docs/demo.http`; README (MongoDB na stack e no
   "Como rodar", endpoints da conversa, exemplo).
-- [x] T402 **D1 a D3:** trample e, na mesma conversa, "e se ela também
+- [x] T402 (2c663d9) **D1 a D3:** trample e, na mesma conversa, "e se ela também
   tiver first strike?"; a mesma pergunta avulsa; outra pessoa lendo a
   conversa.
   *Rodada pelo Claude em 05/12/2026 ~03h40 (Groq, `openai/gpt-oss-120b`,

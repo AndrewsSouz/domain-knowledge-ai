@@ -5,10 +5,10 @@ RAG corporativo em Java e Spring Boot: funcionários sobem documentos internos
 conteúdo, e qualquer pessoa autorizada pergunta em linguagem natural e recebe
 a resposta **com as fontes**.
 
-> **Status:** em construção. Fatias 1 a 4 de 7 entregues: ingestão (0.1.0),
-> indexação e busca semântica (0.2.0), consulta com LLM e fontes (0.3.0) e
-> permissão na recuperação (0.4.0); a próxima é a conversa, com perguntas em
-> sequência. Veja o [roadmap](docs/roadmap.md).
+> **Status:** em construção. Fatias 1 a 5 de 7 entregues: ingestão (0.1.0),
+> indexação e busca semântica (0.2.0), consulta com LLM e fontes (0.3.0),
+> permissão na recuperação (0.4.0) e conversa (0.5.0); a próxima é a
+> resiliência da indexação. Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 
@@ -24,6 +24,7 @@ flowchart LR
     client -->|POST /v1/questions| api
     api -->|busca por similaridade| pgv
     api -->|prompt com os trechos| llm[(LLM)]
+    api -->|histórico da conversa| mongo[(MongoDB)]
 ```
 
 1. **Ingestão:** o upload grava o original no storage, registra o documento
@@ -162,6 +163,52 @@ Pergunta sem relação com os documentos ("qual a receita de bolo de
 cenoura?") responde `"answered": false` e "Não encontrei essa informação
 nos documentos.", sem chamar o LLM.
 
+Numa conversa, a pergunta de continuação é reescrita antes da busca. Depois
+de "como funciona trample?" na mesma conversa (`POST /v1/conversations`
+cria; resposta e trechos encurtados):
+
+```http
+POST /v1/conversations/8ec5c8fc-328b-4e6a-876f-563af5c89875/questions
+X-User-Id: demo
+X-User-Groups: todos
+Content-Type: application/json
+
+{ "question": "e se ela também tiver first strike?" }
+```
+
+```json
+{
+  "answered": true,
+  "answer": "Quando uma criatura tem tanto Trample quanto First Strike, ela atribui o dano no passo de dano de combate de First Strike. Nesse passo, apenas as criaturas com First Strike (ou Double Strike) atribuem dano (regra 702.4b) [4]. As regras de Trample continuam válidas nesse passo: o controlador primeiro deve atribuir dano letal a cada criatura bloqueadora e, depois de cumprir esse requisito, pode distribuir o dano excedente ao jogador ou planeswalker que está sendo atacado (regra 702.19b) [1]. [...]",
+  "rewrittenQuestion": "E se a criatura com trample também tiver first strike?",
+  "sources": [
+    {
+      "number": 1,
+      "documentId": "a886b360-2fcb-4da8-be65-29e07223a1d7",
+      "documentTitle": "Comprehensive Rules",
+      "chunkIndex": 304,
+      "pageStart": 152,
+      "pageEnd": 153,
+      "score": 0.78,
+      "content": "The ability has no effect when a creature with trample is blocking or is dealing [...]"
+    },
+    {
+      "number": 4,
+      "documentId": "a886b360-2fcb-4da8-be65-29e07223a1d7",
+      "documentTitle": "Comprehensive Rules",
+      "chunkIndex": 294,
+      "pageStart": 147,
+      "pageEnd": 148,
+      "score": 0.72,
+      "content": "702.4. Double Strike [...]"
+    }
+  ]
+}
+```
+
+Avulsa (`POST /v1/questions`), a mesma pergunta não sabe quem é "ela": a
+resposta fala de first strike e double strike, sem trample.
+
 ### Demo
 
 O roteiro está em [docs/demo.http](docs/demo.http), pra extensão
@@ -196,7 +243,7 @@ As páginas valem pra versão de 06/11/2026 das regras; outra versão pode
 deslocar. Confira com `pdftotext -f 146 -l 146 docs/corpus/comprehensive-rules.pdf -`.
 
 Pra começar do zero, `docker compose down -v` apaga os dados do banco, do
-Kafka e do storage.
+Kafka, do storage e as conversas.
 
 Testes (unitários e de integração com Testcontainers):
 

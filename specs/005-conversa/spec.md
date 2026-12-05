@@ -3,10 +3,10 @@ id: "005"
 slug: conversa
 titulo: "Fatia 5 — Conversa"
 versao: "0.5.2"
-status: aprovada
+status: congelada
 criada_em: 2026-12-05
 revisada_em: 2026-12-05
-implementacao: "—"
+implementacao: "0.5.0"
 ---
 
 > Escopo da fatia 5 do `docs/roadmap.md`. Alterações de escopo sobem a versão

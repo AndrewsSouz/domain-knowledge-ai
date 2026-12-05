@@ -9,7 +9,7 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
 | 2. Indexação | 002 | 0.2.0 | Extração (Tika), chunking, embeddings, pgvector, `INDEXED`, respeitando o limite do provedor (espera no 429). Consulta dos trechos de um documento e busca semântica sem LLM (`POST /v1/search`). | entregue |
 | 3. Consulta RAG | 003 | 0.3.0 | Pergunta → trechos → LLM → resposta com fontes. Primeira versão demonstrável. | entregue |
 | 4. Permissão na recuperação | 004 | 0.4.0 | Cada documento diz quais grupos podem lê-lo. Quem chama é identificado pelo gateway na frente da aplicação (cabeçalho), e a busca, a pergunta e a leitura de documentos só enxergam o que essa pessoa pode ler. O filtro fica na consulta vetorial, antes do top-k e do LLM. | entregue |
-| 5. Conversa | 005 | 0.5.0 | Perguntas em sequência numa conversa: o histórico fica guardado, e a pergunta de continuação ("e se ela também tiver first strike?") é reescrita com o histórico antes da busca. | — |
+| 5. Conversa | 005 | 0.5.0 | Perguntas em sequência numa conversa: o histórico fica guardado, e a pergunta de continuação ("e se ela também tiver first strike?") é reescrita com o histórico antes da busca. | entregue |
 | 6. Resiliência da indexação | 006 | 0.6.0 | Outbox entre o banco e o Kafka, novas tentativas com DLQ, reprocessar `FAILED` sem reenviar o arquivo, nova versão de documento. | — |
 | 7. Acabamento | 007 | 0.7.0 → 1.0.0 | Métricas e tracing, avaliação da qualidade das respostas, análise de dependências (OWASP) e qualidade (Sonar), README final. | — |
 
@@ -28,7 +28,7 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
   que o índice HNSW complete o top-k entre os trechos permitidos. Autenticação, cadastro de usuários e
   limite de requisições por usuário são do gateway e do serviço de
   identidade, fora deste projeto.
-- **Fatia 5:** histórico no MongoDB (vira ADR 0012), numa memória de
+- **Fatia 5:** histórico no MongoDB (ADR 0012), numa memória de
   conversa própria, com dono, fontes e pergunta reescrita; as últimas 10
   mensagens entram na reescrita da pergunta e na resposta. A resposta em
   streaming continua no backlog.

@@ -5,19 +5,15 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
+Fatia 5: conversa, perguntas em sequência com o histórico guardado e a
+pergunta de continuação reescrita antes da busca (spec 005).
+
 ### Adicionado
 
-- Spec 005 (fatia 5, conversa): perguntas em sequência numa conversa de
-  uma pessoa só, com o histórico guardado no MongoDB; a pergunta de
-  continuação é reescrita com as últimas 10 mensagens antes da busca, e o
-  histórico também entra no prompt da resposta.
-- Plan e tasks da spec 005; ADR 0012 (histórico de conversa no MongoDB,
-  numa memória de conversa própria).
-- Spec 005 na 0.5.1: a pergunta reescrita aparece na resposta e na
-  conversa, e no log só o tamanho dela; reescrita vazia ou longa demais dá
-  `502`.
-- Spec 005 na 0.5.2: a demo D1 espera a regra de trample e uma regra da
-  etapa de first strike, não necessariamente a 702.7.
+- Spec 005 (fatia 5, conversa) com plan e tasks; ADR 0012 (histórico de
+  conversa no MongoDB, numa memória de conversa própria).
 - MongoDB no `docker compose` (histórico das conversas), no health e nos
   testes de integração.
 - Conversas: `POST /v1/conversations` cria (sem chamar o LLM), `GET` lista
@@ -27,9 +23,12 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - `POST /v1/conversations/{id}/questions`: a pergunta de continuação é
   reescrita pelo LLM com as últimas 10 mensagens antes da busca, e a
   resposta leva o histórico no prompt; a pergunta reescrita volta na
-  resposta e fica na conversa, com as fontes de cada resposta.
+  resposta e fica na conversa, com as fontes de cada resposta. Reescrita
+  vazia ou longa demais dá `502`.
 - Log com o id da conversa (`[conversationId]`) e uma linha da reescrita
   (tamanhos, tempo e tokens, sem o texto).
+- Parte 7 do roteiro da demo: uma conversa com pergunta de continuação,
+  a mesma pergunta avulsa pra comparar e a conversa lida por outra pessoa.
 
 ## [0.4.0] - 2026-12-05
 

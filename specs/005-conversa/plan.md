@@ -259,15 +259,15 @@ conversation:
 
 - O `TestcontainersConfiguration` ganha o `MongoDBContainer` com
   `@ServiceConnection`; o `@IntegrationTest` limpa a coleção onde precisar.
-- RAM: mais um container na suíte (o MongoDB parado fica perto de 150 MB);
-  a T001 mede.
+- RAM: mais um container na suíte (medido na T001: ~217 MB no container,
+  o `mongod` com ~166 MB).
 
 ## 12. Ordem de trabalho (base do `tasks.md`)
 
 | Bloco | Tasks |
 | --- | --- |
 | T0 MongoDB | T001 compose, starter, Testcontainers, `spring.mongodb.*`, `.env.example`, health, memória medida; ADR 0012. |
-| T1 Dados | T101 `Conversation`, `ConversationRepository`, `ConversationHistory` (append e janela), `ConversationIndexes` com o TTL; papéis no `ArchitectureTest` e no `docs/sdd.md`. Repositório e A8. |
+| T1 Dados | T101 `Conversation`, `ConversationRepository` (append e janela, com o `MongoTemplate`), `ConversationIndexes` com o TTL; papéis no `ArchitectureTest` e no `docs/sdd.md`. Repositório e A8. |
 | T2 Conversa | T201 criar, ler, listar, `404` alheia, MDC (A6, A9); T202 pergunta na conversa com o histórico na resposta, sem reescrita, gravando o par (A2, A4, A7). |
 | T3 Reescrita | T301 `QuestionRewriter`, prompts, fake, `502`/`503`, `rewrittenQuestion` na resposta e na conversa, passo no log (A1, A3, A5). |
 | T4 Demo e fechamento | T401 parte 7 do `demo.http`, README; T402 D1 a D3; T403 revisão, versão 0.5.0. |
