@@ -76,7 +76,7 @@ Fim do bloco: D1 e D2 confirmadas, versão 0.4.0.
 
 - [ ] T501 PDF dos organizadores gerado por script (fixture), parte 6 do
   `docs/demo.http`, README (cabeçalhos, `groups`, requisito do gateway).
-- [x] T502 **D1 e D2:** o documento só pra `organizadores`; a mesma
+- [x] T502 (4369b11) **D1 e D2:** o documento só pra `organizadores`; a mesma
   pergunta por quem está e por quem não está no grupo; "como funciona
   trample?" por quem está em `todos`.
   *Rodada pelo Claude em 05/12/2026 ~02h15 (Groq, `openai/gpt-oss-120b`),

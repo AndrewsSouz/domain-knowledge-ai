@@ -5,9 +5,10 @@ RAG corporativo em Java e Spring Boot: funcionários sobem documentos internos
 conteúdo, e qualquer pessoa autorizada pergunta em linguagem natural e recebe
 a resposta **com as fontes**.
 
-> **Status:** em construção. Fatias 1 a 3 de 7 entregues: ingestão (0.1.0),
-> indexação e busca semântica (0.2.0) e consulta com LLM e fontes (0.3.0);
-> a próxima é a permissão por documento na recuperação. Veja o [roadmap](docs/roadmap.md).
+> **Status:** em construção. Fatias 1 a 4 de 7 entregues: ingestão (0.1.0),
+> indexação e busca semântica (0.2.0), consulta com LLM e fontes (0.3.0) e
+> permissão na recuperação (0.4.0); a próxima é a conversa, com perguntas em
+> sequência. Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 
@@ -31,16 +32,18 @@ flowchart LR
    embeddings e grava no pgvector.
 3. **Consulta:** a pergunta vira embedding, os trechos mais parecidos são
    recuperados e o LLM responde só com base neles, citando as fontes.
+   Entram só trechos de documentos que a pessoa pode ler: o filtro fica na
+   busca, antes do LLM.
 
 Detalhes em [docs/arquitetura.md](docs/arquitetura.md); decisões técnicas em
 [docs/adr/](docs/adr/).
 
 ## Stack
 
-Java 25 · Spring Boot 4.1 · Spring AI 2.0 · Gradle · Apache Kafka 4 (KRaft) ·
-PostgreSQL 18 + pgvector · storage S3 (RustFS local) · Flyway ·
-Testcontainers · ArchUnit · Apache Tika · Gemini Embedding 2 · Gemini Flash
-ou Groq (`gpt-oss-120b`) como LLM
+Java 25 · Spring Boot 4.1 · Spring AI 2.0 · Spring Security · Gradle ·
+Apache Kafka 4 (KRaft) · PostgreSQL 18 + pgvector · storage S3 (RustFS
+local) · Flyway · Testcontainers · ArchUnit · Apache Tika · Gemini
+Embedding 2 · Gemini Flash ou Groq (`gpt-oss-120b`) como LLM
 
 ## Como rodar
 
@@ -160,7 +163,9 @@ listagem e os erros (tipo não aceito, arquivo vazio, id inexistente). A
 segunda parte mostra o Kafka guardando o pedido enquanto a aplicação está
 fora do ar; a terceira, a indexação de verdade, os trechos e a busca
 semântica; a quarta, a aplicação derrubada no meio de uma indexação; a
-quinta, as perguntas ao LLM.
+quinta, as perguntas ao LLM; a sexta, quem lê o quê: um documento só pros
+organizadores de um torneio e a mesma pergunta feita por três pessoas de
+grupos diferentes.
 
 O corpus da demo são as Comprehensive Rules de Magic: The Gathering
 (veja [docs/visao.md](docs/visao.md)). Baixe o PDF e o DOCX em

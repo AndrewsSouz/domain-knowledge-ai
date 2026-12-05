@@ -5,16 +5,20 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
+Fatia 4: permissão na recuperação, cada pessoa só recebe resposta montada
+com trechos dos documentos que ela pode ler (spec 004).
+
 ### Adicionado
 
-- Spec 004 (fatia 4, permissão na recuperação): cada documento diz quais
-  grupos podem lê-lo, a identidade vem do gateway por cabeçalho, e a busca
-  filtra os trechos permitidos antes do top-k e do LLM.
-- Plan e tasks da spec 004; ADR 0011 (identidade e grupos pelo cabeçalho
-  do gateway, sem autenticação na aplicação).
+- Spec 004 (fatia 4, permissão na recuperação) com plan e tasks; ADR 0011
+  (identidade e grupos pelo cabeçalho do gateway, sem autenticação na
+  aplicação).
 - Identidade pelo gateway: toda requisição a `/v1` traz `X-User-Id` e
   `X-User-Groups`; sem o `X-User-Id`, `401` em Problem Details. O
-  Actuator continua aberto.
+  Actuator continua aberto, e o health mostra o status de cada componente
+  sem os detalhes da infraestrutura.
 - Log de cada requisição com o id de quem pediu (`[userId]`), ao lado do
   `[documentId]`.
 - Documento com dono e grupos que podem lê-lo; a resposta mostra
@@ -29,12 +33,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Busca e pergunta só com trechos de documentos que a pessoa lê. O filtro
   fica na consulta ao banco, antes do top-k e do LLM, e com a busca
   iterativa do pgvector o top-k continua cheio mesmo usando o índice HNSW.
+- Parte 6 do roteiro da demo: um documento só pros organizadores de um
+  torneio (PDF gerado por script) e a mesma pergunta por três pessoas.
 
 ### Alterado
 
-- Spec 004 na 0.4.1: na demo D1, o "não encontrei" de quem não está no
-  grupo pode vir do limiar de similaridade ou do LLM; a permissão vale
-  antes, na busca.
 - O mesmo arquivo enviado de novo só é duplicado (`200`, mesmo id) se for
   do mesmo dono; enviado por outra pessoa, vira outro documento, pra não
   revelar que o primeiro existe.
