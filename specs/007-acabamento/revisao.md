@@ -9,6 +9,9 @@ que ele fere, onde está, o problema, a correção proposta e a decisão:
 - **clareza** fica em aberto até a decisão, achado a achado;
 - **gosto** fica anotado, sem correção.
 
+Os 12 de clareza foram aprovados pra correção; cada decisão diz a task
+que corrige.
+
 **Como foi feita.** Antes da leitura, um script levantou os sinais da §2
 da página (método com mais de ~30 linhas, classe com mais de ~300, mais de
 ~5 dependências, mais de ~4 parâmetros, parâmetro booleano, aninhamento
@@ -43,7 +46,7 @@ troca, par do `Clock`. A regra de `util` que vai pro `ArchitectureTest`
 
 **Proposta:** mover os dois pra `shared.service`, onde ficam as interfaces
 que o resto da aplicação usa (tabela do `docs/sdd.md`).
-**Decisão:** —
+**Decisão:** corrigir (T005).
 
 ### R02 · gosto · §10 Spring
 
@@ -78,7 +81,7 @@ mais pra `RECEIVED`.
 
 **Proposta:** `existing.getStatus() != FAILED` no lugar do conjunto, e o
 javadoc do `Accepted` só com `FAILED`.
-**Decisão:** —
+**Decisão:** corrigir (T007).
 
 ### R04 · clareza · §8 Código limpo (comentário)
 
@@ -88,7 +91,7 @@ javadoc do `Accepted` só com `FAILED`.
 regra dos textos versionados (impessoal). É o único caso no código.
 
 **Proposta:** "O objeto gravado acima fica órfão (inofensivo)."
-**Decisão:** —
+**Decisão:** corrigir (T007).
 
 ### R05 · gosto · §2 Responsabilidade, §8 Código limpo
 
@@ -118,7 +121,7 @@ indexador era um stub que a fatia 2 trocou; a troca já aconteceu.
 
 **Proposta:** uma classe só, `DocumentIndexer` (o conteúdo do
 `EmbeddingIndexer`), sem a interface.
-**Decisão:** —
+**Decisão:** corrigir (T008).
 
 ### R07 · gosto · §8 Código limpo (constante com nome)
 
@@ -159,7 +162,7 @@ copiado nas duas classes (segunda cópia: pode ficar, §4).
 do `chat` (`chat.util.TokenUsage.describe`, função pura com dois usos);
 `history` continua no `PromptBuilder`, que é de quem monta prompt, mas
 como método público documentado pra esse uso.
-**Decisão:** —
+**Decisão:** corrigir (T009).
 
 ### R10 · gosto · §8 Código limpo (nomes)
 
@@ -207,7 +210,7 @@ terceira vez (§4).
 **Proposta:** `shared.util.Causes.chain(Throwable)`, um `Stream` da
 exceção e das causas (com o teto contra ciclo), e cada lugar filtra o que
 procura (`Causes.chain(e).anyMatch(DeserializationException.class::isInstance)`).
-**Decisão:** —
+**Decisão:** corrigir (T006).
 
 ### R13 · clareza · §5 Utilitários
 
@@ -220,7 +223,7 @@ do R01, e a mesma regra do `ArchitectureTest` falharia.
 **Proposta:** mover pra `infrastructure.ai.integration`, com os outros
 adaptadores do provedor (o conversor adapta o schema da resposta ao que os
 provedores aceitam).
-**Decisão:** —
+**Decisão:** corrigir (T005).
 
 ### R14 · risco · §11 Logs
 
@@ -239,7 +242,7 @@ a primeira vira `WARN` com a causa (sem stack trace), as seguintes no
 máximo uma vez por minuto, e a volta é avisada; o listener do domínio que
 falha continua `ERROR` com stack trace (é bug, não ambiente). Comentário
 corrigido. Teste unitário com a transação falhando por ciclos seguidos.
-**Decisão:** corrigir.
+**Decisão:** corrigir (T004).
 
 ### R15 · clareza · §8 Código limpo (ausência)
 
@@ -250,7 +253,7 @@ Devolve `null` quando o corpo do erro não é JSON, e quem chama testa
 `Optional`.
 
 **Proposta:** `Optional<ErrorBody>`.
-**Decisão:** —
+**Decisão:** corrigir (T010).
 
 ### R16 · clareza · §11 Logs
 
@@ -262,7 +265,7 @@ mais de 0 dias".
 
 **Proposta:** o `DurationFormat` ganha horas e dias (`7 d`, `12 h`) e o
 log usa ele.
-**Decisão:** —
+**Decisão:** corrigir (T010).
 
 ### R17 · gosto · §8 Código limpo (ausência)
 
@@ -289,7 +292,7 @@ Falha pelo motivo errado, ou melhor, passa pelo motivo errado.
 
 **Proposta:** guardar a thread da espera e aguardar, com o Awaitility,
 até ela estar em `TIMED_WAITING`; só então disparar o desligamento.
-**Decisão:** corrigir.
+**Decisão:** corrigir (T003).
 
 ### R19 · clareza · §12 Testes
 
@@ -312,7 +315,7 @@ têm, e não citam:
 | `S3IntegrationTest`, `InfrastructureIntegrationTest` | spec 001, RF1 |
 
 **Proposta:** uma linha de javadoc em cada uma das da tabela.
-**Decisão:** —
+**Decisão:** corrigir (T011).
 
 ### R20 · gosto · §12 Testes
 
@@ -345,7 +348,7 @@ já faz do jeito da §8: nulo vira vazio no construtor do record.
 
 **Proposta:** os três records trocam nulo por vazio no construtor
 compacto, como o `AnswerRequest`, e os testes de nulo saem de quem usa.
-**Decisão:** —
+**Decisão:** corrigir (T007).
 
 ### R22 · clareza · §8 Código limpo (comentário)
 
@@ -361,7 +364,7 @@ Comentários que ficaram pra trás quando o plano mudou:
 | `infrastructure/kafka/messaging/OutboxPublisher.java` (`publishOnSchedule`) | "Um listener do domínio falhou" | também o banco fora (R14) |
 
 **Proposta:** corrigir as seis frases.
-**Decisão:** —
+**Decisão:** corrigir (T004, o do `OutboxPublisher`; T007, os outros cinco).
 
 ## Sinais do script
 

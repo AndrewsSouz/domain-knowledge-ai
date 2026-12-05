@@ -10,15 +10,40 @@ executado e confirmado.
 Fim do bloco: todos os achados com decisão, bug e risco corrigidos, regras
 novas no `ArchitectureTest`, versão 0.7.0.
 
-- [ ] T001 Revisão de todo o código (produção e testes) pelo
+- [x] T001 (f99702f) Revisão de todo o código (produção e testes) pelo
   `docs/boas-praticas.md`, com o levantamento por script dos sinais da §2;
   achados em `specs/007-acabamento/revisao.md` (plan §3). Sem código.
-- [ ] T002 Decisão dos achados de clareza; as correções viram tasks
-  T003 em diante, uma por domínio (ou por achado grande), no próprio
-  `tasks.md`.
-- [ ] T0xx Regras novas do `ArchitectureTest` (plan §4), cada uma junto
-  com a correção que a faz passar. A2.
-- [ ] T0yy Revisão de coerência (spec, plan, tasks, roadmap, `docs/sdd.md`,
+- [ ] T002 Decisão dos achados de clareza (os 12 aprovados); as correções
+  viram as tasks T003 a T011, uma por domínio (ou por achado grande).
+- [ ] T003 **R18 (bug):** `ShutdownAwareSleeperTest` espera a thread
+  dormindo (`TIMED_WAITING`) antes do desligamento, sem `Thread.sleep`. A1.
+- [ ] T004 **R14 (risco):** falha do ciclo do `OutboxPublisher` com o banco
+  fora vira `WARN` uma vez, no máximo um por minuto depois, e a volta é
+  avisada; listener do domínio que falha continua `ERROR`. Comentário do
+  `catch` (R22). A1.
+- [ ] T005 **R01, R13:** `Sleeper` e `ShutdownAwareSleeper` pra
+  `shared.service`, `PortableOutputConverter` pra
+  `infrastructure.ai.integration`. Regras do `util` (`final`, construtor
+  privado, só estáticos) e de nome (`*Utils`, `*Helper`). A2.
+- [ ] T006 **R12:** `shared.util.Causes.chain` no lugar dos seis laços pela
+  cadeia de causas.
+- [ ] T007 **R03, R04, R21, R22:** `ingestion` e `document`: `!= FAILED` no
+  lugar do conjunto, comentário impessoal, nulo vira vazio nos records
+  (`Caller`, `UploadRequest`, `NewDocument`), comentários desatualizados.
+- [ ] T008 **R06:** `DocumentIndexer` vira uma classe só (sem o
+  `EmbeddingIndexer`).
+- [ ] T009 **R09:** `chat.util.TokenUsage.describe` no lugar do estático
+  do `QuestionAnsweringService`; `PromptBuilder.history` documentado pro
+  uso da reescrita.
+- [ ] T010 **R15, R16:** `errorBody` devolve `Optional`; `DurationFormat`
+  com horas e dias no log do `OutboxCleaner`.
+- [ ] T011 **R19:** critério da spec no javadoc dos testes da tabela.
+  Regras dos testes (sem `@MockitoBean` em `@IntegrationTest`, sem
+  `Thread.sleep`, com a exceção do R20). A2.
+- [ ] T012 Regras de produção que já passam: injeção por campo,
+  `@Transactional` fora de controller, `System.out`/`printStackTrace`/JUL.
+  A2.
+- [ ] T013 Revisão de coerência (spec, plan, tasks, roadmap, `docs/sdd.md`,
   `docs/boas-praticas.md`, CHANGELOG), `VERSION` 0.7.0. Tag `v0.7.0`. A1.
 
 ## T1 — Observabilidade (0.8.0)
