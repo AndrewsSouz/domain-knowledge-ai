@@ -12,8 +12,8 @@ Fim do bloco: o MongoDB sobe no compose e nos testes, e aparece no health.
 - [ ] T001 `mongo:8.0.38` no `docker-compose.yml` (cache de 256 MB,
   `mem_limit`, healthcheck, volume), `spring-boot-starter-data-mongodb`,
   `testcontainers-mongodb` com `@ServiceConnection`,
-  `spring.mongodb.uri` e a representação `standard` do UUID,
-  `MONGODB_URI` no `.env.example`. `mongo` no `/actuator/health` (sem
+  `spring.mongodb.*` e a representação `standard` do UUID,
+  `MONGODB_*` no `.env.example`. `mongo` no `/actuator/health` (sem
   detalhes). Memória do compose parado medida. ADR 0012.
 
 ## T1 — Dados

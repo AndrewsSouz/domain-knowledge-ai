@@ -1,5 +1,5 @@
-# Infraestrutura local: PostgreSQL (com pgvector), Kafka (KRaft, um nó) e
-# storage compatível com S3 (RustFS). Valores padrão iguais aos do
+# Infraestrutura local: PostgreSQL (com pgvector), Kafka (KRaft, um nó),
+# storage compatível com S3 (RustFS) e MongoDB (histórico das conversas). Valores padrão iguais aos do
 # .env.example; um .env na raiz sobrescreve.
 #
 #   docker compose up -d      sobe tudo
@@ -83,7 +83,28 @@ services:
     mem_limit: 256m
     restart: unless-stopped
 
+  mongo:
+    image: mongo:8.0.38
+    # Cache do WiredTiger (o motor de armazenamento) limitado: o padrão é
+    # metade da RAM da máquina, e o histórico das conversas é pequeno.
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGODB_USER:-dka}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD:-dka}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    mem_limit: 512m
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   kafka-data:
   storage-data:
+  mongo-data:

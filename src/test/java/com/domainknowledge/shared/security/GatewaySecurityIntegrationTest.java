@@ -78,7 +78,7 @@ class GatewaySecurityIntegrationTest {
         JsonNode health = JSON.readTree(ApiClient.forPort(port).get().uri("/actuator/health")
                 .retrieve().body(String.class));
 
-        for (String component : new String[] {"db", "kafka", "storage"}) {
+        for (String component : new String[] {"db", "kafka", "storage", "mongo"}) {
             assertThat(health.get("components").get(component).has("details")).as(component).isFalse();
         }
     }

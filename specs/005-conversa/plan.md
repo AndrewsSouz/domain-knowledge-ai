@@ -25,8 +25,9 @@ está no ADR 0012. Nomes de código em inglês.
 4. **MongoDB:** imagem oficial `mongo:8.0.38` (8.0 é a linha de suporte
    longo; a 8.0.38 saiu em 10/11/2026). Driver Java 5.8.1, pelo Spring Boot
    4.1.3. No compose, cache do WiredTiger em 256 MB
-   (`--wiredTigerCacheSizeGB 0.25`) e `mem_limit` de 512 MB; a T001 mede o
-   consumo parado, como foi feito com os outros serviços.
+   (`--wiredTigerCacheSizeGB 0.25`) e `mem_limit` de 512 MB. Medido na
+   T001 com o compose parado: ~217 MB no container (o `mongod` com ~166
+   MB; o resto é cache de arquivo).
 
 ## 2. Versões e dependências novas
 
@@ -107,6 +108,9 @@ Coleção `conversation`:
 - **Prazo que muda:** o MongoDB recusa criar de novo um índice com outro
   `expireAfterSeconds`. O `ConversationIndexes` lê o índice que existe e,
   se o prazo for outro, troca com `collMod`, sem apagar o índice.
+- **Propriedades:** no Boot 4 são `spring.mongodb.*` (o
+  `spring.data.mongodb.*` antigo ficou como apelido). Separadas como as do
+  Postgres, com o `.env` sobrescrevendo.
 - **UUID:** representação `standard` (`spring.mongodb.representation.uuid`),
   a mesma dos outros sistemas; o padrão antigo do driver gravaria em outro
   formato binário.
@@ -206,7 +210,12 @@ ConversationController.ask(id, request, caller)
 ```yaml
 spring:
   mongodb:
-    uri: ${MONGODB_URI:mongodb://dka:dka@localhost:27017/dka?authSource=admin}
+    host: ${MONGODB_HOST:localhost}
+    port: ${MONGODB_PORT:27017}
+    database: ${MONGODB_DATABASE:dka}
+    username: ${MONGODB_USER:dka}
+    password: ${MONGODB_PASSWORD:dka}
+    authentication-database: admin
     representation:
       uuid: standard
 

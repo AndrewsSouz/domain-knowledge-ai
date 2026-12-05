@@ -17,6 +17,19 @@ spring:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:dka}
     username: ${POSTGRES_USER:dka}
     password: ${POSTGRES_PASSWORD:dka}
+  # Histórico das conversas (ADR 0012). O usuário é o root do compose, que
+  # se autentica no banco admin.
+  mongodb:
+    host: ${MONGODB_HOST:localhost}
+    port: ${MONGODB_PORT:27017}
+    database: ${MONGODB_DATABASE:dka}
+    username: ${MONGODB_USER:dka}
+    password: ${MONGODB_PASSWORD:dka}
+    authentication-database: admin
+    representation:
+      # UUID no formato binário padrão (subtipo 4); o antigo do driver Java
+      # (subtipo 3) só o Java lê do mesmo jeito.
+      uuid: standard
   jpa:
     open-in-view: false
     hibernate:

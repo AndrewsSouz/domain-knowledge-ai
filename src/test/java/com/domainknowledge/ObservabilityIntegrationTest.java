@@ -80,7 +80,7 @@ class ObservabilityIntegrationTest {
                 .anyMatch(line -> line.contains("[ana-logs]") && line.contains("Busca com topK")));
     }
 
-    /** RNF4: health com banco, Kafka e storage, sem expor os detalhes de cada um. */
+    /** RNF4: health com banco, Kafka, storage e MongoDB (spec 005), sem expor os detalhes de cada um. */
     @Test
     void healthShowsEachComponentWithoutDetails() {
         String body = RestClient.create("http://localhost:" + port)
@@ -88,7 +88,7 @@ class ObservabilityIntegrationTest {
 
         JsonNode health = JsonMapper.builder().build().readTree(body);
         assertThat(health.get("status").asString()).isEqualTo("UP");
-        for (String component : new String[] {"db", "kafka", "storage"}) {
+        for (String component : new String[] {"db", "kafka", "storage", "mongo"}) {
             JsonNode node = health.get("components").get(component);
             assertThat(node.get("status").asString()).as(component).isEqualTo("UP");
             assertThat(node.has("details")).as(component + " sem detalhes").isFalse();
