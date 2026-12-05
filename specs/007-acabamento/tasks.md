@@ -15,7 +15,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
   achados em `specs/007-acabamento/revisao.md` (plan §3). Sem código.
 - [x] T002 (72814c4) Decisão dos achados de clareza (os 12 aprovados); as correções
   viram as tasks T003 a T011, uma por domínio (ou por achado grande).
-- [ ] T003 **R18 (bug):** `ShutdownAwareSleeperTest` espera a thread
+- [x] T003 (ec36e3b) **R18 (bug):** `ShutdownAwareSleeperTest` espera a thread
   dormindo (`TIMED_WAITING`) antes do desligamento, sem `Thread.sleep`. A1.
 - [ ] T004 **R14 (risco):** falha do ciclo do `OutboxPublisher` com o banco
   fora vira `WARN` uma vez, no máximo um por minuto depois, e a volta é

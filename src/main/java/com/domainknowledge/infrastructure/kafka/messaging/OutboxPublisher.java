@@ -21,9 +21,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -49,7 +52,7 @@ public class OutboxPublisher {
      */
     static final Duration PUBLISH_TIMEOUT = Duration.ofSeconds(12);
 
-    /** Com o Kafka fora, o {@code WARN} se repete no máximo uma vez por este intervalo. */
+    /** Com o Kafka ou o banco fora, o {@code WARN} se repete no máximo uma vez por este intervalo. */
     static final Duration WARN_EVERY = Duration.ofMinutes(1);
 
     private static final int MAX_ERROR_LENGTH = 1000;
@@ -66,13 +69,25 @@ public class OutboxPublisher {
 
     private volatile Instant lastWarning;
 
+    /** Desde quando o banco está fora; {@code null} com o banco de pé. */
+    private volatile Instant databaseDownSince;
+
+    private volatile Instant lastDatabaseWarning;
+
+    /**
+     * O ciclo agendado. O banco fora é ambiente, não bug: avisa uma vez, repete
+     * no máximo a cada {@link #WARN_EVERY} e avisa a volta. Qualquer outra
+     * falha veio de um listener do domínio: a transação do lote foi desfeita,
+     * e os eventos (já no Kafka) saem de novo no próximo ciclo.
+     */
     @Scheduled(fixedDelayString = "${outbox.poll-interval}")
     void publishOnSchedule() {
         try {
             publishPending();
+            databaseBack();
+        } catch (TransactionException | DataAccessResourceFailureException | TransientDataAccessException e) {
+            databaseUnavailable(e);
         } catch (RuntimeException e) {
-            // Um listener do domínio falhou: a transação do lote foi desfeita, e
-            // os eventos (já no Kafka) saem de novo no próximo ciclo.
             log.error("Lote do outbox desfeito; os eventos são publicados de novo no próximo ciclo", e);
         }
     }
@@ -149,6 +164,27 @@ public class OutboxPublisher {
             lastWarning = now;
             log.warn("Kafka indisponível; pendentes no outbox: {}, o mais antigo há {}",
                     backlog.pending(), DurationFormat.format(age));
+        }
+    }
+
+    private void databaseUnavailable(RuntimeException e) {
+        Instant now = clock.instant();
+        if (databaseDownSince == null) {
+            databaseDownSince = now;
+            lastDatabaseWarning = now;
+            log.warn("Banco indisponível; o outbox espera ele voltar ({})", describe(e));
+        } else if (Duration.between(lastDatabaseWarning, now).compareTo(WARN_EVERY) >= 0) {
+            lastDatabaseWarning = now;
+            log.warn("Banco indisponível há {}; o outbox espera ele voltar ({})",
+                    DurationFormat.format(Duration.between(databaseDownSince, now)), describe(e));
+        }
+    }
+
+    private void databaseBack() {
+        if (databaseDownSince != null) {
+            log.info("Banco de volta depois de {}; o outbox voltou a publicar",
+                    DurationFormat.format(Duration.between(databaseDownSince, clock.instant())));
+            databaseDownSince = null;
         }
     }
 
