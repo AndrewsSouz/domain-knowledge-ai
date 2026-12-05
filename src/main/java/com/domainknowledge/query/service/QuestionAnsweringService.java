@@ -3,6 +3,7 @@ package com.domainknowledge.query.service;
 import com.domainknowledge.indexing.model.SimilarChunk;
 import com.domainknowledge.indexing.service.ChunkQueryService;
 import com.domainknowledge.infrastructure.ai.service.EmbeddingService;
+import com.domainknowledge.infrastructure.ai.util.PortableOutputConverter;
 import com.domainknowledge.query.config.QuestionProperties;
 import com.domainknowledge.query.exception.UnreadableAnswerException;
 import com.domainknowledge.query.model.AnswerSource;
@@ -54,6 +55,9 @@ import tools.jackson.core.JacksonException;
 @Service
 @RequiredArgsConstructor
 public class QuestionAnsweringService {
+
+    private static final PortableOutputConverter<LlmAnswer> ANSWER_FORMAT =
+            new PortableOutputConverter<>(LlmAnswer.class);
 
     private final SemanticSearchService search;
     private final EmbeddingService embeddings;
@@ -118,10 +122,11 @@ public class QuestionAnsweringService {
                     .user(prompts.user(question, relevant))
                     // O schema do LlmAnswer vai pro provedor como formato da
                     // resposta; provedor que não suporta recebe o schema no
-                    // texto da mensagem (plan §6.4).
+                    // texto da mensagem (plan §6.4). O conversor tira o
+                    // "format" dos números, que o modo estrito do Groq recusa.
                     .advisors(AdvisorParams.ENABLE_NATIVE_STRUCTURED_OUTPUT)
                     .call()
-                    .responseEntity(LlmAnswer.class);
+                    .responseEntity(ANSWER_FORMAT);
         } catch (JacksonException e) {
             throw new UnreadableAnswerException("O LLM respondeu fora do formato JSON pedido", e);
         }

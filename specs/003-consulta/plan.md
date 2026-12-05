@@ -85,6 +85,7 @@ infrastructure/ai/
   translator/OpenAiChatErrorTranslator   erros do SDK da OpenAI (Groq)
   translator/GenericChatErrorTranslator  reserva, por status HTTP e Retry-After
   translator/GeminiErrorReader       leitura do QuotaFailure/RetryInfo (embedding e chat)
+  util/PortableOutputConverter       JSON Schema da saída sem "format" nos números (§6.4)
 src/main/resources/prompts/
   answer-system.st                   instruções de sistema (RF5)
   answer-user.st                     pergunta + trechos numerados
@@ -210,9 +211,19 @@ public record LlmAnswer(
 }
 ```
 
-`responseEntity(LlmAnswer.class)` gera o JSON Schema desse record. Com
+O `PortableOutputConverter` gera o JSON Schema desse record (é o
+`BeanOutputConverter` do Spring AI, passado no `responseEntity`). Com
 `ENABLE_NATIVE_STRUCTURED_OUTPUT`, o schema vai pro Gemini como
-`responseJsonSchema`, e o próprio modelo garante o formato. Provedor que não
+`responseJsonSchema` e pro Groq como `json_schema` estrito, e o próprio
+modelo garante o formato.
+
+O gerador do Spring AI põe o `format` do OpenAPI em todo número
+(`"type": "integer", "format": "int32"` nas `citations`), e o modo estrito
+da API da OpenAI só aceita `format` em texto: a primeira pergunta real no
+Groq voltou `400` "invalid JSON schema" (T301). O Spring AI já tira o
+`format` do schema das ferramentas, mas não do da resposta; o conversor
+tira o dos números e deixa o de texto. O teste do Groq passa a usar um
+record com lista de inteiros, que é o caso que escapou. Provedor que não
 suporta isso recebe o schema como texto no fim da mensagem (o
 `ChatModelCallAdvisor` faz essa troca sozinho): a troca de provedor não
 quebra a saída, só fica menos garantida, e o `502` cobre o resto.

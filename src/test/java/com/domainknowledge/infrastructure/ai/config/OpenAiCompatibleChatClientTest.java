@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
+import com.domainknowledge.infrastructure.ai.util.PortableOutputConverter;
 import com.domainknowledge.shared.util.Sleeper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -135,6 +136,24 @@ class OpenAiCompatibleChatClientTest {
                 .doesNotContain("Your response should be in JSON format");
     }
 
+    /**
+     * Resposta com lista de números, como o {@code LlmAnswer}: o schema vai
+     * sem {@code format} no inteiro. O Groq recusa o pedido ({@code 400}
+     * "'format' is only allowed when type is 'string'") se for.
+     */
+    @Test
+    void strictSchemaHasNoNumberFormat() {
+        replies.add(ok("{\\\"citations\\\": [2]}"));
+
+        withChatClient(chat -> assertThat(chat.prompt().user("pergunta")
+                .advisors(AdvisorParams.ENABLE_NATIVE_STRUCTURED_OUTPUT)
+                .call().entity(new PortableOutputConverter<>(Cited.class)))
+                .isEqualTo(new Cited(List.of(2))));
+
+        assertThat(requestBodies.getFirst()).contains("\"strict\":true", "\"integer\"")
+                .doesNotContain("\"format\"");
+    }
+
     /** Espera longa: uma requisição só, e o erro sai com a espera do header. */
     @Test
     void longRateLimitIsOneRequest() {
@@ -221,6 +240,9 @@ class OpenAiCompatibleChatClientTest {
     }
 
     private record Reply(int status, String body, Map<String, String> headers, Duration delay) {
+    }
+
+    private record Cited(List<Integer> citations) {
     }
 
     private record Answer(String answer) {
