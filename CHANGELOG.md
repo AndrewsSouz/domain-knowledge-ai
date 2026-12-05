@@ -10,6 +10,7 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Spec 007 (fatia 7, acabamento), em quatro blocos: revisão do código
   (0.7.0), observabilidade (0.8.0), avaliação das respostas (0.9.0) e CI
   com análise de dependências e de qualidade, e o README final (1.0.0).
+  Plan e tasks; ADR 0014 (o trace do upload atravessa o outbox).
 - Boas práticas de código (`docs/boas-praticas.md`): as regras de escrita e
   revisão, a ordem de prioridade quando dois princípios brigam e a
   severidade dos achados de revisão.
