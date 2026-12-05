@@ -37,7 +37,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
   uso da reescrita.
 - [x] T010 (4480dc2) **R15, R16:** `errorBody` devolve `Optional`; `DurationFormat`
   com horas e dias no log do `OutboxCleaner`.
-- [ ] T011 **R19:** critério da spec no javadoc dos testes da tabela.
+- [x] T011 (f127a58) **R19:** critério da spec no javadoc dos testes da tabela.
   Regras dos testes (sem `@MockitoBean` em `@IntegrationTest`, sem
   `Thread.sleep`, com a exceção do R20). A2.
 - [ ] T012 Regras de produção que já passam: injeção por campo,

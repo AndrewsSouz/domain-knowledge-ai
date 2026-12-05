@@ -4,6 +4,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -11,6 +12,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.library.GeneralCodingRules;
 import java.util.stream.Stream;
 import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -27,6 +29,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @AnalyzeClasses(packages = "com.domainknowledge", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
+
+    private static final String TRANSACTIONAL = "org.springframework.transaction.annotation.Transactional";
+    private static final String JAKARTA_TRANSACTIONAL = "jakarta.transaction.Transactional";
 
     /** Os papéis da tabela do {@code docs/sdd.md}: o último nível de todo pacote. */
     private static final String[] ROLES = {
@@ -70,6 +75,32 @@ class ArchitectureTest {
             .and().areDeclaredInClassesThat().areTopLevelClasses()
             .should().beStatic()
             .because("util guarda função pura, sem estado (docs/boas-praticas.md §5)");
+
+    /** Boas práticas §10: dependência pelo construtor, visível e testável sem o Spring. */
+    @ArchTest
+    static final ArchRule noFieldInjection = GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
+
+    /** Boas práticas §10: a transação começa no serviço, que sabe o que tem de ser atômico. */
+    @ArchTest
+    static final ArchRule noTransactionalControllers = noClasses()
+            .that().resideInAPackage("..controller")
+            .should().beAnnotatedWith(TRANSACTIONAL)
+            .orShould().beAnnotatedWith(JAKARTA_TRANSACTIONAL)
+            .because("o controller traduz HTTP; a transação é do serviço (docs/boas-praticas.md §10)");
+
+    @ArchTest
+    static final ArchRule noTransactionalControllerMethods = noMethods()
+            .that().areDeclaredInClassesThat().resideInAPackage("..controller")
+            .should().beAnnotatedWith(TRANSACTIONAL)
+            .orShould().beAnnotatedWith(JAKARTA_TRANSACTIONAL)
+            .because("o controller traduz HTTP; a transação é do serviço (docs/boas-praticas.md §10)");
+
+    /** Boas práticas §11: tudo pelo SLF4J, com nível e contexto (MDC). */
+    @ArchTest
+    static final ArchRule noStandardStreams = GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
+
+    @ArchTest
+    static final ArchRule noJavaUtilLogging = GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
 
     /** Boas práticas §5: o nome diz o que a classe faz; "Utils" e "Helper" não dizem. */
     @ArchTest
