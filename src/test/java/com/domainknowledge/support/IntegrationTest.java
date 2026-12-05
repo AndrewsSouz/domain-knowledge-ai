@@ -16,12 +16,16 @@ import org.springframework.context.annotation.Import;
  * minuto do provedor vai lá pra cima: a suíte inteira indexa dezenas de
  * documentos no mesmo minuto, e o limitador é um só pro contexto; com o
  * limite real, os testes esperariam a janela de 60 s.
+ *
+ * <p>O publicador do outbox roda a cada 100 ms, pra o evento chegar ao Kafka
+ * sem o teste esperar os 2 s do padrão.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "ai.embedding.requests-per-minute=1000000",
-        "ai.embedding.tokens-per-minute=1000000000"})
+        "ai.embedding.tokens-per-minute=1000000000",
+        "outbox.poll-interval=100ms"})
 @Import({TestcontainersConfiguration.class, TestAiConfiguration.class})
 public @interface IntegrationTest {
 }

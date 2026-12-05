@@ -8,6 +8,14 @@ spring:
   threads:
     virtual:
       enabled: true
+  task:
+    scheduling:
+      # No desligamento, espera o ciclo do publicador do outbox em andamento
+      # (spec 006). Se não der tempo, a transação do lote não confirma e os
+      # eventos saem de novo na próxima subida.
+      shutdown:
+        await-termination: true
+        await-termination-period: 10s
   servlet:
     multipart:
       # RF1: até 20 MB por arquivo; a requisição inteira tem folga pro título.
@@ -88,11 +96,11 @@ spring:
       # reenvio automático do cliente não duplica a mensagem.
       acks: all
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      # O evento já sai em JSON do outbox (spec 006): vai como texto, sem
+      # serializar de novo.
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
         enable.idempotence: true
-        # Sem cabeçalho com o nome da classe Java: o consumidor sabe o tipo.
-        spring.json.add.type.headers: false
         # Kafka fora do ar não pode prender a requisição: em até 5 s pra achar
         # o broker e 5 s pra confirmar, o upload responde 503 (RF8).
         max.block.ms: 5000

@@ -10,13 +10,13 @@ executado e confirmado.
 Fim do bloco: um evento gravado no outbox chega ao Kafka, e os publicados
 antigos somem. O upload ainda publica direto.
 
-- [ ] T001 `V4__create_outbox_event.sql`; `OutboxEvent`,
+- [x] T001 (4dae3b1) `V4__create_outbox_event.sql`; `OutboxEvent`,
   `OutboxRepository` (insert, pendentes com `for update skip locked`,
   marcar publicado, registrar falha, contar pendentes), `Outbox.append`
   (serializa com o `JsonMapper`, `Propagation.MANDATORY`),
   `OutboxProperties`. Testes do repositório.
-- [ ] T002 `OutboxPublisher` (`@Scheduled`, `KafkaTemplate<String,
-  String>` próprio, um por vez esperando o ack, parada no primeiro erro,
+- [ ] T002 `OutboxPublisher` (`@Scheduled`, `StringSerializer` no
+  producer do Boot, um por vez esperando o ack, parada no primeiro erro,
   `attempts` e `last_error`, `OutboxEventPublished`, `WARN` do pendente
   antigo e `INFO` da volta), `OutboxConfiguration` com o
   `@EnableScheduling`, desligamento do agendador. A5; ordem e parada do

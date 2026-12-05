@@ -55,8 +55,8 @@ infrastructure/kafka/
   messaging/OutboxPublisher          @Scheduled: lote de pendentes → Kafka → marcado; WARN
                                      do pendente antigo
   service/OutboxCleaner              @Scheduled: apaga os publicados mais velhos que o prazo
-  config/OutboxConfiguration         KafkaTemplate<String, String> do publicador,
-                                     @EnableScheduling
+  model/OutboxBacklog                quantos pendentes e o mais antigo (o WARN)
+  config/OutboxConfiguration         @EnableScheduling
   config/OutboxProperties            outbox.*
 ingestion/
   service/DocumentEnqueuer           @Transactional: registerAndEnqueue (documento + evento),
@@ -183,10 +183,14 @@ commit
 - **Transação aberta durante o envio:** as linhas ficam travadas enquanto
   o Kafka responde. Com o Kafka fora, o primeiro envio desiste em 5 s
   (`max.block.ms`), e o ciclo seguinte começa 2 s depois.
-- **`KafkaTemplate<String, String>` próprio:** o evento já está em JSON no
-  banco e vai como está (`StringSerializer`). O template padrão do Boot
-  (com o `JacksonJsonSerializer`) continua pros testes que mandam evento
-  direto.
+- **`StringSerializer` no producer:** o evento já está em JSON no banco e
+  vai como está, pelo `KafkaTemplate<String, String>` do próprio Boot. Um
+  template próprio como bean desligaria o do Boot
+  (`@ConditionalOnMissingBean`), e nenhum outro código precisa do
+  `JacksonJsonSerializer`: os testes que mandam evento direto usam um
+  `KafkaProducer` cru. Até a T101, o `IngestionProducer` serializa o evento
+  com o `JsonMapper` antes de mandar. (Achado da T002; o desenho original
+  era um template próprio.)
 - **Log:**
   - `DocumentQueuedListener`, `INFO` com `[documentId]`: `Evento publicado;
     documento na fila (esperou <tempo> no outbox)`.

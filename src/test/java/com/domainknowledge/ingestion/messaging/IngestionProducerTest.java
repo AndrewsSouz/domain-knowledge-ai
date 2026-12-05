@@ -14,7 +14,7 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Kafka inalcançável vira {@link EventPublishException} rápido, sem travar. */
 class IngestionProducerTest {
@@ -27,9 +27,9 @@ class IngestionProducerTest {
                 ProducerConfig.MAX_BLOCK_MS_CONFIG, 1000,
                 ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, 500,
                 ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, 1000);
-        var factory = new DefaultKafkaProducerFactory<String, DocumentUploadedEvent>(
-                config, new StringSerializer(), new JacksonJsonSerializer<>());
-        var producer = new IngestionProducer(new KafkaTemplate<>(factory));
+        var factory = new DefaultKafkaProducerFactory<String, String>(
+                config, new StringSerializer(), new StringSerializer());
+        var producer = new IngestionProducer(new KafkaTemplate<>(factory), JsonMapper.builder().build());
         DocumentUploadedEvent event = IngestionFixtures.uploadedEvent();
 
         Instant start = Instant.now();

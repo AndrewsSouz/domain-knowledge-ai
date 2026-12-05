@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Só publica o {@link DocumentUploadedEvent}; não toca no banco. Espera a
@@ -29,13 +30,14 @@ public class IngestionProducer {
      */
     static final Duration PUBLISH_TIMEOUT = Duration.ofSeconds(12);
 
-    private final KafkaTemplate<String, DocumentUploadedEvent> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final JsonMapper json;
 
     /** @throws EventPublishException se o Kafka não confirmar */
     public void publish(DocumentUploadedEvent event) {
         try {
             RecordMetadata metadata = kafkaTemplate
-                    .send(DocumentUploadedEvent.TOPIC, event.documentId().toString(), event)
+                    .send(DocumentUploadedEvent.TOPIC, event.documentId().toString(), json.writeValueAsString(event))
                     .get(PUBLISH_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)
                     .getRecordMetadata();
             log.info("Evento {} publicado na partição {}, offset {}",
