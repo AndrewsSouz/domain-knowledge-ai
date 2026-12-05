@@ -200,3 +200,11 @@ retrieval:
   # assunto sem resposta até 0,64, sem relação ~0,50. Outro modelo de
   # embedding exige recalibrar.
   similarity-threshold: 0.65
+
+conversation:
+  # Últimas mensagens (pergunta e resposta contam uma cada) que vão pra
+  # reescrita da pergunta e pra resposta (spec 005, RF5).
+  history-window: 10
+  # Conversa sem pergunta nova por esse prazo é apagada pelo MongoDB (RF9).
+  expire-after: 30d
+

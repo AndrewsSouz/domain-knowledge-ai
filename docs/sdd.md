@@ -40,8 +40,8 @@ Cada spec separa dois tipos:
 ## Pacotes
 
 Pacote base `com.domainknowledge`. No primeiro nível ficam os **domínios**
-(`document`, `ingestion`, `indexing`, `retrieval`, `chat`), organizados por conceito de
-negócio, e o `shared`, com o que é de todos. O que fala com sistema externo
+(`document`, `ingestion`, `indexing`, `retrieval`, `chat`, `conversation`),
+organizados por conceito de negócio, e o `shared`, com o que é de todos. O que fala com sistema externo
 fica em `infrastructure/<sistema>` (`storage`, `kafka`, `ai`). Dentro de
 cada um, um subpacote por papel da classe, criado quando aparece a primeira:
 

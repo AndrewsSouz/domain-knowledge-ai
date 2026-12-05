@@ -9,7 +9,7 @@ executado e confirmado.
 
 Fim do bloco: o MongoDB sobe no compose e nos testes, e aparece no health.
 
-- [ ] T001 `mongo:8.0.38` no `docker-compose.yml` (cache de 256 MB,
+- [x] T001 (3663126) `mongo:8.0.38` no `docker-compose.yml` (cache de 256 MB,
   `mem_limit`, healthcheck, volume), `spring-boot-starter-data-mongodb`,
   `testcontainers-mongodb` com `@ServiceConnection`,
   `spring.mongodb.*` e a representação `standard` do UUID,
@@ -21,9 +21,9 @@ Fim do bloco: o MongoDB sobe no compose e nos testes, e aparece no health.
 Fim do bloco: a conversa grava, acrescenta pares e expira.
 
 - [ ] T101 `Conversation` e `ConversationMessage`; `ConversationRepository`
-  (criação, listagem por dono sem as mensagens); `ConversationHistory`
-  (append do par com `$push`/`$each`, `$inc` e `$set`; janela com
-  `$slice`; sempre filtrando por dono); `ConversationProperties`;
+  com o `MongoTemplate` (criação, leitura, listagem por dono sem as
+  mensagens, append do par com `$push`/`$each`, `$inc` e `$set`, janela
+  com `$slice`; sempre filtrando por dono); `ConversationProperties`;
   `ConversationIndexes` (índice da listagem e TTL, com `collMod` quando o
   prazo muda). Domínio `conversation` no `ArchitectureTest` e no
   `docs/sdd.md`; regras novas (MongoDB só em `conversation.repository` e

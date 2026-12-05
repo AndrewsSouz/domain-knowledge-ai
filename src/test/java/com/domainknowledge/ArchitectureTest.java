@@ -39,7 +39,7 @@ class ArchitectureTest {
             .that().resideOutsideOfPackage("com.domainknowledge")
             .should().resideInAnyPackage(Stream.of(ROLES)
                     .flatMap(role -> Stream.of(
-                            "com.domainknowledge.[document|ingestion|indexing|retrieval|chat|shared]." + role,
+                            "com.domainknowledge.[document|ingestion|indexing|retrieval|chat|conversation|shared]." + role,
                             "com.domainknowledge.infrastructure.*." + role))
                     .toArray(String[]::new))
             .because("o pacote diz o papel da classe (tabela no docs/sdd.md)");
@@ -102,6 +102,22 @@ class ArchitectureTest {
                     "com.domainknowledge.infrastructure.ai.integration..")
             .because("quem busca e decide o que é relevante é o retrieval (ADR 0010)");
 
+    /** Spec 005: o LLM recebe o histórico como parâmetro e não sabe que a conversa existe. */
+    @ArchTest
+    static final ArchRule chatDoesNotKnowConversation = noClasses()
+            .that().resideInAPackage("com.domainknowledge.chat..")
+            .should().dependOnClassesThat().resideInAPackage("com.domainknowledge.conversation..")
+            .because("a pergunta avulsa e a da conversa usam o mesmo chat; quem guarda a conversa é o domínio dela");
+
+    /** ADR 0012: o MongoDB fica no repositório e na configuração da conversa. */
+    @ArchTest
+    static final ArchRule mongoOnlyInConversationRepositoryAndConfig = noClasses()
+            .that().resideOutsideOfPackages(
+                    "com.domainknowledge.conversation.repository..", "com.domainknowledge.conversation.config..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    "org.springframework.data.mongodb..", "com.mongodb..", "org.bson..")
+            .because("o modelo e o serviço da conversa não conhecem o banco (ADR 0012)");
+
     /** ADR 0011: trocar o cabeçalho do gateway por JWT mexe só aqui, nunca nos domínios. */
     @ArchTest
     static final ArchRule springSecurityOnlyInSharedSecurity = noClasses()
@@ -129,7 +145,8 @@ class ArchitectureTest {
                     "com.domainknowledge.ingestion..",
                     "com.domainknowledge.indexing..",
                     "com.domainknowledge.retrieval..",
-                    "com.domainknowledge.chat..")
+                    "com.domainknowledge.chat..",
+                    "com.domainknowledge.conversation..")
             .because("infrastructure fala com sistemas externos; quem usa é o domínio, nunca o contrário");
 
     @ArchTest
@@ -153,7 +170,7 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule domainsWithoutCycles = slices()
-            .matching("com.domainknowledge.(document|ingestion|indexing|retrieval|chat)..")
+            .matching("com.domainknowledge.(document|ingestion|indexing|retrieval|chat|conversation)..")
             .should().beFreeOfCycles()
             .because("domínio que depende de outro em círculo deixa de poder mudar sozinho");
 }

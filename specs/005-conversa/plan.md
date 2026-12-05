@@ -48,14 +48,14 @@ existe: recebe o histórico como parâmetro.
 conversation/
   model/Conversation                 documento do MongoDB: id, ownerId, createdAt,
                                      lastActivityAt, messageCount, messages
-  model/ConversationMessage          role (QUESTION | ANSWER), content, createdAt;
+  model/ConversationMessage          role (MessageRole: QUESTION | ANSWER), content, createdAt;
                                      rewrittenQuestion (pergunta), answered e sources (resposta)
   model/ConversationResponse         a conversa com as mensagens (GET por id)
   model/ConversationSummary          sem as mensagens (listagem e criação)
   model/ConversationQuestionResult   o QuestionResult + rewrittenQuestion (RF3)
   exception/ConversationNotFoundException   404, também pra alheia (RF7)
-  repository/ConversationRepository  Spring Data MongoDB: criação, listagem por dono
-  repository/ConversationHistory     MongoTemplate: janela ($slice), append ($push/$each)
+  repository/ConversationRepository  MongoTemplate: criação, leitura, listagem por dono,
+                                     janela ($slice), append ($push/$each); sempre por dono
   service/ConversationService        criar, ler, listar, perguntar (orquestra)
   controller/ConversationController  /v1/conversations
   config/ConversationProperties      conversation.history-window, conversation.expire-after
@@ -79,6 +79,11 @@ src/main/resources/prompts/
   `conversation.config`.
 - `docs/sdd.md`: `conversation` na lista de domínios.
 - O health do MongoDB vem do próprio Boot (`mongo` no `/actuator/health`).
+- Uma classe de repositório só, com o `MongoTemplate`, e não uma interface
+  do Spring Data: cada consulta fica escrita, e todas filtram por dono (um
+  método derivado esquecendo o dono passaria despercebido). O modelo não
+  tem anotação do MongoDB (o `@Id` é o do Spring Data Commons), e a coleção
+  se chama `conversation` pelo nome da classe.
 
 ## 4. Modelo no MongoDB
 
