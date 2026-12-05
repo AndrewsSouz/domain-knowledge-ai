@@ -5,6 +5,13 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Adicionado
+
+- Spec 005 (fatia 5, conversa): perguntas em sequência numa conversa de
+  uma pessoa só, com o histórico guardado no MongoDB; a pergunta de
+  continuação é reescrita com as últimas 10 mensagens antes da busca, e o
+  histórico também entra no prompt da resposta.
+
 ## [0.4.0] - 2026-12-05
 
 Fatia 4: permissão na recuperação, cada pessoa só recebe resposta montada

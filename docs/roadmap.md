@@ -28,8 +28,10 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
   que o índice HNSW complete o top-k entre os trechos permitidos. Autenticação, cadastro de usuários e
   limite de requisições por usuário são do gateway e do serviço de
   identidade, fora deste projeto.
-- **Fatia 5:** onde guardar o histórico e quanto dele entra na reescrita
-  da pergunta; se a resposta em streaming (backlog) entra junto.
+- **Fatia 5:** histórico no MongoDB (vira ADR 0012), numa memória de
+  conversa própria, com dono, fontes e pergunta reescrita; as últimas 10
+  mensagens entram na reescrita da pergunta e na resposta. A resposta em
+  streaming continua no backlog.
 
 ## Backlog
 
