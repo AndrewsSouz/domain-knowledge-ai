@@ -5,6 +5,12 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Adicionado
+
+- Spec 004 (fatia 4, permissão na recuperação): cada documento diz quais
+  grupos podem lê-lo, a identidade vem do gateway por cabeçalho, e a busca
+  filtra os trechos permitidos antes do top-k e do LLM.
+
 ### Alterado
 
 - Roadmap reorganizado em 7 fatias: permissão na recuperação (4), conversa
