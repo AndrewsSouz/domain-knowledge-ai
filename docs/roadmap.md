@@ -24,6 +24,9 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
 
 ## Backlog
 
+- Expor a busca como servidor MCP, pra que um assistente com ferramentas
+  use esta base como uma delas (o assistente decide quando consultar os
+  documentos e quando consultar outro sistema).
 - Busca híbrida (texto + vetor) e reranking.
 - OCR pra PDF escaneado.
 - Retomar a indexação de onde parou (hoje, uma queda no meio gera todos os

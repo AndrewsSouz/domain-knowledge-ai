@@ -6,8 +6,8 @@
 ## Contexto
 
 Precisamos guardar metadados e ciclo de vida dos documentos (transacional) e
-os embeddings dos trechos (busca por similaridade). O desenho v0 tem
-"VectorDB" separado do PostgreSQL.
+os embeddings dos trechos (busca por similaridade). O desenho original
+(`docs/diagramas/`) tem um banco vetorial separado do PostgreSQL.
 
 ## Decisão
 
@@ -24,7 +24,8 @@ continua existindo como interface, pra permitir trocar o banco vetorial depois.
 ## Consequências
 
 - Gravar trechos e mudar o status pra `INDEXED` numa transação só: ou tudo, ou
-  nada. Responde "e se falhar no meio?".
+  nada. Uma falha no meio da indexação não deixa documento com parte dos
+  trechos.
 - Filtrar por permissão na busca vira um `WHERE` comum junto da similaridade.
 - A imagem do compose já é `pgvector/pgvector` desde a fatia 1, pra fatia 2
   não mexer na infra.

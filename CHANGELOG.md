@@ -13,7 +13,9 @@ Fatia 3: consulta RAG, a pergunta respondida pelo LLM com as fontes
 ### Adicionado
 
 - Spec 003 (fatia 3, consulta RAG) com plan e tasks; ADR 0009 (LLM pelo
-  `ChatClient` do Spring AI, com o provedor trocável por configuração).
+  `ChatClient` do Spring AI, com o provedor trocável por configuração) e
+  ADR 0010 (recuperação separada da resposta pelo LLM).
+- Backlog: expor a busca como servidor MCP.
 - `POST /v1/questions`: a pergunta vira embedding, os trechos acima do
   limiar de similaridade (0,65) vão pro LLM com as instruções, e a
   resposta volta com as fontes citadas (documento, trecho, páginas, score
