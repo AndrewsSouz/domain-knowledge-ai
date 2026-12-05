@@ -1,5 +1,6 @@
 package com.domainknowledge.retrieval.service;
 
+import static com.domainknowledge.support.IngestionFixtures.TEST_CALLER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -44,30 +45,30 @@ class RetrievalServiceTest {
     @Test
     void searchesWithTheQueryVectorAndTheProviderModel() {
         SimilarChunk chunk = SimilarChunk.builder().chunkIndex(3).score(0.9).build();
-        when(chunks.findSimilar(VECTOR, "fake", 7)).thenReturn(List.of(chunk));
+        when(chunks.findSimilar(VECTOR, "fake", TEST_CALLER, 7)).thenReturn(List.of(chunk));
 
-        assertThat(service.search(SearchRequest.builder().query("trample").topK(7).build()).results())
+        assertThat(service.search(SearchRequest.builder().query("trample").topK(7).build(), TEST_CALLER).results())
                 .containsExactly(chunk);
     }
 
     @Test
     void withoutTopKUsesTheDefault() {
-        service.search(SearchRequest.builder().query("trample").build());
+        service.search(SearchRequest.builder().query("trample").build(), TEST_CALLER);
 
-        verify(chunks).findSimilar(VECTOR, "fake", 5);
+        verify(chunks).findSimilar(VECTOR, "fake", TEST_CALLER, 5);
     }
 
     @Test
     void topKAtTheMaximumIsAccepted() {
-        service.search(SearchRequest.builder().query("trample").topK(20).build());
+        service.search(SearchRequest.builder().query("trample").topK(20).build(), TEST_CALLER);
 
-        verify(chunks).findSimilar(VECTOR, "fake", 20);
+        verify(chunks).findSimilar(VECTOR, "fake", TEST_CALLER, 20);
     }
 
     @Test
     void topKOutOfRangeIsRejectedBeforeCallingTheProvider() {
         for (int topK : new int[] {0, -1, 21}) {
-            assertThatThrownBy(() -> service.search(SearchRequest.builder().query("trample").topK(topK).build()))
+            assertThatThrownBy(() -> service.search(SearchRequest.builder().query("trample").topK(topK).build(), TEST_CALLER))
                     .isInstanceOf(InvalidSearchException.class)
                     .hasMessage("O topK deve ficar entre 1 e 20");
         }
@@ -78,9 +79,9 @@ class RetrievalServiceTest {
     /** O {@code /v1/search} mostra o top-k inteiro, abaixo do limiar inclusive. */
     @Test
     void searchDoesNotApplyTheThreshold() {
-        when(chunks.findSimilar(VECTOR, "fake", 5)).thenReturn(List.of(chunk(0, 0.81), chunk(1, 0.49)));
+        when(chunks.findSimilar(VECTOR, "fake", TEST_CALLER, 5)).thenReturn(List.of(chunk(0, 0.81), chunk(1, 0.49)));
 
-        assertThat(service.search(SearchRequest.builder().query("trample").build()).results()).hasSize(2);
+        assertThat(service.search(SearchRequest.builder().query("trample").build(), TEST_CALLER).results()).hasSize(2);
     }
 
     /** Spec 003, RF3: só o que fica no limiar ou acima dele é relevante, na ordem do score. */
@@ -88,9 +89,9 @@ class RetrievalServiceTest {
     void relevantAreTheChunksAtOrAboveTheThreshold() {
         SimilarChunk best = chunk(0, 0.81);
         SimilarChunk atThreshold = chunk(1, 0.65);
-        when(chunks.findSimilar(VECTOR, "fake", 5)).thenReturn(List.of(best, atThreshold, chunk(2, 0.64)));
+        when(chunks.findSimilar(VECTOR, "fake", TEST_CALLER, 5)).thenReturn(List.of(best, atThreshold, chunk(2, 0.64)));
 
-        RelevantChunks relevant = service.findRelevant("trample", null);
+        RelevantChunks relevant = service.findRelevant("trample", null, TEST_CALLER);
 
         assertThat(relevant.chunks()).containsExactly(best, atThreshold);
         assertThat(relevant.found()).isEqualTo(3);
@@ -99,9 +100,9 @@ class RetrievalServiceTest {
 
     @Test
     void withNothingAboveTheThresholdRelevantIsEmpty() {
-        when(chunks.findSimilar(VECTOR, "fake", 5)).thenReturn(List.of(chunk(0, 0.49)));
+        when(chunks.findSimilar(VECTOR, "fake", TEST_CALLER, 5)).thenReturn(List.of(chunk(0, 0.49)));
 
-        RelevantChunks relevant = service.findRelevant("trample", null);
+        RelevantChunks relevant = service.findRelevant("trample", null, TEST_CALLER);
 
         assertThat(relevant.isEmpty()).isTrue();
         assertThat(relevant.found()).isEqualTo(1);
@@ -110,7 +111,7 @@ class RetrievalServiceTest {
 
     @Test
     void withNoIndexedChunkThereIsNoBestScore() {
-        RelevantChunks relevant = service.findRelevant("trample", null);
+        RelevantChunks relevant = service.findRelevant("trample", null, TEST_CALLER);
 
         assertThat(relevant.isEmpty()).isTrue();
         assertThat(relevant.found()).isZero();
@@ -124,21 +125,21 @@ class RetrievalServiceTest {
             clock.advance(Duration.ofMillis(400));
             return VECTOR;
         });
-        when(chunks.findSimilar(eq(VECTOR), anyString(), anyInt())).thenAnswer(call -> {
+        when(chunks.findSimilar(eq(VECTOR), anyString(), eq(TEST_CALLER), anyInt())).thenAnswer(call -> {
             clock.advance(Duration.ofMillis(30));
             return List.of();
         });
 
-        RelevantChunks relevant = service.findRelevant("trample", 3);
+        RelevantChunks relevant = service.findRelevant("trample", 3, TEST_CALLER);
 
         assertThat(relevant.embeddingTime()).isEqualTo(Duration.ofMillis(400));
         assertThat(relevant.searchTime()).isEqualTo(Duration.ofMillis(30));
-        verify(chunks).findSimilar(VECTOR, "fake", 3);
+        verify(chunks).findSimilar(VECTOR, "fake", TEST_CALLER, 3);
     }
 
     @Test
     void findRelevantRejectsTopKOutOfRange() {
-        assertThatThrownBy(() -> service.findRelevant("trample", 21))
+        assertThatThrownBy(() -> service.findRelevant("trample", 21, TEST_CALLER))
                 .isInstanceOf(InvalidSearchException.class)
                 .hasMessage("O topK deve ficar entre 1 e 20");
         verifyNoInteractions(chunks);

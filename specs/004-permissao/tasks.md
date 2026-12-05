@@ -51,7 +51,7 @@ dono.
 
 Fim do bloco: listagem, `GET` e trechos mostram só o que a pessoa lê.
 
-- [ ] T301 `DocumentQueryService.getReadable` e listagem com o filtro (SQL
+- [x] T301 (6dbf847) `DocumentQueryService.getReadable` e listagem com o filtro (SQL
   nativo paginado); `ChunkQueryService.findByDocument` pelo `getReadable`;
   documento alheio → `404`. A3.
 
@@ -63,9 +63,12 @@ cheio mesmo usando o índice HNSW.
 - [ ] T401 `ChunkRepository.findSimilar` com o filtro de leitura e `set
   local hnsw.iterative_scan = strict_order` (conferir o `String[]` como
   `text[]` no `JdbcClient`). A5, com o `EXPLAIN` e o controle sem a busca
-  iterativa.
-- [ ] T402 `Caller` no `RetrievalService` (`search`, `findRelevant`), no
-  `QuestionAnsweringService` e nos dois controllers. A4.
+  iterativa. *O `Caller` no `RetrievalService` (`search`, `findRelevant`),
+  no `QuestionAnsweringService` e nos dois controllers veio pra cá: com o
+  repositório pedindo a pessoa, sem isso não compila.*
+- [ ] T402 A4 pelo HTTP: busca e pergunta com trecho alheio idêntico à
+  pergunta, que não aparece nos resultados nem no prompt; testes dos
+  controllers com a pessoa dos cabeçalhos.
 
 ## T5 — Demo e fechamento
 

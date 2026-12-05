@@ -8,6 +8,7 @@ import com.domainknowledge.retrieval.exception.InvalidSearchException;
 import com.domainknowledge.retrieval.model.RelevantChunks;
 import com.domainknowledge.retrieval.model.SearchRequest;
 import com.domainknowledge.retrieval.model.SearchResult;
+import com.domainknowledge.shared.model.Caller;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -34,17 +35,18 @@ public class RetrievalService {
 
     /**
      * O top-k completo, sem o limiar (spec 002, RF10): é o que mostra o score
-     * de cada trecho e serviu pra calibrar o limiar.
+     * de cada trecho e serviu pra calibrar o limiar. Só trechos de documentos
+     * que a pessoa lê (spec 004, RF4).
      *
      * @throws InvalidSearchException se o {@code topK} está fora de 1 a {@code retrieval.max-top-k}
      * @throws com.domainknowledge.infrastructure.ai.exception.EmbeddingException
      *         se o provedor recusou a pergunta
      */
-    public SearchResult search(SearchRequest request) {
+    public SearchResult search(SearchRequest request, Caller caller) {
         int topK = resolveTopK(request.topK());
         float[] vector = embeddings.embedQuery(request.query());
         // Só vetores do mesmo modelo da pergunta se comparam (spec 002, RNF3).
-        List<SimilarChunk> results = chunks.findSimilar(vector, embeddings.model(), topK);
+        List<SimilarChunk> results = chunks.findSimilar(vector, embeddings.model(), caller, topK);
         log.info("Busca com topK {}: {} trechos", topK, results.size());
         return SearchResult.builder().results(results).build();
     }
@@ -52,18 +54,19 @@ public class RetrievalService {
     /**
      * Só os trechos acima do limiar de similaridade (spec 003, RF3), do mais
      * pro menos parecido, com o que o log da pergunta precisa (spec 003,
-     * RNF5). Nenhum acima do limiar: lista vazia.
+     * RNF5). Nenhum acima do limiar: lista vazia. Só trechos de documentos que
+     * a pessoa lê (spec 004, RF4): o trecho proibido não chega ao LLM.
      *
      * @throws InvalidSearchException se o {@code topK} está fora de 1 a {@code retrieval.max-top-k}
      * @throws com.domainknowledge.infrastructure.ai.exception.EmbeddingException
      *         se o provedor recusou a pergunta
      */
-    public RelevantChunks findRelevant(String question, Integer requestedTopK) {
+    public RelevantChunks findRelevant(String question, Integer requestedTopK, Caller caller) {
         int topK = resolveTopK(requestedTopK);
         Instant start = clock.instant();
         float[] vector = embeddings.embedQuery(question);
         Instant embedded = clock.instant();
-        List<SimilarChunk> found = chunks.findSimilar(vector, embeddings.model(), topK);
+        List<SimilarChunk> found = chunks.findSimilar(vector, embeddings.model(), caller, topK);
         Instant searched = clock.instant();
         return RelevantChunks.builder()
                 .chunks(found.stream().filter(chunk -> chunk.score() >= properties.similarityThreshold()).toList())

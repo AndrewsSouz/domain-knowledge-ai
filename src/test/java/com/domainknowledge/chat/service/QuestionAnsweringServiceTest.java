@@ -1,5 +1,6 @@
 package com.domainknowledge.chat.service;
 
+import static com.domainknowledge.support.IngestionFixtures.TEST_CALLER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -66,7 +67,7 @@ class QuestionAnsweringServiceTest {
         found(chunk(0, 0.81, "Diária de até R$ 400."), chunk(1, 0.72, "Reembolso em 30 dias."),
                 chunk(2, 0.60, "Exatamente no limiar."), chunk(3, 0.59, "Logo abaixo do limiar."));
 
-        service.answer(question());
+        service.answer(question(), TEST_CALLER);
 
         String user = model.prompts().getFirst().getUserMessage().getText();
         assertThat(user).contains(QUESTION, "[1] Política (page 1)\nDiária de até R$ 400.",
@@ -80,7 +81,7 @@ class QuestionAnsweringServiceTest {
     void withoutRelevantExcerptsTheLlmIsNotCalled() {
         found(chunk(0, 0.48, "Sem relação."));
 
-        QuestionResult result = service.answer(question());
+        QuestionResult result = service.answer(question(), TEST_CALLER);
 
         assertThat(result).isEqualTo(QuestionResult.notFound());
         assertThat(model.prompts()).isEmpty();
@@ -93,7 +94,7 @@ class QuestionAnsweringServiceTest {
         model.answerNext("""
                 {"answered": true, "answer": "Até R$ 400 [2], ver [9].", "citations": [2, 9, 2, 0]}""");
 
-        QuestionResult result = service.answer(question());
+        QuestionResult result = service.answer(question(), TEST_CALLER);
 
         assertThat(result.answered()).isTrue();
         assertThat(result.answer()).isEqualTo("Até R$ 400 [2], ver [9].");
@@ -111,7 +112,7 @@ class QuestionAnsweringServiceTest {
         model.answerNext("""
                 {"answered": true, "answer": "[3] e [1].", "citations": [3, 1]}""");
 
-        assertThat(service.answer(question()).sources()).extracting(AnswerSource::number).containsExactly(3, 1);
+        assertThat(service.answer(question(), TEST_CALLER).sources()).extracting(AnswerSource::number).containsExactly(3, 1);
     }
 
     /** RF6 e A5: o LLM disse que os trechos não respondem → sem resposta. */
@@ -121,7 +122,7 @@ class QuestionAnsweringServiceTest {
         model.answerNext("""
                 {"answered": false, "answer": "", "citations": []}""");
 
-        assertThat(service.answer(question())).isEqualTo(QuestionResult.notFound());
+        assertThat(service.answer(question(), TEST_CALLER)).isEqualTo(QuestionResult.notFound());
     }
 
     /** RF7: resposta fora do formato → 502. */
@@ -130,7 +131,7 @@ class QuestionAnsweringServiceTest {
         found(chunk(0, 0.81, "a"));
         model.answerNext("A diária é de R$ 400 [1].");
 
-        assertThatThrownBy(() -> service.answer(question())).isInstanceOf(UnreadableAnswerException.class);
+        assertThatThrownBy(() -> service.answer(question(), TEST_CALLER)).isInstanceOf(UnreadableAnswerException.class);
     }
 
     @Test
@@ -139,13 +140,13 @@ class QuestionAnsweringServiceTest {
         model.answerNext("""
                 {"answered": true, "answer": " ", "citations": [1]}""");
 
-        assertThatThrownBy(() -> service.answer(question())).isInstanceOf(UnreadableAnswerException.class);
+        assertThatThrownBy(() -> service.answer(question(), TEST_CALLER)).isInstanceOf(UnreadableAnswerException.class);
     }
 
     /** A4: o mesmo limite de topK da busca, antes de gastar embedding. */
     @Test
     void topKOutOfRangeIsRejected() {
-        assertThatThrownBy(() -> service.answer(QuestionRequest.builder().question(QUESTION).topK(21).build()))
+        assertThatThrownBy(() -> service.answer(QuestionRequest.builder().question(QUESTION).topK(21).build(), TEST_CALLER))
                 .isInstanceOf(InvalidSearchException.class);
         assertThat(model.prompts()).isEmpty();
     }
@@ -155,7 +156,7 @@ class QuestionAnsweringServiceTest {
     void logHasTheStepsButNotTheQuestion(CapturedOutput output) {
         found(chunk(0, 0.81, "a"), chunk(1, 0.40, "b"));
 
-        service.answer(question());
+        service.answer(question(), TEST_CALLER);
 
         assertThat(output).contains("Pergunta respondida", "caracteres: " + QUESTION.length(),
                 "trechos acima do limiar: 1/2", "melhor score: 0.81", "tokens:");
@@ -168,7 +169,7 @@ class QuestionAnsweringServiceTest {
 
     private List<SimilarChunk> found(SimilarChunk... similar) {
         List<SimilarChunk> list = List.of(similar);
-        when(chunks.findSimilar(eq(VECTOR), eq("fake"), anyInt())).thenReturn(list);
+        when(chunks.findSimilar(eq(VECTOR), eq("fake"), eq(TEST_CALLER), anyInt())).thenReturn(list);
         return list;
     }
 

@@ -3,6 +3,7 @@ package com.domainknowledge.indexing.repository;
 import com.domainknowledge.indexing.model.Chunk;
 import com.domainknowledge.indexing.model.NewChunk;
 import com.domainknowledge.indexing.model.SimilarChunk;
+import com.domainknowledge.shared.model.Caller;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -17,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Acesso à tabela {@code chunk} com SQL direto (ADR 0008): o Hibernate não
@@ -75,26 +77,54 @@ public class ChunkRepository {
     }
 
     /**
-     * Os {@code limit} trechos mais parecidos com o vetor da pergunta, do mais
-     * pro menos parecido. Só entram documentos {@code INDEXED}, na versão
-     * atual, e vetores do mesmo modelo da pergunta.
+     * A busca por similaridade com o filtro de leitura (spec 004, RF4):
+     * documentos {@code INDEXED}, na versão atual, com vetores do mesmo modelo
+     * da pergunta, e que a pessoa lê (a regra do {@code Document.isReadableBy}).
+     * O pgvector usa a mesma ordem pra decidir o que é "mais parecido" e o que
+     * entra no índice HNSW: {@code <=>} é a distância de cosseno (0 = mesma
+     * direção, 2 = oposta), e a similaridade é {@code 1 - distância}.
      *
-     * <p>{@code <=>} é a distância de cosseno do pgvector (0 = mesma direção,
-     * 2 = oposta); a similaridade é {@code 1 - distância}.
+     * <p>Os grupos vão como array; o driver manda {@code String[]} como
+     * {@code varchar[]}, e o {@code &&} pede os dois lados do mesmo tipo:
+     * daí o {@code cast} pra {@code text[]}. Visível no pacote pro teste do
+     * plano de execução usar a mesma consulta.
      */
-    public List<SimilarChunk> findSimilar(float[] query, String embeddingModel, int limit) {
-        String vector = toVectorLiteral(query);
-        return jdbcClient.sql("""
-                        select c.document_id, d.title, c.chunk_index, c.content, c.page_start, c.page_end,
-                               1 - (c.embedding <=> cast(:query as vector)) as score
-                          from chunk c
-                          join document d on d.id = c.document_id and d.version = c.document_version
-                         where d.status = 'INDEXED' and c.embedding_model = :model
-                         order by c.embedding <=> cast(:query as vector)
-                         limit :limit
-                        """)
-                .param("query", vector)
+    static final String FIND_SIMILAR_SQL = """
+            select c.document_id, d.title, c.chunk_index, c.content, c.page_start, c.page_end,
+                   1 - (c.embedding <=> cast(:query as vector)) as score
+              from chunk c
+              join document d on d.id = c.document_id and d.version = c.document_version
+             where d.status = 'INDEXED' and c.embedding_model = :model
+               and (d.uploaded_by = :callerId or d.groups && cast(:callerGroups as text[]))
+             order by c.embedding <=> cast(:query as vector)
+             limit :limit
+            """;
+
+    /**
+     * Os {@code limit} trechos mais parecidos com o vetor da pergunta, do mais
+     * pro menos parecido, entre os que a pessoa lê ({@link #FIND_SIMILAR_SQL}).
+     *
+     * <p>Pré-filtro, não pós-filtro (spec 004, RF4 e RNF1): o top-k é dos
+     * {@code limit} mais parecidos <em>entre os permitidos</em>. Quando o
+     * Postgres usa o índice HNSW, ele pega os candidatos mais próximos no
+     * grafo ({@code hnsw.ef_search}, 40 por padrão) e só depois aplica o
+     * {@code WHERE}; se a maior parte for de documentos que a pessoa não lê,
+     * sobram menos que {@code limit}. Com {@code hnsw.iterative_scan}, o índice
+     * continua andando no grafo até completar o {@code limit} (ou visitar
+     * {@code hnsw.max_scan_tuples}, 20 mil). {@code strict_order} devolve na
+     * ordem exata da distância.
+     *
+     * <p>O {@code set local} vale só até o fim da transação: por isso o método
+     * abre uma (ou entra na de quem chamou), e nada muda pro resto do banco.
+     */
+    @Transactional(readOnly = true)
+    public List<SimilarChunk> findSimilar(float[] query, String embeddingModel, Caller caller, int limit) {
+        jdbcClient.sql("set local hnsw.iterative_scan = strict_order").update();
+        return jdbcClient.sql(FIND_SIMILAR_SQL)
+                .param("query", toVectorLiteral(query))
                 .param("model", embeddingModel)
+                .param("callerId", caller.id())
+                .param("callerGroups", caller.groups().toArray(String[]::new))
                 .param("limit", limit)
                 .query((rs, row) -> SimilarChunk.builder()
                         .documentId(rs.getObject("document_id", UUID.class))

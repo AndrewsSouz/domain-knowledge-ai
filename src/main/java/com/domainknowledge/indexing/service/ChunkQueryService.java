@@ -46,9 +46,10 @@ public class ChunkQueryService {
 
     /**
      * Os {@code limit} trechos mais parecidos com o vetor, de documentos
-     * {@code INDEXED} e do mesmo modelo de embedding (spec 002, RF10 e RNF3).
+     * {@code INDEXED} e do mesmo modelo de embedding (spec 002, RF10 e RNF3),
+     * entre os documentos que a pessoa lê (spec 004, RF4).
      */
-    public List<SimilarChunk> findSimilar(float[] vector, String embeddingModel, int limit) {
-        return repository.findSimilar(vector, embeddingModel, limit);
+    public List<SimilarChunk> findSimilar(float[] vector, String embeddingModel, Caller caller, int limit) {
+        return repository.findSimilar(vector, embeddingModel, caller, limit);
     }
 }

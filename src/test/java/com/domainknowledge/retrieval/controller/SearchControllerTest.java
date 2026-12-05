@@ -1,5 +1,6 @@
 package com.domainknowledge.retrieval.controller;
 
+import static com.domainknowledge.support.IngestionFixtures.TEST_CALLER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -46,7 +47,7 @@ class SearchControllerTest {
                 .documentId(documentId).documentTitle("Regras 702").chunkIndex(9)
                 .content("702.19. Trample").pageStart(7).pageEnd(8).score(0.83)
                 .build();
-        when(search.search(SearchRequest.builder().query("como funciona trample?").topK(5).build()))
+        when(search.search(SearchRequest.builder().query("como funciona trample?").topK(5).build(), TEST_CALLER))
                 .thenReturn(SearchResult.builder().results(List.of(chunk)).build());
 
         MvcTestResult result = post("""
@@ -62,7 +63,7 @@ class SearchControllerTest {
 
     @Test
     void topKIsOptional() {
-        when(search.search(SearchRequest.builder().query("trample").build()))
+        when(search.search(SearchRequest.builder().query("trample").build(), TEST_CALLER))
                 .thenReturn(SearchResult.builder().results(List.of()).build());
 
         MvcTestResult result = post("""
@@ -105,7 +106,7 @@ class SearchControllerTest {
 
     @Test
     void topKOutOfRangeAnswers400WithTheLimit() {
-        when(search.search(any())).thenThrow(new InvalidSearchException("O topK deve ficar entre 1 e 20"));
+        when(search.search(any(), any())).thenThrow(new InvalidSearchException("O topK deve ficar entre 1 e 20"));
 
         MvcTestResult result = post("""
                 {"query": "trample", "topK": 21}""");
@@ -117,7 +118,7 @@ class SearchControllerTest {
     /** O provedor no limite por minuto: {@code 503} com {@code Retry-After} arredondado pra cima. */
     @Test
     void rateLimitedProviderAnswers503WithRetryAfter() {
-        when(search.search(any())).thenThrow(
+        when(search.search(any(), any())).thenThrow(
                 new EmbeddingRateLimitedException("limite", Duration.ofMillis(34_200)));
 
         MvcTestResult result = post("""
@@ -129,7 +130,7 @@ class SearchControllerTest {
 
     @Test
     void exhaustedQuotaAnswers503() {
-        when(search.search(any())).thenThrow(new EmbeddingQuotaExhaustedException());
+        when(search.search(any(), any())).thenThrow(new EmbeddingQuotaExhaustedException());
 
         MvcTestResult result = post("""
                 {"query": "trample"}""");
@@ -140,7 +141,7 @@ class SearchControllerTest {
 
     @Test
     void unavailableProviderAnswers503() {
-        when(search.search(any())).thenThrow(new EmbeddingUnavailableException("503 do provedor"));
+        when(search.search(any(), any())).thenThrow(new EmbeddingUnavailableException("503 do provedor"));
 
         assertThat(post("""
                 {"query": "trample"}""")).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);

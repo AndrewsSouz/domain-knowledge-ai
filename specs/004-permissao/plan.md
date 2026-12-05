@@ -239,8 +239,8 @@ select ... from chunk c
   da consulta, `set local hnsw.iterative_scan = strict_order`. O `SET
   LOCAL` vale só naquela transação: nada muda pro resto do banco, e não
   depende de configuração do servidor.
-- `:callerGroups` vai como `String[]` (o driver do Postgres manda como
-  `text[]`; a T401 confere). Pessoa sem grupo → array vazio, e `&&` com
+- `:callerGroups` vai como `String[]`, com `cast(... as text[])` (o driver
+  do Postgres manda `varchar[]`; §14). Pessoa sem grupo → array vazio, e `&&` com
   vazio é falso: só os documentos dela.
 - O `retrieval` passa o `Caller` adiante (`search(request, caller)`,
   `findRelevant(question, topK, caller)`); o `chat` também
@@ -273,7 +273,7 @@ gateway:
 | A2 | Integração | Upload com grupo que a pessoa tem → `202` com dono e grupos; com grupo que ela não tem → `403` com o nome, e nada no banco, no storage nem no tópico. `groups` repetido e com vírgulas dão o mesmo resultado. |
 | A3 | Integração | Duas pessoas, documentos de grupos diferentes: listagem, `GET` por id e trechos mostram só o que cada uma lê; o alheio dá `404`. |
 | A4 | Integração | Busca e pergunta: trecho de documento alheio com o mesmo vetor da pergunta não aparece nos resultados nem no prompt do `ScriptedChatModel`. |
-| A5 | Integração (repositório) | Documento grande (200 trechos) de um grupo que a pessoa não lê, com vetores perto da pergunta, e um pequeno (3 trechos) que ela lê, com vetores longe. Na mesma transação do teste: `enable_seqscan = off` e `hnsw.ef_search = 10`. A busca devolve os 3 trechos do pequeno; o `EXPLAIN` da mesma consulta mostra `Index Scan using idx_chunk_embedding`; e, como controle, a mesma consulta com `hnsw.iterative_scan = off` devolve menos de 3 (prova que o teste exercita o problema). |
+| A5 | Integração (repositório) | Documento grande (200 trechos) de um grupo que a pessoa não lê, com vetores perto da pergunta, e um pequeno (3 trechos) que ela lê, mais longe que todos os do grande. Na mesma transação do teste: `enable_seqscan = off`, `enable_sort = off` e `hnsw.ef_search = 10`. A busca devolve os 3 trechos do pequeno, em ordem; o `EXPLAIN` da mesma consulta mostra `Index Scan using idx_chunk_embedding`; e, como controle, a mesma consulta com `hnsw.iterative_scan = off` devolve menos de 3 (prova que o teste exercita o problema). Achados da T401: só o `enable_seqscan = off` não força o HNSW (o Postgres vai pelo índice do documento e ordena: busca exata), por isso o `enable_sort = off`; e os vetores ficam num arco do mesmo plano, porque vetor quase perpendicular a todo o resto fica sem caminho de chegada no grafo do HNSW, e nem a busca iterativa o acha. |
 | A6 | Integração | Mesmo arquivo: mesmo dono → `200`, mesmo id; outra pessoa → `202`, outro id, dois objetos no storage. |
 | A7 | Unitário | Normalização (`" RH "` → `rh`, vazios e repetidos fora) e `Document.isReadableBy` (dono, grupo em comum, sem grupo, documento antigo no `todos`). |
 | A8 | Integração | Linha de log de uma requisição com `[user]` (captura de saída, como o teste de observabilidade da fatia 1). |
@@ -339,10 +339,11 @@ gateway:
   os detalhes da infraestrutura pra qualquer `X-User-Id`. Virou `never`,
   com teste.
 - **Mapeamento do array:** `List<String>` ↔ `text[]` no Hibernate
-  funciona com `@JdbcTypeCode(SqlTypes.ARRAY)` (conferido na T101). Falta
-  o `String[]` no `JdbcClient` (T401); se não funcionar direto, o plano B
-  é `cast(:groups as text[])` com o array montado pelo driver
-  (`Connection.createArrayOf`).
+  funciona com `@JdbcTypeCode(SqlTypes.ARRAY)` (conferido na T101). No
+  `JdbcClient` (T401), o Spring só expande em `?, ?, ?` o que é
+  `Iterable`; o `String[]` vai como um valor só, e o driver do Postgres o
+  manda como `varchar[]`. O `&&` pede os dois lados do mesmo tipo: daí o
+  `cast(:callerGroups as text[])`, na busca e na listagem.
 - **Duplicado por dono gasta cota:** o mesmo arquivo enviado por duas
   pessoas é indexado duas vezes. Aceito (spec 004, RF6).
 - **Testes que já existem:** todos passam a precisar de identidade. A

@@ -9,6 +9,7 @@ import com.domainknowledge.indexing.model.SimilarChunk;
 import com.domainknowledge.infrastructure.ai.util.PortableOutputConverter;
 import com.domainknowledge.retrieval.model.RelevantChunks;
 import com.domainknowledge.retrieval.service.RetrievalService;
+import com.domainknowledge.shared.model.Caller;
 import com.domainknowledge.shared.util.DurationFormat;
 import java.time.Clock;
 import java.time.Duration;
@@ -69,8 +70,8 @@ public class QuestionAnsweringService {
      * @throws com.domainknowledge.infrastructure.ai.exception.ChatException se o LLM falhou
      * @throws UnreadableAnswerException se o LLM respondeu fora do formato
      */
-    public QuestionResult answer(QuestionRequest request) {
-        RelevantChunks relevant = retrieval.findRelevant(request.question(), request.topK());
+    public QuestionResult answer(QuestionRequest request, Caller caller) {
+        RelevantChunks relevant = retrieval.findRelevant(request.question(), request.topK(), caller);
         Steps steps = Steps.builder().questionLength(request.question().length()).retrieval(relevant).build();
         if (relevant.isEmpty()) {
             log.info("Pergunta sem trecho acima do limiar; LLM não chamado ({})", steps);
