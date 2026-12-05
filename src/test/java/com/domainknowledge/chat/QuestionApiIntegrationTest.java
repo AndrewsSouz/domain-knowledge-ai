@@ -20,6 +20,7 @@ import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
 import com.domainknowledge.support.ApiClient;
 import com.domainknowledge.support.DocumentFixtures;
+import com.domainknowledge.support.IngestionFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import com.domainknowledge.support.ScriptedChatModel;
 import java.io.IOException;
@@ -153,7 +154,7 @@ class QuestionApiIntegrationTest {
 
     private UUID indexed(String fixture) throws IOException {
         ClassPathResource resource = new ClassPathResource(fixture);
-        UUID id = uploadService.upload(UploadRequest.builder()
+        UUID id = uploadService.upload(UploadRequest.builder().caller(IngestionFixtures.TEST_CALLER)
                 .originalFilename(resource.getFilename())
                 .sizeBytes(resource.contentLength())
                 .content(resource)

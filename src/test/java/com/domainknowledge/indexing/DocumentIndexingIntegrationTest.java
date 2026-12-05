@@ -15,6 +15,7 @@ import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
 import com.domainknowledge.shared.util.ContentHasher;
+import com.domainknowledge.support.IngestionFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import java.io.IOException;
 import java.io.InputStream;
@@ -71,7 +72,7 @@ class DocumentIndexingIntegrationTest {
     void uploadedDocumentIsIndexed() throws IOException {
         ClassPathResource pdf = new ClassPathResource("fixtures/sample.pdf");
 
-        UUID id = uploadService.upload(UploadRequest.builder()
+        UUID id = uploadService.upload(UploadRequest.builder().caller(IngestionFixtures.TEST_CALLER)
                 .originalFilename("comprehensive-rules.pdf")
                 .sizeBytes(pdf.contentLength())
                 .content(pdf)

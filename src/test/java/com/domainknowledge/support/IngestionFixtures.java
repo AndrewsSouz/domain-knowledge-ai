@@ -1,11 +1,19 @@
 package com.domainknowledge.support;
 
 import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
+import com.domainknowledge.shared.model.Caller;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 /** Dados de teste para a ingestão. */
 public final class IngestionFixtures {
+
+    /** A pessoa padrão dos testes ({@link ApiClient#TEST_USER} no grupo {@link ApiClient#DEFAULT_GROUP}). */
+    public static final Caller TEST_CALLER = Caller.builder()
+            .id(ApiClient.TEST_USER)
+            .groups(Set.of(ApiClient.DEFAULT_GROUP))
+            .build();
 
     private IngestionFixtures() {
     }

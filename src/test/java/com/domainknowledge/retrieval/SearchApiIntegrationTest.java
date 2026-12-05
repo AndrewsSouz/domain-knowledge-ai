@@ -18,6 +18,7 @@ import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
 import com.domainknowledge.support.ApiClient;
 import com.domainknowledge.support.DocumentFixtures;
+import com.domainknowledge.support.IngestionFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import java.io.IOException;
 import java.time.Duration;
@@ -144,7 +145,7 @@ class SearchApiIntegrationTest {
 
     private UUID upload(String fixture) throws IOException {
         ClassPathResource resource = new ClassPathResource(fixture);
-        return uploadService.upload(UploadRequest.builder()
+        return uploadService.upload(UploadRequest.builder().caller(IngestionFixtures.TEST_CALLER)
                 .originalFilename(resource.getFilename())
                 .sizeBytes(resource.contentLength())
                 .content(resource)

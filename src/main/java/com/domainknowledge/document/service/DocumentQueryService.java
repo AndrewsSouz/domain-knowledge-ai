@@ -35,7 +35,8 @@ public class DocumentQueryService {
         return status == null ? repository.findAll(pageable) : repository.findByStatus(status, pageable);
     }
 
-    public Optional<Document> findBySha256(String sha256) {
-        return repository.findBySha256(sha256);
+    /** O mesmo arquivo do mesmo dono: o duplicado vale por dono (spec 004, RF6). */
+    public Optional<Document> findBySha256AndOwner(String sha256, String uploadedBy) {
+        return repository.findBySha256AndUploadedBy(sha256, uploadedBy);
     }
 }

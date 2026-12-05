@@ -11,6 +11,8 @@ import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableExcep
 import com.domainknowledge.infrastructure.storage.exception.StorageException;
 import com.domainknowledge.ingestion.exception.EmptyFileException;
 import com.domainknowledge.ingestion.exception.EventPublishException;
+import com.domainknowledge.ingestion.exception.GroupNotAllowedException;
+import com.domainknowledge.ingestion.exception.InvalidGroupsException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
 import com.domainknowledge.retrieval.exception.InvalidSearchException;
 import java.time.Duration;
@@ -56,6 +58,17 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(UnsupportedDocumentTypeException.class)
     ProblemDetail unsupportedType(UnsupportedDocumentTypeException e) {
         return problem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Tipo de arquivo não aceito", e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidGroupsException.class)
+    ProblemDetail invalidGroups(InvalidGroupsException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Grupos inválidos", e.getMessage());
+    }
+
+    /** Spec 004, RF2: só dá acesso a grupo de que participa. */
+    @ExceptionHandler(GroupNotAllowedException.class)
+    ProblemDetail groupNotAllowed(GroupNotAllowedException e) {
+        return problem(HttpStatus.FORBIDDEN, "Grupo não permitido", e.getMessage());
     }
 
     @ExceptionHandler(DocumentNotFoundException.class)

@@ -3,6 +3,8 @@ package com.domainknowledge.ingestion.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static com.domainknowledge.support.DocumentFixtures.documentIn;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.domainknowledge.document.model.Document;
@@ -10,12 +12,19 @@ import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.infrastructure.storage.exception.StorageException;
 import com.domainknowledge.ingestion.exception.EmptyFileException;
 import com.domainknowledge.ingestion.exception.EventPublishException;
+import com.domainknowledge.ingestion.exception.GroupNotAllowedException;
+import com.domainknowledge.ingestion.exception.InvalidGroupsException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
+import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.model.UploadResult;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
+import com.domainknowledge.shared.util.GroupNames;
 import com.domainknowledge.support.WebMvcGatewayIdentity;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -114,6 +123,47 @@ class DocumentUploadControllerTest {
                 .file(pdf()).param("title", "x".repeat(256)).exchange();
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    /**
+     * Spec 004, RF2: a pessoa vem dos cabeçalhos do gateway; {@code groups}
+     * repetido ou com vírgulas dá os mesmos grupos depois de normalizados.
+     */
+    @Test
+    void callerAndGroupsReachTheService() {
+        when(uploadService.upload(any())).thenReturn(new UploadResult.Accepted(documentIn(DocumentStatus.QUEUED)));
+
+        mvc.post().uri("/v1/documents").multipart().file(pdf())
+                .header("X-User-Id", "ana").header("X-User-Groups", "RH, financeiro")
+                .param("groups", "rh").param("groups", "financeiro").exchange();
+        mvc.post().uri("/v1/documents").multipart().file(pdf())
+                .header("X-User-Id", "ana").header("X-User-Groups", "RH, financeiro")
+                .param("groups", "rh,financeiro").exchange();
+
+        ArgumentCaptor<UploadRequest> requests = ArgumentCaptor.forClass(UploadRequest.class);
+        verify(uploadService, times(2)).upload(requests.capture());
+        for (UploadRequest request : requests.getAllValues()) {
+            assertThat(request.caller().id()).isEqualTo("ana");
+            assertThat(request.caller().groups()).containsExactlyInAnyOrder("rh", "financeiro");
+            assertThat(GroupNames.normalize(request.groups())).containsExactly("financeiro", "rh");
+        }
+    }
+
+    @Test
+    void groupNotAllowedAnswers403() {
+        when(uploadService.upload(any())).thenThrow(new GroupNotAllowedException(new TreeSet<>(Set.of("financeiro"))));
+
+        MvcTestResult result = upload(pdf());
+
+        assertProblem(result, HttpStatus.FORBIDDEN, "Grupo não permitido");
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("Você não participa do grupo financeiro");
+    }
+
+    @Test
+    void invalidGroupsAnswer400() {
+        when(uploadService.upload(any())).thenThrow(new InvalidGroupsException("No máximo 20 grupos por documento"));
+
+        assertProblem(upload(pdf()), HttpStatus.BAD_REQUEST, "Grupos inválidos");
     }
 
     private MvcTestResult upload(MockMultipartFile file) {

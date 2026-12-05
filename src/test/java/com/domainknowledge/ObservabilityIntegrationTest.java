@@ -8,6 +8,7 @@ import com.domainknowledge.document.repository.DocumentRepository;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
 import com.domainknowledge.support.ApiClient;
+import com.domainknowledge.support.IngestionFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import java.io.IOException;
 import java.time.Duration;
@@ -48,7 +49,7 @@ class ObservabilityIntegrationTest {
     @Test
     void everyLineOfTheFlowCarriesTheDocumentId(CapturedOutput output) throws IOException {
         ClassPathResource pdf = new ClassPathResource("fixtures/sample.pdf");
-        UUID id = uploadService.upload(UploadRequest.builder()
+        UUID id = uploadService.upload(UploadRequest.builder().caller(IngestionFixtures.TEST_CALLER)
                 .originalFilename("regras.pdf").sizeBytes(pdf.contentLength()).content(pdf)
                 .build()).document().getId();
 

@@ -4,8 +4,10 @@ import com.domainknowledge.document.model.DocumentResponse;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.model.UploadResult;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
+import com.domainknowledge.shared.model.Caller;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,12 +34,16 @@ class DocumentUploadController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<DocumentResponse> upload(
             @RequestPart("file") MultipartFile file,
-            @RequestParam(required = false) @Size(max = 255) String title) {
+            @RequestParam(required = false) @Size(max = 255) String title,
+            @RequestParam(required = false) List<String> groups,
+            Caller caller) {
         UploadResult result = uploadService.upload(UploadRequest.builder()
                 .originalFilename(filenameOf(file))
                 .title(title)
                 .sizeBytes(file.getSize())
                 .content(file)
+                .caller(caller)
+                .groups(groups)
                 .build());
 
         DocumentResponse body = DocumentResponse.from(result.document());

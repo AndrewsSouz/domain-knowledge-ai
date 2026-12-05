@@ -11,6 +11,7 @@ import com.domainknowledge.ingestion.model.DocumentUploadedEvent;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.model.UploadResult;
 import com.domainknowledge.shared.util.ContentHasher;
+import com.domainknowledge.support.IngestionFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import com.domainknowledge.support.TopicReader;
 import java.io.IOException;
@@ -125,7 +126,7 @@ class DocumentUploadServiceIntegrationTest {
 
     private static UploadRequest samplePdf() throws IOException {
         ClassPathResource resource = new ClassPathResource("fixtures/sample.pdf");
-        return UploadRequest.builder()
+        return UploadRequest.builder().caller(IngestionFixtures.TEST_CALLER)
                 .originalFilename("comprehensive-rules.pdf")
                 .sizeBytes(resource.contentLength())
                 .content(resource)

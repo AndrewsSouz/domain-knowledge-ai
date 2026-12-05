@@ -32,7 +32,7 @@ os testes que já existem passam com uma identidade padrão.
 Fim do bloco: documento com dono e grupos no banco e na resposta; os
 anteriores no grupo `todos`.
 
-- [ ] T101 `V3__document_groups.sql`; `Document` com `groups`
+- [x] T101 (91b2f05) `V3__document_groups.sql`; `Document` com `groups`
   (`List<String>` ↔ `text[]`, conferir o mapeamento do Hibernate) e
   `isReadableBy`; `DocumentResponse` com `uploadedBy` e `groups`;
   `SHA256_UNIQUE_CONSTRAINT` novo. A7 (`isReadableBy`), teste da

@@ -60,8 +60,9 @@ trechos), e nos fontes do Spring Security 7.1.3 (04/12/2026).
    arquivo não se sobrescrevem.
 5. **Campo `groups` no upload:** `@RequestParam List<String> groups`,
    aceitando campo repetido (`groups=rh`, `groups=financeiro`) e vírgulas
-   (`groups=rh,financeiro`). A conversão do Spring deve aceitar as duas
-   formas sem código; a T201 confere com teste.
+   (`groups=rh,financeiro`). Quem separa as vírgulas é o `GroupNames` (o
+   mesmo do cabeçalho), então o resultado não depende de a conversão do
+   Spring separar ou não; a T201 confere as duas formas até a resposta.
 6. **Grupo padrão:** `todos`, fixo na migration (§5). A migration roda uma
    vez e precisa dar o mesmo resultado em qualquer máquina; configurar o
    nome não ajuda ninguém depois que ela rodou.

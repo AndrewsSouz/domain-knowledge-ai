@@ -61,12 +61,14 @@ class DocumentRepositoryIntegrationTest {
     }
 
     @Test
-    void findsDocumentByHash() {
-        String sha256 = randomSha256();
-        repository.save(Document.received(newDocument(sha256), Instant.now()));
+    void findsDocumentByHashAndOwner() {
+        NewDocument data = DocumentFixtures.ownedBy("ana");
+        String sha256 = data.sha256();
+        repository.save(Document.received(data, Instant.now()));
 
-        assertThat(repository.findBySha256(sha256)).isPresent();
-        assertThat(repository.findBySha256(randomSha256())).isEmpty();
+        assertThat(repository.findBySha256AndUploadedBy(sha256, "ana")).isPresent();
+        assertThat(repository.findBySha256AndUploadedBy(sha256, "bia")).isEmpty();
+        assertThat(repository.findBySha256AndUploadedBy(randomSha256(), "ana")).isEmpty();
     }
 
     @Test

@@ -20,9 +20,15 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Documento com dono e grupos que podem lê-lo; a resposta mostra
   `uploadedBy` e `groups`. Os documentos anteriores à 0.4.0 ficam no grupo
   `todos` (migration V3), sem reindexar.
+- Upload com `groups` (campo repetido ou com vírgulas): quem envia vira o
+  dono e só pode dar acesso a grupos de que participa (`403` dizendo
+  qual); até 20 grupos, nome com até 100 caracteres (`400`).
 
 ### Alterado
 
+- O mesmo arquivo enviado de novo só é duplicado (`200`, mesmo id) se for
+  do mesmo dono; enviado por outra pessoa, vira outro documento, pra não
+  revelar que o primeiro existe.
 - Roadmap reorganizado em 7 fatias: permissão na recuperação (4), conversa
   (5), resiliência da indexação (6) e acabamento (7). Autenticação e
   limite de requisições por usuário saem do projeto: ficam no gateway e no
