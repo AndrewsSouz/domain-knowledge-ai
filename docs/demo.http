@@ -479,8 +479,15 @@ Content-Type: application/json
 { "question": "qual é a premiação do torneio de pré-lançamento?" }
 
 ### 36. O edu faz a mesma pergunta. Esperado: answered false, "Não encontrei
-# essa informação nos documentos.", e o log diz "LLM não chamado": o trecho
-# das instruções nem entra na busca dele, e as regras não falam de prêmio.
+# essa informação nos documentos.". O trecho das instruções nem entra na
+# busca dele; o mais parecido que ele alcança é o verbete "Tournament" do
+# glossário das regras, que não fala de prêmio. Esse trecho fica bem perto
+# do limiar de similaridade (0,649 contra 0,65 na D1 de 05/12/2026), então o
+# "não encontrei" pode sair de dois lugares, e o log diz qual:
+#   - abaixo do limiar: "LLM não chamado";
+#   - acima: "LLM disse que os trechos não respondem" (o LLM recebeu só
+#     trechos das regras).
+# Nos dois casos, a permissão já tinha valido antes, na busca.
 POST {{baseUrl}}/v1/questions
 X-User-Id: edu
 X-User-Groups: todos

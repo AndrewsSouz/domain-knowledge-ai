@@ -32,6 +32,9 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ### Alterado
 
+- Spec 004 na 0.4.1: na demo D1, o "não encontrei" de quem não está no
+  grupo pode vir do limiar de similaridade ou do LLM; a permissão vale
+  antes, na busca.
 - O mesmo arquivo enviado de novo só é duplicado (`200`, mesmo id) se for
   do mesmo dono; enviado por outra pessoa, vira outro documento, pra não
   revelar que o primeiro existe.

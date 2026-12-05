@@ -2,10 +2,10 @@
 id: "004"
 slug: permissao
 titulo: "Fatia 4 — Permissão na recuperação"
-versao: "0.4.0"
+versao: "0.4.1"
 status: aprovada
 criada_em: 2026-12-04
-revisada_em: 2026-12-04
+revisada_em: 2026-12-05
 implementacao: "—"
 ---
 
@@ -155,7 +155,11 @@ migration ficam no grupo `todos`:
   fixtures) enviado só pro grupo `organizadores`, com uma informação que
   as regras não têm. A mesma pergunta sobre ela: quem está em
   `organizadores` recebe a resposta citando o documento; quem só está em
-  `todos` recebe "não encontrei", sem chamar o LLM.
+  `todos` recebe "não encontrei". Pra essa pessoa, o documento nem entra
+  na busca; o "não encontrei" sai do limiar de similaridade (sem chamar o
+  LLM) ou do próprio LLM, que recebe só trechos das regras e diz que eles
+  não respondem. Qual dos dois depende de quanto o trecho mais parecido
+  das regras chega perto do limiar, e a permissão não depende disso.
 - **D2** A pergunta da D1 da fatia 3 ("como funciona trample?") continua
   funcionando pra quem está em `todos`.
 
