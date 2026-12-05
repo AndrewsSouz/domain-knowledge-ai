@@ -3,6 +3,7 @@ package com.domainknowledge.infrastructure.ai.translator;
 import com.domainknowledge.infrastructure.ai.exception.ChatException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
+import com.domainknowledge.shared.util.Causes;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,13 +31,10 @@ import org.springframework.web.client.RestClientResponseException;
 @RequiredArgsConstructor
 public class GenericChatErrorTranslator {
 
-    private static final int MAX_CAUSE_DEPTH = 20;
-
     private final Duration defaultRetryAfter;
 
     public ChatException translate(Throwable error) {
-        Throwable current = error;
-        for (int depth = 0; current != null && depth < MAX_CAUSE_DEPTH; depth++) {
+        for (Throwable current : Causes.chain(error)) {
             if (current instanceof RestClientResponseException http && http.getStatusCode().value() == 429) {
                 return new ChatRateLimitedException(retryAfter(http.getResponseHeaders()), error);
             }
@@ -44,7 +42,6 @@ public class GenericChatErrorTranslator {
                     && current.getMessage() != null && current.getMessage().startsWith("429")) {
                 return new ChatRateLimitedException(defaultRetryAfter, error);
             }
-            current = current.getCause();
         }
         // Erro que ninguém reconheceu: o stack trace ajuda a escrever o
         // tradutor que falta.

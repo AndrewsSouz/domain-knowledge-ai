@@ -4,6 +4,7 @@ import com.domainknowledge.infrastructure.ai.exception.ChatException;
 import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
+import com.domainknowledge.shared.util.Causes;
 import com.openai.core.http.Headers;
 import com.openai.errors.OpenAIIoException;
 import com.openai.errors.OpenAIServiceException;
@@ -34,14 +35,11 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class OpenAiChatErrorTranslator implements ChatErrorTranslator {
 
-    private static final int MAX_CAUSE_DEPTH = 20;
-
     private final Duration defaultRetryAfter;
 
     @Override
     public Optional<ChatException> translate(Throwable error) {
-        Throwable current = error;
-        for (int depth = 0; current != null && depth < MAX_CAUSE_DEPTH; depth++) {
+        for (Throwable current : Causes.chain(error)) {
             if (current instanceof OpenAIServiceException service) {
                 return Optional.of(translate(service, error));
             }
@@ -50,7 +48,6 @@ public class OpenAiChatErrorTranslator implements ChatErrorTranslator {
                         io.getCause() == null ? io.getMessage() : io.getCause().toString());
                 return Optional.of(new ChatUnavailableException(error));
             }
-            current = current.getCause();
         }
         return Optional.empty();
     }

@@ -5,6 +5,7 @@ import com.domainknowledge.indexing.exception.NoExtractableTextException;
 import com.domainknowledge.indexing.exception.TextExtractionException;
 import com.domainknowledge.indexing.model.TextSection;
 import com.domainknowledge.ingestion.model.DocumentType;
+import com.domainknowledge.shared.util.Causes;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,7 +63,7 @@ public class TextExtractor {
 
     /** O parser pode embrulhar a causa (o limite de texto, a senha): procura na cadeia. */
     private static TextExtractionException translate(Exception error, DocumentType type) {
-        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+        for (Throwable cause : Causes.chain(error)) {
             if (cause instanceof TextLimitReachedException limitReached) {
                 return new TextExtractionException(
                         "O texto do documento passa do limite de %d caracteres".formatted(limitReached.limit));

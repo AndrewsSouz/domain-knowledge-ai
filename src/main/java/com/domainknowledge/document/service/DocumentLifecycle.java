@@ -11,6 +11,7 @@ import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.model.NewDocument;
 import com.domainknowledge.document.repository.DocumentRepository;
+import com.domainknowledge.shared.util.Causes;
 import java.time.Clock;
 import java.util.Set;
 import java.util.UUID;
@@ -55,7 +56,9 @@ public class DocumentLifecycle {
         try {
             return repository.saveAndFlush(Document.received(data, clock.instant()));
         } catch (DataIntegrityViolationException e) {
-            if (violates(e, SHA256_UNIQUE_CONSTRAINT)) {
+            if (Causes.find(e, ConstraintViolationException.class)
+                    .filter(violation -> SHA256_UNIQUE_CONSTRAINT.equals(violation.getConstraintName()))
+                    .isPresent()) {
                 throw new DuplicateDocumentException(data.sha256(), e);
             }
             throw e;
@@ -101,14 +104,5 @@ public class DocumentLifecycle {
             log.debug("Transição para {} ignorada: documento {} fora de {}", to, id, from);
         }
         return applied;
-    }
-
-    private static boolean violates(DataIntegrityViolationException e, String constraint) {
-        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ConstraintViolationException violation) {
-                return constraint.equals(violation.getConstraintName());
-            }
-        }
-        return false;
     }
 }

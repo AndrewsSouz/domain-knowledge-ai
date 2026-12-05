@@ -3,6 +3,7 @@ package com.domainknowledge.indexing.messaging;
 import com.domainknowledge.document.service.DocumentLifecycle;
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingInterruptedException;
 import com.domainknowledge.shared.observability.LogContext;
+import com.domainknowledge.shared.util.Causes;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,12 +36,12 @@ public class MarkFailedRecoverer implements ConsumerRecordRecoverer {
 
     @Override
     public void accept(ConsumerRecord<?, ?> record, Exception exception) {
-        if (causedBy(exception, DeserializationException.class)) {
+        if (Causes.find(exception, DeserializationException.class).isPresent()) {
             log.error("Mensagem malformada descartada: {}-{}@{}",
                     record.topic(), record.partition(), record.offset(), exception);
             return;
         }
-        if (causedBy(exception, EmbeddingInterruptedException.class)) {
+        if (Causes.find(exception, EmbeddingInterruptedException.class).isPresent()) {
             log.info("Indexação interrompida pelo desligamento: {}-{}@{} volta na próxima subida",
                     record.topic(), record.partition(), record.offset());
             throw new IllegalStateException("Indexação interrompida pelo desligamento; o documento não falhou",
@@ -73,14 +74,5 @@ public class MarkFailedRecoverer implements ConsumerRecordRecoverer {
                 : exception;
         String message = cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
         return message.length() > MAX_MESSAGE_LENGTH ? message.substring(0, MAX_MESSAGE_LENGTH) : message;
-    }
-
-    private static boolean causedBy(Throwable exception, Class<? extends Throwable> type) {
-        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-            if (type.isInstance(cause)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

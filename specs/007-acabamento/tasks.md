@@ -21,7 +21,7 @@ novas no `ArchitectureTest`, versão 0.7.0.
   fora vira `WARN` uma vez, no máximo um por minuto depois, e a volta é
   avisada; listener do domínio que falha continua `ERROR`. Comentário do
   `catch` (R22). A1.
-- [ ] T005 **R01, R13:** `Sleeper` e `ShutdownAwareSleeper` pra
+- [x] T005 (0eee906) **R01, R13:** `Sleeper` e `ShutdownAwareSleeper` pra
   `shared.service`, `PortableOutputConverter` pra
   `infrastructure.ai.integration`. Regras do `util` (`final`, construtor
   privado, só estáticos) e de nome (`*Utils`, `*Helper`). A2.
