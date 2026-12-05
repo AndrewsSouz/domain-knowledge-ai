@@ -12,11 +12,13 @@ import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.service.DocumentQueryService;
 import com.domainknowledge.support.DocumentFixtures;
+import com.domainknowledge.support.WebMvcGatewayIdentity;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -27,6 +29,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Camada web da leitura: documento, 404 em Problem Details (A7) e paginação. */
 @WebMvcTest(DocumentController.class)
+@Import(WebMvcGatewayIdentity.class)
 class DocumentControllerTest {
 
     @Autowired

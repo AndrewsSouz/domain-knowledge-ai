@@ -170,6 +170,13 @@ indexing:
   extraction:
     max-chars: 5000000
 
+gateway:
+  # Postos pelo gateway depois de autenticar a pessoa (ADR 0011). A
+  # aplicação só pode ser alcançada por ele: sem gateway na frente, qualquer
+  # um forja esses cabeçalhos.
+  user-header: X-User-Id
+  groups-header: X-User-Groups
+
 retrieval:
   default-top-k: 5
   max-top-k: 20

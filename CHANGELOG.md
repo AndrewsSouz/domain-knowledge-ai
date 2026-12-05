@@ -12,6 +12,9 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   filtra os trechos permitidos antes do top-k e do LLM.
 - Plan e tasks da spec 004; ADR 0011 (identidade e grupos pelo cabeçalho
   do gateway, sem autenticação na aplicação).
+- Identidade pelo gateway: toda requisição a `/v1` traz `X-User-Id` e
+  `X-User-Groups`; sem o `X-User-Id`, `401` em Problem Details. O
+  Actuator continua aberto.
 
 ### Alterado
 

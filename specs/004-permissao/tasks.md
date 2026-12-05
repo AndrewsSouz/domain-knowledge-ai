@@ -13,17 +13,19 @@ os testes que já existem passam com uma identidade padrão.
 - [ ] T001 `spring-boot-starter-security`; `SecurityConfiguration` (filtro
   de cabeçalho com `exceptionIfHeaderMissing = false`, `/actuator/**` e
   `/error` abertos, sem sessão nem CSRF), `GatewayProperties`,
+  `GatewayGroupsDetailsSource` e `GroupNames` (normalização),
   `GatewayAuthenticationEntryPoint` (`401` em Problem Details). Identidade
-  padrão no `@IntegrationTest` e cabeçalhos nos `@WebMvcTest`. Conferir: o
+  padrão nos testes (`ApiClient`, `WebMvcGatewayIdentity`). Conferir: o
   Boot não gera usuário com senha, e o MockMvc aplica a cadeia sem
-  `spring-boot-starter-security-test`. Papéis `security` e
-  `observability` na tabela do `docs/sdd.md` e no `ArchitectureTest`;
-  regra: Spring Security só em `shared.security` e `shared.config`. A1.
-- [ ] T002 `Caller`, `GatewayGroupsDetailsSource` (normalização),
-  `CallerArgumentResolver`; `LogContext` de `shared.util` pra
-  `shared.observability`; `UserLogContextFilter` (pela
-  `getUserPrincipal()`, depois da cadeia do Spring Security) e `[user]` no
-  padrão do log. A7 (normalização), A8.
+  `spring-boot-starter-security-test`. Papel `security` na tabela do
+  `docs/sdd.md` e no `ArchitectureTest`; regra: Spring Security só em
+  `shared.security` e `shared.config`. A1, A7 (normalização).
+  *A leitura dos grupos veio da T002: a cadeia não monta a autenticação
+  sem ela.*
+- [ ] T002 `Caller`, `CallerArgumentResolver`; `LogContext` de
+  `shared.util` pra `shared.observability` (papel novo na tabela e no
+  `ArchitectureTest`); `UserLogContextFilter` (pela `getUserPrincipal()`,
+  depois da cadeia do Spring Security) e `[user]` no padrão do log. A8.
 
 ## T1 — Dados
 

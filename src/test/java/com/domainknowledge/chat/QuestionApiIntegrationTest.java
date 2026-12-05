@@ -18,6 +18,7 @@ import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegratio
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
+import com.domainknowledge.support.ApiClient;
 import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import com.domainknowledge.support.ScriptedChatModel;
@@ -80,10 +81,7 @@ class QuestionApiIntegrationTest {
     void setUp() {
         documents.deleteAllInBatch();
         llm.reset();
-        http = RestClient.builder()
-                .baseUrl("http://localhost:" + port)
-                .defaultStatusHandler(status -> true, (request, response) -> { })
-                .build();
+        http = ApiClient.forPort(port);
     }
 
     /**

@@ -54,7 +54,8 @@ cada um, um subpacote por papel da classe, criado quando aparece a primeira:
 | `integration` | clientes de sistemas externos e os fakes deles | `infrastructure.ai.integration.GeminiEmbeddingIntegration` |
 | `messaging` | producer e consumer do Kafka de um domínio | `ingestion.messaging.IngestionProducer` |
 | `controller` | endpoints HTTP, só eles | `retrieval.controller.SearchController` |
-| `handler` | tratamento transversal de requisição (erro → resposta HTTP) | `shared.handler.ApiExceptionHandler` |
+| `handler` | tradução de erro em resposta HTTP | `shared.handler.ApiExceptionHandler` |
+| `security` | identidade de quem chama: leitura dos cabeçalhos do gateway, `401` | `shared.security.GatewayHeaderAuthenticationFilter` |
 | `advisor` | advisors do `ChatClient` (interceptores do Spring AI) | `infrastructure.ai.advisor.ProviderErrorAdvisor` |
 | `translator` | tradução do erro de um provedor pra exceção da aplicação | `infrastructure.ai.translator.GeminiChatErrorTranslator` |
 | `config` | `@Configuration`, propriedades e o que roda na subida | `shared.config.ClockConfiguration` |

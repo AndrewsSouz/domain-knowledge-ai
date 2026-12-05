@@ -13,6 +13,7 @@ import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegratio
 import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
+import com.domainknowledge.support.ApiClient;
 import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import java.io.IOException;
@@ -57,10 +58,7 @@ class ChunkApiIntegrationTest {
     @BeforeEach
     void setUp() {
         documents.deleteAllInBatch();
-        http = RestClient.builder()
-                .baseUrl("http://localhost:" + port)
-                .defaultStatusHandler(status -> true, (request, response) -> { })
-                .build();
+        http = ApiClient.forPort(port);
     }
 
     /** A11: documento indexado → trechos na ordem, com texto e página, sem o vetor. */

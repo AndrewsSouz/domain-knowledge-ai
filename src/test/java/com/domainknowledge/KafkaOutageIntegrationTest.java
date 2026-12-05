@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.repository.DocumentRepository;
+import com.domainknowledge.support.ApiClient;
 import com.domainknowledge.support.IntegrationTest;
 import java.time.Duration;
 import java.util.UUID;
@@ -46,10 +47,7 @@ class KafkaOutageIntegrationTest {
     @BeforeEach
     void setUp() {
         repository.deleteAllInBatch();
-        http = RestClient.builder()
-                .baseUrl("http://localhost:" + port)
-                .defaultStatusHandler(status -> true, (request, response) -> { })
-                .build();
+        http = ApiClient.forPort(port);
     }
 
     @Test

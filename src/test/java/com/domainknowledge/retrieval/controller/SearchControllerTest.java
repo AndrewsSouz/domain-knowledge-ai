@@ -13,12 +13,14 @@ import com.domainknowledge.retrieval.exception.InvalidSearchException;
 import com.domainknowledge.retrieval.model.SearchRequest;
 import com.domainknowledge.retrieval.model.SearchResult;
 import com.domainknowledge.retrieval.service.RetrievalService;
+import com.domainknowledge.support.WebMvcGatewayIdentity;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -28,6 +30,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Camada web da busca (spec 002, A12): resposta, 400 do pedido e 503 do provedor. */
 @WebMvcTest(SearchController.class)
+@Import(WebMvcGatewayIdentity.class)
 class SearchControllerTest {
 
     @Autowired
@@ -141,6 +144,21 @@ class SearchControllerTest {
 
         assertThat(post("""
                 {"query": "trample"}""")).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    /**
+     * Spec 004, A1: a cadeia de segurança vale no recorte também. O cabeçalho
+     * em branco substitui o da identidade padrão.
+     */
+    @Test
+    void withoutTheGatewayIdentityIs401() {
+        MvcTestResult result = mvc.post().uri("/v1/search").header("X-User-Id", " ")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"query": "trample"}""").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(result).bodyJson().extractingPath("$.title").isEqualTo("Requisição sem identificação");
+        verifyNoInteractions(search);
     }
 
     private MvcTestResult post(String body) {

@@ -7,11 +7,13 @@ import static org.mockito.Mockito.when;
 import com.domainknowledge.document.exception.DocumentNotFoundException;
 import com.domainknowledge.indexing.model.Chunk;
 import com.domainknowledge.indexing.service.ChunkQueryService;
+import com.domainknowledge.support.WebMvcGatewayIdentity;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Camada web dos trechos (spec 002, A11): página, 404 e parâmetros inválidos. */
 @WebMvcTest(ChunkController.class)
+@Import(WebMvcGatewayIdentity.class)
 class ChunkControllerTest {
 
     @Autowired

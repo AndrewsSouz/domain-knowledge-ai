@@ -274,19 +274,23 @@ gateway:
 | Migration | Integração | Documento inserido como na 0.3.0 (sem dono) fica no grupo `todos` depois da V3; o mesmo arquivo duas vezes sem dono é barrado. |
 | ArchUnit | Unitário | `org.springframework.security..` só em `shared.security` e `shared.config`; `security` na lista de papéis. |
 
-- **Cabeçalhos nos testes que já existem:** o `@IntegrationTest` ganha um
-  `MockMvcBuilderCustomizer` com uma identidade padrão (`test-user`, grupo
-  `todos`), e os testes de permissão mandam os próprios cabeçalhos (o do
-  pedido vale sobre o padrão). As fixtures de documento ganham dono e
-  grupos. O A1 monta um MockMvc sem o padrão.
-- Os `@WebMvcTest` importam a `SecurityConfiguration` e mandam os
-  cabeçalhos.
+- **Cabeçalhos nos testes que já existem:** os testes de integração fazem
+  HTTP de verdade com `RestClient`, e o `support/ApiClient` monta o cliente
+  com uma identidade padrão (`test-user`, grupo `todos`);
+  `ApiClient.as(port, pessoa, grupos...)` pros testes de permissão e
+  `ApiClient.anonymous(port)` pro A1. As fixtures de documento ganham dono
+  e grupos.
+- Os `@WebMvcTest` importam o `support/WebMvcGatewayIdentity`: a
+  `SecurityConfiguration` (o recorte não a carrega sozinho) e um
+  `MockMvcBuilderCustomizer` com a identidade padrão em toda requisição. O
+  cabeçalho mandado pelo teste vale sobre o padrão (a T001 confere com um
+  `401` no recorte).
 
 ## 12. Ordem de trabalho (base do `tasks.md`)
 
 | Bloco | Tasks |
 | --- | --- |
-| T0 Identidade | T001 starter, `SecurityConfiguration`, `GatewayProperties`, entry point do `401`, identidade padrão nos testes que já existem, papéis `security` e `observability`, regra do ArchUnit (A1); T002 `Caller`, resolvedor, `LogContext` pra `shared.observability`, filtro do MDC (A7 normalização, A8). |
+| T0 Identidade | T001 starter, `SecurityConfiguration`, `GatewayProperties`, leitura e normalização dos cabeçalhos, entry point do `401`, identidade padrão nos testes que já existem, papel `security`, regra do ArchUnit (A1, A7 normalização); T002 `Caller`, resolvedor, `LogContext` pra `shared.observability` (papel novo), filtro do MDC (A8). |
 | T1 Dados | T101 migration V3, `Document` com grupos e `isReadableBy`, `DocumentResponse` com dono e grupos (A7, migration). |
 | T2 Envio | T201 `groups` no upload, `403`, duplicado por dono (A2, A6). |
 | T3 Leitura | T301 listagem, `GET` e trechos filtrados, `404` (A3). |

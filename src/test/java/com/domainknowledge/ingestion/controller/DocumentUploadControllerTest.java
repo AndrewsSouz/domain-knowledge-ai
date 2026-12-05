@@ -13,10 +13,12 @@ import com.domainknowledge.ingestion.exception.EventPublishException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
 import com.domainknowledge.ingestion.model.UploadResult;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
+import com.domainknowledge.support.WebMvcGatewayIdentity;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -26,6 +28,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Camada web do upload: status HTTP e Problem Details de cada caso (A4, RF8). */
 @WebMvcTest(DocumentUploadController.class)
+@Import(WebMvcGatewayIdentity.class)
 class DocumentUploadControllerTest {
 
     @Autowired

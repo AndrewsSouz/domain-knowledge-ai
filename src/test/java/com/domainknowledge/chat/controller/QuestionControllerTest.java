@@ -14,12 +14,14 @@ import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedExcepti
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
 import com.domainknowledge.retrieval.exception.InvalidSearchException;
+import com.domainknowledge.support.WebMvcGatewayIdentity;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,6 +31,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Spec 003: o contrato HTTP de {@code POST /v1/questions} (A4 e A6). */
 @WebMvcTest(QuestionController.class)
+@Import(WebMvcGatewayIdentity.class)
 class QuestionControllerTest {
 
     @Autowired

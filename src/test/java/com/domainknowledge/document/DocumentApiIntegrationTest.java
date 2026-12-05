@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.domainknowledge.document.repository.DocumentRepository;
+import com.domainknowledge.support.ApiClient;
 import com.domainknowledge.support.IntegrationTest;
 import java.net.URI;
 import java.time.Duration;
@@ -40,11 +41,7 @@ class DocumentApiIntegrationTest {
     @BeforeEach
     void setUp() {
         repository.deleteAllInBatch();
-        http = RestClient.builder()
-                .baseUrl("http://localhost:" + port)
-                // O teste confere o status; não lançar exceção em 4xx/5xx.
-                .defaultStatusHandler(status -> true, (request, response) -> { })
-                .build();
+        http = ApiClient.forPort(port);
     }
 
     /** A2 pelo HTTP: upload, e o {@code GET} do {@code Location} chega em {@code INDEXED} em até 10 s. */

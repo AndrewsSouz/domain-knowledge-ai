@@ -26,7 +26,8 @@ class ArchitectureTest {
     /** Os papéis da tabela do {@code docs/sdd.md}: o último nível de todo pacote. */
     private static final String[] ROLES = {
         "model", "exception", "repository", "service", "integration", "messaging",
-        "controller", "handler", "advisor", "translator", "config", "health", "util"};
+        "controller", "handler", "advisor", "translator", "config", "health", "util",
+        "security"};
 
     /**
      * Toda classe mora em {@code <domínio>.<papel>} ou
@@ -100,6 +101,13 @@ class ArchitectureTest {
                     "com.domainknowledge.infrastructure.ai.service..",
                     "com.domainknowledge.infrastructure.ai.integration..")
             .because("quem busca e decide o que é relevante é o retrieval (ADR 0010)");
+
+    /** ADR 0011: trocar o cabeçalho do gateway por JWT mexe só aqui, nunca nos domínios. */
+    @ArchTest
+    static final ArchRule springSecurityOnlyInSharedSecurity = noClasses()
+            .that().resideOutsideOfPackages("com.domainknowledge.shared.security..", "com.domainknowledge.shared.config..")
+            .should().dependOnClassesThat().resideInAPackage("org.springframework.security..")
+            .because("os domínios recebem quem chama como parâmetro (Caller), sem conhecer o Spring Security (ADR 0011)");
 
     @ArchTest
     static final ArchRule s3SdkOnlyInStorage = noClasses()
