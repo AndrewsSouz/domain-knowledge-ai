@@ -103,7 +103,7 @@ class EmbeddingServiceTest {
 
         assertThatThrownBy(() -> service.embed(texts(3), EmbeddingPurpose.DOCUMENT))
                 .isInstanceOf(EmbeddingQuotaExhaustedException.class)
-                .hasMessageContaining("reenvie o documento amanhã");
+                .hasMessageContaining("reprocesse o documento amanhã");
         assertThat(provider.calls()).hasSize(1);
         assertThat(sleeps).isEmpty();
     }

@@ -27,7 +27,7 @@ antigos somem. O upload ainda publica direto.
 
 Fim do bloco: o upload não chama o Kafka, e o Kafka fora não dá mais `503`.
 
-- [ ] T101 `DocumentEnqueuer` (`registerAndEnqueue`, `requeue`); upload e
+- [x] T101 (cb1867d) `DocumentEnqueuer` (`registerAndEnqueue`, `requeue`); upload e
   reenvio pelo outbox (só `FAILED` volta pra fila; `resetForRetry` vira
   `resetFailed`; V5 com o evento dos `RECEIVED` antigos, spec 0.6.2);
   `DocumentQueuedListener` (`RECEIVED → QUEUED`, log

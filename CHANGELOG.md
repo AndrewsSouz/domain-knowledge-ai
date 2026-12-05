@@ -26,6 +26,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   volta. Eventos publicados são apagados depois de 7 dias.
 - Documentos que ficaram `RECEIVED` antes do outbox ganham o evento na
   migration e são indexados na próxima subida.
+- `POST /v1/documents/{id}/reprocess`: o dono põe um documento `FAILED` na
+  fila de novo, com o arquivo que já está no storage (`202`). Quem lê mas
+  não enviou recebe `403`, como os documentos sem dono; documento que não
+  está `FAILED`, `409`. A mensagem da cota diária do embedding passa a
+  sugerir o reprocesso.
 
 ### Alterado
 

@@ -12,6 +12,8 @@ import com.domainknowledge.infrastructure.ai.exception.EmbeddingRateLimitedExcep
 import com.domainknowledge.infrastructure.ai.exception.EmbeddingUnavailableException;
 import com.domainknowledge.infrastructure.storage.exception.StorageException;
 import com.domainknowledge.ingestion.exception.EmptyFileException;
+import com.domainknowledge.ingestion.exception.DocumentNotFailedException;
+import com.domainknowledge.ingestion.exception.DocumentNotOwnedException;
 import com.domainknowledge.ingestion.exception.GroupNotAllowedException;
 import com.domainknowledge.ingestion.exception.InvalidGroupsException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
@@ -70,6 +72,18 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(GroupNotAllowedException.class)
     ProblemDetail groupNotAllowed(GroupNotAllowedException e) {
         return problem(HttpStatus.FORBIDDEN, "Grupo não permitido", e.getMessage());
+    }
+
+    /** Spec 006, RF6: só o dono reprocessa. */
+    @ExceptionHandler(DocumentNotOwnedException.class)
+    ProblemDetail notOwned(DocumentNotOwnedException e) {
+        return problem(HttpStatus.FORBIDDEN, "Reprocesso não permitido", e.getMessage());
+    }
+
+    /** Spec 006, RF6: só documento {@code FAILED} é reprocessado. */
+    @ExceptionHandler(DocumentNotFailedException.class)
+    ProblemDetail notFailed(DocumentNotFailedException e) {
+        return problem(HttpStatus.CONFLICT, "Documento não reprocessável", e.getMessage());
     }
 
     @ExceptionHandler(DocumentNotFoundException.class)

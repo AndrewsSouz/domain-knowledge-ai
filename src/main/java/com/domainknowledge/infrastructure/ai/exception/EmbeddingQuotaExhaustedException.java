@@ -7,6 +7,6 @@ package com.domainknowledge.infrastructure.ai.exception;
 public class EmbeddingQuotaExhaustedException extends EmbeddingException {
 
     public EmbeddingQuotaExhaustedException() {
-        super("Cota diária do provedor de embedding esgotada; reenvie o documento amanhã");
+        super("Cota diária do provedor de embedding esgotada; reprocesse o documento amanhã");
     }
 }
