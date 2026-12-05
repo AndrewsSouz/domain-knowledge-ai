@@ -201,7 +201,7 @@ gasta 1 das 20 requisições do dia: o roteiro fica em até ~10.
    Google GenAI e da OpenAI, configurados por propriedades (`spring.ai.*`). O
    `ChatClient` é a abstração portável do Spring AI, como o `KafkaTemplate`
    é a do Kafka: a regra de negócio fala com ele, e o provedor fica atrás
-   do `ChatModel`. Por isso não há interface nossa pro chat (a arquitetura
+   do `ChatModel`. Por isso não há interface própria pro chat (a arquitetura
    previa um `ChatIntegration`), e o fake é um `ChatModel`. A tradução do
    erro de limite é a única peça por provedor (RNF6). Vira ADR 0009,
    substituindo em parte o ADR 0006 (interface própria por provedor) e o

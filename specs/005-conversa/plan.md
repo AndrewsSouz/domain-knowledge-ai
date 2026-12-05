@@ -297,8 +297,7 @@ conversation:
 - **Permissão que muda:** se a pessoa sair de um grupo, a conversa ainda
   guarda respostas montadas com trechos que ela lia; e elas voltam pro
   prompt como histórico. Ela já tinha visto esse conteúdo; os trechos
-  novos de cada pergunta passam pelo filtro de hoje (RF8). Aceito pelo
-  Andrews (05/12/2026).
+  novos de cada pergunta passam pelo filtro de hoje (RF8). Risco aceito.
 - **TTL não é na hora:** o MongoDB apaga uma vez por minuto; a conversa
   pode viver um pouco além do prazo.
 - **Dois bancos nos testes:** mais RAM na suíte, que já roda com o compose

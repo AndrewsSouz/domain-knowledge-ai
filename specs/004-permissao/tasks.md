@@ -79,8 +79,7 @@ Fim do bloco: D1 e D2 confirmadas, versão 0.4.0.
 - [x] T502 (4369b11) **D1 e D2:** o documento só pra `organizadores`; a mesma
   pergunta por quem está e por quem não está no grupo; "como funciona
   trample?" por quem está em `todos`.
-  *Rodada pelo Claude em 05/12/2026 ~02h15 (Groq, `openai/gpt-oss-120b`),
-  esperando a confirmação do Andrews.* A V3 rodou no banco do compose na
+  *Rodada em 05/12/2026 ~02h15 (Groq, `openai/gpt-oss-120b`).* A V3 rodou no banco do compose na
   subida: as regras completas (570 trechos, sem dono) ficaram em `todos`,
   sem reindexar. Upload da bia só pra `organizadores`: `202`, 1 trecho,
   `INDEXED` em ~2 s; com `groups=diretoria`, `403` "Você não participa do
@@ -95,9 +94,9 @@ Fim do bloco: D1 e D2 confirmadas, versão 0.4.0.
   eles não respondem. **D2:** "como funciona trample?" pelo edu → resposta
   citando 702.19 (p. 152), score 0,76. Sem `X-User-Id`: `401`. Nenhum
   WARN/ERROR no log; `[bia]` e `[edu]` nas linhas das perguntas.
-  **Confirmado pelo Andrews em 05/12/2026: "confirmo a D1 e a D2".** Pela
-  margem do edu, ele decidiu manter a pergunta e afrouxar o esperado da D1
-  (spec 0.4.1): o "não encontrei" vem do limiar ou do LLM.
+  **Confirmadas em 05/12/2026.** Pela margem do edu, a pergunta ficou e o
+  esperado da D1 foi afrouxado (spec 0.4.1): o "não encontrei" vem do
+  limiar ou do LLM.
 - [x] T503 (22efdbe) Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   `docs/sdd.md`, README, CHANGELOG), `VERSION` 0.4.0, spec `congelada` com
   `implementacao: "0.4.0"`. Tag `v0.4.0`.

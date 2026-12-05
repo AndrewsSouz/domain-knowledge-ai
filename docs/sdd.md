@@ -20,6 +20,7 @@ visão (docs/visao.md) + arquitetura (docs/arquitetura.md)
 | `specs/NNN-slug/spec.md` | Escopo de uma fatia: requisitos e critérios de aceite. |
 | `specs/NNN-slug/plan.md` | Como a fatia é implementada: pacotes, contratos, schema, tópicos. |
 | `specs/NNN-slug/tasks.md` | Checklist ordenado (`[ ]` pendente, `[~]` em andamento, `[x]` concluída com o hash do commit, `[-]` cancelada). |
+| `docs/boas-praticas.md` | Como o código é escrito e revisado, e quem ganha quando dois princípios brigam. |
 | `CHANGELOG.md` | Mudanças por versão. |
 
 ## Critérios de aceite
@@ -71,13 +72,16 @@ ficam em `support/`.
 
 ## Regras do código
 
+As de escrita e revisão (responsabilidade, interfaces, repetição, testes)
+estão em [`docs/boas-praticas.md`](boas-praticas.md). As de organização:
+
 - Código em inglês; documentação em português.
 - Pacotes: domínios no primeiro nível, sistemas externos em
   `infrastructure/`, e dentro de cada um subpacotes por papel (tabela
   abaixo). O `ArchitectureTest` falha o build se uma classe ficar fora.
 - Lombok pra getters; objetos criados por builder, inclusive `record`.
 - Um commit por task, com o build verde.
-- Storage e embedding ficam atrás de uma interface nossa
+- Storage e embedding ficam atrás de uma interface do projeto
   (`ObjectStorage`, `EmbeddingIntegration`); o LLM, atrás do `ChatClient` do
   Spring AI (ADR 0009). A regra de negócio não importa SDK de fornecedor, e o
   `ArchitectureTest` confere. O Kafka fica atrás de adaptadores

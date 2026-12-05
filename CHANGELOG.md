@@ -5,6 +5,19 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Adicionado
+
+- Boas práticas de código (`docs/boas-praticas.md`): as regras de escrita e
+  revisão, a ordem de prioridade quando dois princípios brigam e a
+  severidade dos achados de revisão.
+
+### Alterado
+
+- Erro inesperado (`500`): a mensagem passa a ser "Erro inesperado na
+  aplicação. Tente de novo; se continuar, avise o suporte."
+- Documentação no impessoal, sem primeira pessoa nem nomes; as anotações
+  das demos nas tasks no formato "Rodada em ... / Confirmadas em ...".
+
 ## [0.6.0] - 2026-12-05
 
 Fatia 6: resiliência da indexação, o upload sem depender do Kafka no ar

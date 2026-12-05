@@ -16,9 +16,9 @@ configuração, não reescrita. Os planos gratuitos são apertados e
 instáveis: o Gemini Flash dá 20 requisições por dia e, em pico de uso,
 passou de 30 s pra responder um prompt de 7 tokens.
 
-O ADR 0006 previa uma interface nossa (`ChatIntegration`) com uma
+O ADR 0006 previa uma interface própria (`ChatIntegration`) com uma
 implementação real e uma fake. O embedding seguiu esse caminho (ADR 0007).
-Pro chat, a pergunta é se a interface nossa ainda acrescenta alguma coisa
+Pro chat, a pergunta é se uma interface própria ainda acrescenta alguma coisa
 ao que o Spring AI já oferece.
 
 ## Decisão
@@ -34,7 +34,7 @@ ao que o Spring AI já oferece.
     compatível do Groq (`spring.ai.openai.base-url`), com o
     `gpt-oss-120b`. O mesmo starter atende a OpenAI, o Azure OpenAI ou
     qualquer API compatível, só mudando as propriedades.
-- **Sem interface nossa pro chat.** O `ChatClient` já é a abstração
+- **Sem interface própria pro chat.** O `ChatClient` já é a abstração
   portável, como o `KafkaTemplate` é a do Kafka (`docs/sdd.md`).
 - O que é de um provedor só fica em `infrastructure/ai`:
   - a **tradução do erro de limite**, num `ChatErrorTranslator` por SDK
@@ -58,7 +58,7 @@ ao que o Spring AI já oferece.
 
 ## Alternativas consideradas
 
-- **Interface nossa (`ChatIntegration`) com implementação via Spring AI:**
+- **Interface própria (`ChatIntegration`) com implementação via Spring AI:**
   uma camada a mais pra traduzir prompt e resposta entre dois modelos
   quase iguais, e o projeto deixaria de mostrar o uso idiomático do
   `ChatClient` (advisors, saída estruturada). A portabilidade já vem do

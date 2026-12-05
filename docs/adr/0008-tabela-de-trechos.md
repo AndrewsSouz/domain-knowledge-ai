@@ -51,7 +51,7 @@ de graça.
   documento apaga os trechos.
 - A gravação dos trechos e o `INDEXED` são uma transação só.
 - Permissão por documento (fatia 4) vira um `JOIN` a mais na busca.
-- O SQL da busca é nosso, com o operador `<=>` e o cast pra `vector` à mão.
+- O SQL da busca é escrito à mão, com o operador `<=>` e o cast pra `vector`.
 - Trocar o pgvector por um banco vetorial dedicado deixa de ser trocar uma
   implementação: muda o repositório, a transação e o filtro de permissão.
 - A dimensão está no tipo da coluna (`vector(768)`): trocar de dimensão é

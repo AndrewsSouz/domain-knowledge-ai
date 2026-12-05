@@ -166,11 +166,11 @@ Demo (roteiro manual, com chave), sobre as regras completas:
    mais.
 5. **A pergunta avulsa continua:** `POST /v1/questions` não muda, pra quem
    não precisa de conversa.
-6. **Memória de conversa nossa, no MongoDB** (Spring Data MongoDB), e não
+6. **Memória de conversa própria, no MongoDB** (Spring Data MongoDB), e não
    a do Spring AI: a conversa guarda o que a memória pronta não guarda
    (dono, fontes de cada resposta, pergunta reescrita, data da última
    pergunta pra expiração), e a janela de 10 mensagens é uma consulta
-   nossa.
+   própria.
 7. **Falha na reescrita dá `503`**, como a falha do LLM na resposta (spec
    003): a pergunta não é respondida e nada é gravado na conversa; a
    pessoa pergunta de novo. Reescrita vazia, ou mais longa que o limite

@@ -35,8 +35,8 @@ dele pro LLM; o embedding continua pelo adaptador próprio de qualquer jeito.
 
 ## 3. Medição antes do código (T001)
 
-Precisa de uma chave do Gemini no `.env` (`GEMINI_API_KEY`), criada pelo
-Andrews no AI Studio. Um script `curl` fora do repositório (scratchpad),
+Precisa de uma chave do Gemini no `.env` (`GEMINI_API_KEY`), criada no
+AI Studio. Um script `curl` fora do repositório (scratchpad),
 que lê a chave do `.env` sem imprimir:
 
 1. **Lote conta como uma requisição?** Dois lotes de 60 textos curtos

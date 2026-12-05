@@ -67,7 +67,7 @@ Fim do bloco: o Groq respondendo de verdade, D1 e D2 confirmadas, versão
   inglês → inglês. No Groq (spec 0.3.3: o Gemini fica sem rodada).
   *Rodada em 04/12 (~21h40–21h50), plan §12: 702.19b (p. 152–153), 702.2
   (p. 146–147) e 704.5h, 702.7 em inglês; "como funciona trample?" saiu em
-  espanhol até o `d3436f6`. Confirmada pelo Andrews em 04/12.*
+  espanhol até o `d3436f6`. Confirmada em 04/12.*
 - [x] T304 (09ae665) **D2:** limiar em 0,65, a partir da calibragem do plan §12
   (relacionadas 0,68–0,84; mesmo assunto sem resposta 0,59–0,64; sem
   relação 0,49–0,51). Sem relação e mesmo assunto → "não encontrei", sem
@@ -76,7 +76,7 @@ Fim do bloco: o Groq respondendo de verdade, D1 e D2 confirmadas, versão
   com o LLM fake: as quatro do mesmo assunto (melhor score 0,59–0,64) e as
   sem relação (0,49) → "não encontrei", "LLM não chamado" no log;
   relacionadas passam (trample 5/5 trechos, first strike 2/5). Confirmada
-  pelo Andrews em 04/12.*
+  em 04/12.*
 - [-] T305 **D3:** GIF da pergunta e da resposta no README, gravado no
   terminal. *Cancelada na spec 0.3.3: fora do escopo da fatia.*
 - [x] T306 (36ed1fb) Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,

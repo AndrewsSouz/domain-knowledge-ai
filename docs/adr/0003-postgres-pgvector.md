@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Precisamos guardar metadados e ciclo de vida dos documentos (transacional) e
+É preciso guardar metadados e ciclo de vida dos documentos (transacional) e
 os embeddings dos trechos (busca por similaridade). O desenho original
 (`docs/diagramas/`) tem um banco vetorial separado do PostgreSQL.
 

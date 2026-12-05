@@ -30,8 +30,8 @@ trechos), e nos fontes do Spring Security 7.1.3 (04/12/2026).
    pré-filtro. Com a busca iterativa, o índice continua andando no grafo
    até completar o `limit` ou chegar em `hnsw.max_scan_tuples` (20 mil, o
    padrão, que fica). `strict_order` devolve na ordem exata da distância;
-   `relaxed_order` é mais rápido mas pede reordenação no SQL, e no nosso
-   tamanho a diferença não importa.
+   `relaxed_order` é mais rápido mas pede reordenação no SQL, e no tamanho
+   deste projeto a diferença não importa.
 
    Na mesma medição, **a busca de hoje nem usa o índice**: com 570
    trechos, o Postgres lê a tabela inteira e ordena (busca exata), porque
@@ -320,7 +320,7 @@ gateway:
 
 - **Teto da busca iterativa:** quem lê muito pouco num banco muito grande
   pode passar dos 20 mil trechos visitados e receber menos de *k*. No
-  nosso tamanho não acontece; em escala, a saída é índice parcial ou
+  tamanho deste projeto não acontece; em escala, a saída é índice parcial ou
   partição por grupo (backlog, com a medição de agora como referência).
 - **O Postgres escolher outro caminho:** com filtro muito seletivo, ele
   pode trocar o HNSW pela busca exata (como já faz hoje com 570 trechos).

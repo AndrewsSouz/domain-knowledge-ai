@@ -35,7 +35,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 /**
  * O Groq como a aplicação o monta (plan 003 §6.5): o autoconfig de verdade
- * da OpenAI, só com as nossas propriedades, apontado pra um servidor HTTP
+ * da OpenAI, só com as propriedades da aplicação, apontado pra um servidor HTTP
  * local que faz o papel da API compatível. Conta as requisições (spec 003,
  * A6): prova o {@code max-retries: 0} (o padrão do Spring AI repetiria 3
  * vezes) e que o schema vai como {@code json_schema} estrito.

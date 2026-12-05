@@ -55,8 +55,8 @@ Fim do bloco: D1 e D2 confirmadas, versão 0.6.0.
   `503`), arquitetura (§2 com o outbox, §6 sem o dual write).
 - [x] T302 (ab53678) **D1 e D2:** Kafka parado no upload; documento `FAILED` pela
   chave errada, reprocessado com a certa.
-  *Rodada pelo Claude em 05/12/2026 ~12h55–13h03 (Gemini de verdade,
-  recorte 702), esperando a confirmação do Andrews.* A V4 e a V5 rodaram
+  *Rodada em 05/12/2026 ~12h55–13h03 (Gemini de verdade, recorte 702).*
+  A V4 e a V5 rodaram
   no banco do compose (nenhum `RECEIVED` antigo lá). **D1:** `docker
   compose stop kafka`; upload do recorte pela ana → `202` em 0,97 s,
   `RECEIVED`. Log: `INFO` "Falha ao publicar no Kafka; os eventos esperam
@@ -82,7 +82,7 @@ Fim do bloco: D1 e D2 confirmadas, versão 0.6.0.
   INDEXED; só documento FAILED é reprocessado". Outbox com dois eventos
   do documento (upload e reprocesso), cada um publicado em 1–2 s. Cota
   gasta: ~37 (18 + 18 + 1).
-  **Confirmado pelo Andrews em 05/12/2026: "confirmo a D1 e a D2".**
-- [ ] T303 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
+  **Confirmadas em 05/12/2026.**
+- [x] T303 (d7e6fad) Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   `docs/sdd.md`, README, CHANGELOG), `VERSION` 0.6.0, spec `congelada`
   com `implementacao: "0.6.0"`. Tag `v0.6.0`.

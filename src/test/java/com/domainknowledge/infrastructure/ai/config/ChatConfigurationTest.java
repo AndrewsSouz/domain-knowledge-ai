@@ -65,7 +65,7 @@ class ChatConfigurationTest {
                 "spring.ai.google.genai.api-key=test-key").run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context.getBean(ChatModel.class)).isInstanceOf(GoogleGenAiChatModel.class);
-            // O Client é o nosso, sem o retry do SDK, e não o do autoconfig.
+            // O Client é o da aplicação, sem o retry do SDK, e não o do autoconfig.
             assertThat(context.getBeanNamesForType(Client.class)).containsExactly("geminiClient");
         });
     }

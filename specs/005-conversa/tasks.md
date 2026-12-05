@@ -64,8 +64,8 @@ Fim do bloco: D1 a D3 confirmadas, versão 0.5.0.
 - [x] T402 (2c663d9) **D1 a D3:** trample e, na mesma conversa, "e se ela também
   tiver first strike?"; a mesma pergunta avulsa; outra pessoa lendo a
   conversa.
-  *Rodada pelo Claude em 05/12/2026 ~03h40 (Groq, `openai/gpt-oss-120b`,
-  regras completas), esperando a confirmação do Andrews.* Conversa criada
+  *Rodada em 05/12/2026 ~03h40 (Groq, `openai/gpt-oss-120b`, regras
+  completas).* Conversa criada
   (`201`, sem LLM). "como funciona trample?" → resposta citando a 702.19
   (p. 152–153), `rewrittenQuestion` nula. **D1:** "e se ela também tiver
   first strike?" → reescrita "E se a criatura com trample também tiver
@@ -83,8 +83,7 @@ Fim do bloco: D1 a D3 confirmadas, versão 0.5.0.
   com `messageCount` 4. Log com `[demo] [conversationId]` nas três linhas
   (criação, reescrita, resposta), sem o texto da reescrita; nenhum WARN
   ou ERROR.
-  **Confirmado pelo Andrews em 05/12/2026: "confirmado, pode afrouxar a
-  D1".** A D1 passou a esperar a regra de trample e uma regra da etapa de
+  **Confirmadas em 05/12/2026.** A D1 passou a esperar a regra de trample e uma regra da etapa de
   first strike (spec 0.5.2), sem exigir a 702.7.
 - [x] T403 (20cf959) Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   `docs/sdd.md`, README, CHANGELOG), `VERSION` 0.5.0, spec `congelada`

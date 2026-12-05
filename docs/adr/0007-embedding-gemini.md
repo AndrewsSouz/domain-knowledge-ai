@@ -57,7 +57,7 @@ de "a cota do dia acabou", que pedem reações opostas.
 - A aplicação controla lote, espera e erro, e o `429` vira comportamento
   testado (cota por minuto espera e repete; cota do dia vira `FAILED` com
   mensagem clara).
-- O código do adaptador é nosso: mudança na API do Gemini é mudança nossa.
+- O código do adaptador é do projeto: mudança na API do Gemini pede mudança aqui.
 - Vetores de modelos diferentes não se comparam: cada trecho grava o modelo
   que o gerou, a busca filtra por ele, e trocar de modelo exige reindexar.
 - No plano gratuito, o Google pode usar o conteúdo enviado pra melhorar os

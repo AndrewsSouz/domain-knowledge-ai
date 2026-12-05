@@ -14,8 +14,8 @@ vazio passa com os três containers.
   Projeto Gradle (Groovy DSL, wrapper 9.8.2 com checksum, toolchain Java 25)
   com as versões do plan §1. Conferir os nomes dos starters do Boot 4.1.
   `./gradlew build` verde.
-- [x] T002 (d3af157) Seção "Comandos" do `CLAUDE.md` e `README.md` inicial (o que é,
-  status, como rodar).
+- [x] T002 (d3af157) Comandos de desenvolvimento e `README.md` inicial (o
+  que é, status, como rodar).
 - [x] T003 (d3af157) `docker-compose.yml` (Postgres com pgvector, Kafka KRaft, RustFS)
   com healthcheck e limite de memória. Conferir as variáveis do RustFS 1.0.4.
   **D:** `docker compose up -d` deixa os três `healthy` e o

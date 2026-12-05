@@ -27,10 +27,10 @@ documentos, nem transação que precise envolver os dois.
   fontes (na resposta).
 - A **expiração** é um índice TTL na data da última pergunta: o próprio
   MongoDB apaga a conversa parada há mais que o prazo.
-- A **memória de conversa é nossa** (Spring Data MongoDB), e não a do
+- A **memória de conversa é própria** (Spring Data MongoDB), e não a do
   Spring AI: a memória pronta guarda o texto das mensagens, e a conversa
   aqui guarda também o dono, as fontes e a pergunta reescrita. A janela das
-  últimas N mensagens é uma consulta nossa.
+  últimas N mensagens é uma consulta própria.
 
 ## Alternativas consideradas
 
@@ -38,7 +38,7 @@ documentos, nem transação que precise envolver os dois.
   mensagem), ou uma com as mensagens numa coluna `jsonb`, e a expiração
   num `delete` agendado. Funciona, e é menos uma peça pra subir, testar e
   operar. Perde pros motivos abaixo: o formato do dado é um documento
-  aninhado, a expiração viria por código nosso, e o histórico, que cresce
+  aninhado, a expiração viria por código próprio, e o histórico, que cresce
   bem mais rápido que os documentos, dividiria o banco, o backup e a escala
   com a base de conhecimento.
 - **Redis:** TTL nativo e rápido, mas a conversa é dado da pessoa, que ela

@@ -343,7 +343,7 @@ esperam, e a ordem por documento se mantém.
   `storage.access-key`, `storage.secret-key`, `storage.create-bucket`).
 - `BucketInitializer`: na subida, cria o bucket se não existir e
   `create-bucket=true`.
-- `NoSuchKeyException` → `StorageObjectNotFoundException` (nossa, pra não
+- `NoSuchKeyException` → `StorageObjectNotFoundException` (da aplicação, pra não
   vazar o SDK pra fora do pacote). Qualquer outra falha do SDK vira
   `StorageException`, que é a classe mãe.
 

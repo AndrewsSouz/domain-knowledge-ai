@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>{@code 5xx} e falha de rede ou timeout ({@link GenAiIOException}) →
  *       indisponível.</li>
  *   <li>Outros {@code 4xx} (chave inválida, modelo errado) → indisponível pro
- *       cliente, com o motivo no log: é configuração nossa.</li>
+ *       cliente, com o motivo no log: é configuração da aplicação.</li>
  * </ul>
  */
 @Slf4j

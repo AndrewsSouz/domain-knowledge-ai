@@ -70,7 +70,7 @@ class GeminiChatErrorTranslatorTest {
         assertThat(output).contains("Gemini não respondeu: java.net.SocketTimeoutException: timeout");
     }
 
-    /** Chave inválida é configuração nossa: indisponível pro cliente, motivo no log. */
+    /** Chave inválida é configuração da aplicação: indisponível pro cliente, motivo no log. */
     @Test
     void invalidKeyIsUnavailableAndLogged(CapturedOutput output) {
         RuntimeException error = GeminiSdkErrors.fromFixture(400, "Bad Request", "invalid-api-key.json");

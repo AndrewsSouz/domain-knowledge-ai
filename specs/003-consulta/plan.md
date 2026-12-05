@@ -148,7 +148,7 @@ spring.ai.model.chat: ${AI_CHAT_PROVIDER:none}
   `ChatConfiguration` registra o `FakeChatModel` com um aviso no log.
 - `google-genai`: o autoconfig do Google liga e usa o `Client` do §6.2.
   Sem `GEMINI_API_KEY`, a subida falha dizendo que
-  `AI_CHAT_PROVIDER=google-genai` precisa dela (o `Client` é o nosso,
+  `AI_CHAT_PROVIDER=google-genai` precisa dela (o `Client` é o da aplicação,
   §6.2, então a mensagem também).
 - `openai`: o autoconfig da OpenAI liga, apontado pro Groq (§6.5). Sem
   `GROQ_API_KEY`, a subida falha pela checagem da
@@ -170,7 +170,7 @@ até alguém escrever o próprio.
 
 Ativa com `spring.ai.model.chat=google-genai`. Registra o
 `com.google.genai.Client`; o autoconfig do Spring AI só cria o dele se não
-houver outro (`@ConditionalOnMissingBean`). O nosso tem:
+houver outro (`@ConditionalOnMissingBean`). O da aplicação tem:
 
 - a chave de `spring.ai.google.genai.api-key` (`${GEMINI_API_KEY:}`, a
   mesma do embedding, RNF2);
@@ -438,8 +438,8 @@ retrieval:
 | A5 | Unitário | `QuestionAnsweringService` com o `ChatClient` de verdade sobre o dublê e a busca mockada devolvendo 3 trechos: citações `[2, 9, 2]` → só o 2; `answered=false` do LLM → sem resposta; JSON inválido e resposta vazia → `UnreadableAnswerException`; trecho no limiar exato entra. |
 | A6 (repetição) | Unitário | `ProviderErrorAdvisor` num `ChatClient` sobre o dublê, `Sleeper` falso: limite curto e depois sucesso → duas chamadas; limite longo → sai sem dormir; limite duas vezes → sai depois da segunda; cota do dia e indisponível → uma chamada. |
 | A6 (Gemini) | Unitário | `GeminiChatErrorTranslator` com a exceção do próprio SDK montada a partir dos corpos reais da fatia 2 (`src/test/resources/gemini/`): minuto com espera, dia, `5xx`, timeout, chave inválida. |
-| A6 (sem retry do SDK) | Integração leve | `GoogleGenAiChatModel` de verdade com o nosso `Client` apontado pra um servidor HTTP local (o `HttpServer` do JDK) que responde `429`: **uma** requisição chega, e sai `ChatRateLimitedException` com a espera do corpo. Prova o §1 item 4 sem rede. |
-| A6 (Groq) | Integração leve | O autoconfig de verdade da OpenAI, com as nossas propriedades, apontado pro servidor local: `429` longo → 1 requisição; curto → 2 (a do advisor); "per day" → cota do dia; `503` → 1; timeout; resposta com tokens; e o `json_schema` com `strict: true` no corpo do pedido. Prova o `max-retries: 0` e a saída estruturada nativa. |
+| A6 (sem retry do SDK) | Integração leve | `GoogleGenAiChatModel` de verdade com o `Client` da aplicação apontado pra um servidor HTTP local (o `HttpServer` do JDK) que responde `429`: **uma** requisição chega, e sai `ChatRateLimitedException` com a espera do corpo. Prova o §1 item 4 sem rede. |
+| A6 (Groq) | Integração leve | O autoconfig de verdade da OpenAI, com as propriedades da aplicação, apontado pro servidor local: `429` longo → 1 requisição; curto → 2 (a do advisor); "per day" → cota do dia; `503` → 1; timeout; resposta com tokens; e o `json_schema` com `strict: true` no corpo do pedido. Prova o `max-retries: 0` e a saída estruturada nativa. |
 | A6 (OpenAI SDK) | Unitário | `OpenAiChatErrorTranslator` com as exceções montadas pelo builder do próprio SDK. |
 | A6 (HTTP) | `@WebMvcTest` | Cada exceção do §7.2 → status, `Retry-After` e corpo. |
 | A7 | Integração | Contexto de teste: `ChatModel` é o fake, há aviso no log, e não existe bean `EmbeddingModel` do Spring AI nem bean nenhum do starter da OpenAI. Escolha do provedor com os autoconfigs de verdade: `google-genai` e `openai` com chave sobem o modelo certo; sem chave, a subida falha. |
@@ -453,7 +453,7 @@ retrieval:
   das dependências. A T002 também escreve como regra
   o que o `docs/sdd.md` já diz e o código já cumpre (domínio não depende
   de `controller`; SDK do S3 só em `infrastructure.storage`). Regra que o
-  código de hoje quebrar vira pergunta pro Andrews, não regra afrouxada.
+  código de hoje quebrar vira decisão registrada, não regra afrouxada.
 
 ## 11. Ordem de trabalho (base do `tasks.md`)
 

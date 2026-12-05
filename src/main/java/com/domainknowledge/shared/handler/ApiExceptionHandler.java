@@ -211,7 +211,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail unexpected(Exception e) {
         log.error("Erro inesperado", e);
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno",
-                "Algo deu errado do nosso lado. Tente de novo; se continuar, avise o suporte.");
+                "Erro inesperado na aplicação. Tente de novo; se continuar, avise o suporte.");
     }
 
     /** Segundos inteiros pro {@code Retry-After}, arredondados pra cima, no mínimo 1. */
