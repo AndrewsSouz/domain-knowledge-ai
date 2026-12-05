@@ -8,8 +8,8 @@ a resposta **com as fontes**.
 > **Status:** em construção. Fatias 1 a 6 de 7 entregues: ingestão (0.1.0),
 > indexação e busca semântica (0.2.0), consulta com LLM e fontes (0.3.0),
 > permissão na recuperação (0.4.0), conversa (0.5.0) e resiliência da
-> indexação (0.6.0); a próxima é o acabamento, rumo à 1.0.0. Veja o
-> [roadmap](docs/roadmap.md).
+> indexação (0.6.0). A fatia 7, acabamento, sai em blocos rumo à 1.0.0: a
+> revisão do código está na 0.7.0. Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 

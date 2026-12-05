@@ -6,8 +6,9 @@ o que esta página acrescenta é **como eles se aplicam aqui** e **quem
 ganha quando dois brigam**. Cada regra tem um exemplo do próprio código.
 
 As regras de organização (pacotes por papel, builder, Lombok, código em
-inglês) estão no [`docs/sdd.md`](sdd.md); o `ArchitectureTest` confere as
-que dá pra conferir no build.
+inglês) estão no [`docs/sdd.md`](sdd.md); o `ArchitectureTest` (e o
+`TestCodeArchitectureTest`, pros testes) confere as que dá pra conferir no
+build.
 
 ## 1. Quando as regras brigam
 
@@ -85,8 +86,8 @@ Interface nasce em três casos, e só neles:
 ## 5. Utilitários
 
 - `shared.util` é só pra **função pura**, sem dependência injetada e sem
-  regra de negócio: `DurationFormat`, `ContentHasher`, `GroupNames`.
-  Classe `final`, construtor privado, métodos estáticos.
+  regra de negócio: `DurationFormat`, `ContentHasher`, `Causes`.
+  Classe `final`, construtor privado, métodos e campos estáticos.
 - Precisa de dependência, de estado ou de configuração? É um serviço, não
   um utilitário.
 - Nasce com dois usos, ou com um que esconde um detalhe chato (formatar
@@ -181,7 +182,8 @@ gerencia), herança pra reaproveitar código (composição primeiro).
   containers. A falha se provoca de verdade (dublê roteirizado, container
   pausado, restrição no banco).
 - **Sem espera fixa:** `Awaitility` até a condição, ou `during` quando a
-  prova é "nada mudou".
+  prova é "nada mudou". O dublê que demora de propósito (o provedor lento
+  do teste de timeout) é outra coisa: é o cenário, não a espera do teste.
 - **AssertJ**, uma ideia por teste, e o teste tem que falhar pelo motivo
   certo.
 

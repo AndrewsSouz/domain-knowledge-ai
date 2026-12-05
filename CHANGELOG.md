@@ -5,6 +5,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
+Fatia 7, bloco 1: revisão de todo o código pelas boas práticas (spec 007,
+achados em `specs/007-acabamento/revisao.md`).
+
 ### Adicionado
 
 - Spec 007 (fatia 7, acabamento), em quatro blocos: revisão do código
@@ -14,6 +19,12 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Boas práticas de código (`docs/boas-praticas.md`): as regras de escrita e
   revisão, a ordem de prioridade quando dois princípios brigam e a
   severidade dos achados de revisão.
+- Regras novas no `ArchitectureTest`: utilitário só com função pura
+  (`final`, construtor privado, membros estáticos), nenhuma classe
+  `*Utils` ou `*Helper`, sem injeção por campo, sem `@Transactional` em
+  controller, sem `System.out`, `printStackTrace` nem `java.util.logging`.
+- `TestCodeArchitectureTest`, com as regras dos testes: sem
+  `Thread.sleep` e sem `@MockitoBean` em teste de integração.
 
 ### Alterado
 
@@ -21,6 +32,22 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   aplicação. Tente de novo; se continuar, avise o suporte."
 - Documentação no impessoal, sem primeira pessoa nem nomes; as anotações
   das demos nas tasks no formato "Rodada em ... / Confirmadas em ...".
+- Com o Postgres fora, o publicador do outbox avisa com `WARN` uma vez,
+  repete no máximo uma vez por minuto e avisa a volta; antes, era um
+  `ERROR` com stack trace a cada 2 s.
+- Log da limpeza do outbox com a retenção em horas ou dias (`12 h`,
+  `7 d`); com menos de um dia, dizia "há mais de 0 dias".
+- Correções de clareza da revisão: a cadeia de causas das exceções num
+  lugar só (`Causes`), `DocumentIndexer` sem a interface de uma
+  implementação só, o que tem estado fora do `util` (papel novo
+  `converter`), grupos nulos viram vazios nos records, comentários
+  desatualizados e o critério da spec no javadoc dos testes.
+
+### Corrigido
+
+- O teste do desligamento acordando uma espera em andamento podia passar
+  pelo caminho errado (espera fixa de 100 ms); agora espera a thread
+  dormindo.
 
 ## [0.6.0] - 2026-12-05
 

@@ -6,7 +6,7 @@ versao: "0.7.0"
 status: aprovada
 criada_em: 2026-12-05
 revisada_em: 2026-12-05
-implementacao: "—"
+implementacao: "0.7.0 (bloco 1)"
 ---
 
 > Escopo da fatia 7 do `docs/roadmap.md`. Alterações de escopo sobem a versão
