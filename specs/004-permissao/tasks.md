@@ -22,7 +22,7 @@ os testes que já existem passam com uma identidade padrão.
   `shared.security` e `shared.config`. A1, A7 (normalização).
   *A leitura dos grupos veio da T002: a cadeia não monta a autenticação
   sem ela.*
-- [ ] T002 `Caller`, `CallerArgumentResolver`; `LogContext` de
+- [x] T002 (b3e4d29) `Caller`, `CallerArgumentResolver`; `LogContext` de
   `shared.util` pra `shared.observability` (papel novo na tabela e no
   `ArchitectureTest`); `UserLogContextFilter` (pela `getUserPrincipal()`,
   depois da cadeia do Spring Security) e `[user]` no padrão do log. A8.

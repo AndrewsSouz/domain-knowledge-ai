@@ -17,6 +17,9 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   Actuator continua aberto.
 - Log de cada requisição com o id de quem pediu (`[userId]`), ao lado do
   `[documentId]`.
+- Documento com dono e grupos que podem lê-lo; a resposta mostra
+  `uploadedBy` e `groups`. Os documentos anteriores à 0.4.0 ficam no grupo
+  `todos` (migration V3), sem reindexar.
 
 ### Alterado
 

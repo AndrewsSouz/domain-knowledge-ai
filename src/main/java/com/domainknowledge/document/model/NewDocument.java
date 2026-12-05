@@ -1,5 +1,6 @@
 package com.domainknowledge.document.model;
 
+import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -10,7 +11,9 @@ import lombok.Builder;
  *                         usa o id antes do insert
  * @param sha256           hash do conteúdo em hexadecimal (64 caracteres)
  * @param storageKey       onde o original foi gravado no storage
- * @param uploadedBy       quem enviou; fica vazio até a autenticação (fatia 4)
+ * @param uploadedBy       quem enviou ({@code X-User-Id}, ADR 0011)
+ * @param groups           grupos que podem ler, já normalizados; vazio ou
+ *                         nulo, só o dono lê
  */
 @Builder
 public record NewDocument(
@@ -21,5 +24,6 @@ public record NewDocument(
         long sizeBytes,
         String sha256,
         String storageKey,
-        String uploadedBy) {
+        String uploadedBy,
+        List<String> groups) {
 }

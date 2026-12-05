@@ -1,5 +1,6 @@
 package com.domainknowledge.document.model;
 
+import com.domainknowledge.shared.model.Caller;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -11,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -62,7 +64,15 @@ public class Document implements Persistable<UUID> {
 
     private String errorMessage;
 
+    /** Quem enviou (ADR 0011); vazio nos documentos anteriores à 0.4.0. */
     private String uploadedBy;
+
+    /**
+     * Grupos que podem ler o documento, além do dono (spec 004, RF3), em
+     * ordem alfabética. Array do Postgres ({@code text[]}).
+     */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private List<String> groups;
 
     private Instant createdAt;
 
@@ -90,11 +100,21 @@ public class Document implements Persistable<UUID> {
                 .sha256(data.sha256())
                 .storageKey(data.storageKey())
                 .uploadedBy(data.uploadedBy())
+                .groups(data.groups() == null ? List.of() : List.copyOf(data.groups()))
                 .version(1)
                 .status(DocumentStatus.RECEIVED)
                 .createdAt(at)
                 .updatedAt(at)
                 .build();
+    }
+
+    /**
+     * Quem lê o documento (spec 004, RF3): o dono, ou quem participa de algum
+     * dos grupos dele. É a mesma regra do filtro em SQL da listagem e da
+     * busca; os dois lados têm teste com os mesmos casos.
+     */
+    public boolean isReadableBy(Caller caller) {
+        return caller.id().equals(uploadedBy) || groups.stream().anyMatch(caller.groups()::contains);
     }
 
     @PostLoad

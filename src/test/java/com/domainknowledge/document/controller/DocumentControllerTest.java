@@ -51,6 +51,20 @@ class DocumentControllerTest {
         assertThat(result).bodyJson().extractingPath("$.createdAt").isEqualTo("2026-11-22T14:03:00Z");
     }
 
+    /** Spec 004, RF7: a resposta mostra o dono e os grupos. */
+    @Test
+    void returnsTheOwnerAndTheGroups() {
+        Document document = Document.received(DocumentFixtures.ownedBy("ana", "financeiro", "rh"),
+                DocumentFixtures.CREATED_AT);
+        when(documents.getById(document.getId())).thenReturn(document);
+
+        MvcTestResult result = mvc.get().uri("/v1/documents/{id}", document.getId()).exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.uploadedBy").isEqualTo("ana");
+        assertThat(result).bodyJson().extractingPath("$.groups").asArray().containsExactly("financeiro", "rh");
+    }
+
     @Test
     void unknownIdAnswers404AsProblemDetails() {
         UUID id = UUID.randomUUID();

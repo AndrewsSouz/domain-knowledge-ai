@@ -5,6 +5,7 @@ import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.model.NewDocument;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -36,6 +37,22 @@ public final class DocumentFixtures {
                 .sizeBytes(1024)
                 .sha256(sha256)
                 .storageKey("documents/" + id + "/v1/original.pdf")
+                .build();
+    }
+
+    /** PDF novo, com hash aleatório, enviado por {@code owner} pros {@code groups} (spec 004). */
+    public static NewDocument ownedBy(String owner, String... groups) {
+        NewDocument data = newDocument();
+        return NewDocument.builder()
+                .id(data.id())
+                .title(data.title())
+                .originalFilename(data.originalFilename())
+                .contentType(data.contentType())
+                .sizeBytes(data.sizeBytes())
+                .sha256(data.sha256())
+                .storageKey(data.storageKey())
+                .uploadedBy(owner)
+                .groups(List.of(groups))
                 .build();
     }
 

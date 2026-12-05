@@ -1,6 +1,7 @@
 package com.domainknowledge.document.model;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -16,6 +17,8 @@ public record DocumentResponse(
         int version,
         DocumentStatus status,
         String errorMessage,
+        String uploadedBy,
+        List<String> groups,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -30,6 +33,8 @@ public record DocumentResponse(
                 .version(document.getVersion())
                 .status(document.getStatus())
                 .errorMessage(document.getErrorMessage())
+                .uploadedBy(document.getUploadedBy())
+                .groups(document.getGroups())
                 .createdAt(document.getCreatedAt())
                 .updatedAt(document.getUpdatedAt())
                 .build();

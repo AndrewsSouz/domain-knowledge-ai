@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.model.NewDocument;
+import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,8 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /**
- * Confere que a migration V1 e a entidade batem (o Hibernate valida o schema
- * na subida) e que o banco barra o mesmo hash duas vezes.
+ * Confere que as migrations e a entidade batem (o Hibernate valida o schema
+ * na subida) e que o banco barra o mesmo hash duas vezes do mesmo dono.
  */
 @IntegrationTest
 class DocumentRepositoryIntegrationTest {
@@ -45,6 +46,18 @@ class DocumentRepositoryIntegrationTest {
         assertThat(saved.getErrorMessage()).isNull();
         assertThat(saved.getCreatedAt()).isEqualTo(Instant.parse("2026-11-22T10:15:30.123456Z"));
         assertThat(saved.getUpdatedAt()).isEqualTo(saved.getCreatedAt());
+    }
+
+    /** Spec 004: dono e grupos, os grupos como {@code text[]} do Postgres. */
+    @Test
+    void savesAndReadsBackTheOwnerAndTheGroups() {
+        NewDocument data = DocumentFixtures.ownedBy("ana", "financeiro", "rh");
+
+        repository.save(Document.received(data, Instant.now()));
+
+        Document saved = repository.findById(data.id()).orElseThrow();
+        assertThat(saved.getUploadedBy()).isEqualTo("ana");
+        assertThat(saved.getGroups()).containsExactly("financeiro", "rh");
     }
 
     @Test

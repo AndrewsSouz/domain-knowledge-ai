@@ -33,8 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DocumentLifecycle {
 
-    /** O {@code unique} de {@code sha256}, com nome explícito na V1. */
-    private static final String SHA256_UNIQUE_CONSTRAINT = "uk_document_sha256";
+    /** O {@code unique} de {@code (sha256, uploaded_by)}, com nome explícito na V3: duplicado por dono. */
+    private static final String SHA256_UNIQUE_CONSTRAINT = "uk_document_sha256_uploaded_by";
 
     /**
      * {@code RECEIVED}: o consumidor pode ser mais rápido que o upload gravar
@@ -52,7 +52,7 @@ public class DocumentLifecycle {
     /**
      * Grava o documento em {@code RECEIVED}.
      *
-     * @throws DuplicateDocumentException se já existe documento com o mesmo hash
+     * @throws DuplicateDocumentException se o mesmo dono já enviou documento com o mesmo hash
      */
     public Document register(NewDocument data) {
         try {
