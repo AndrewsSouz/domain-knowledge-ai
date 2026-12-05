@@ -2,7 +2,7 @@
 id: "005"
 slug: conversa
 titulo: "Fatia 5 — Conversa"
-versao: "0.5.0"
+versao: "0.5.1"
 status: aprovada
 criada_em: 2026-12-05
 revisada_em: 2026-12-05
@@ -74,7 +74,9 @@ conversa, inclusive o "não encontrei" e as fontes citadas.
 busca o LLM reescreve a pergunta com a janela do histórico (RF5), e a busca
 usa a pergunta reescrita. Na primeira pergunta da conversa não há
 reescrita (nem chamada a mais ao LLM). A pergunta reescrita aparece na
-resposta e no log, pra quem lê entender por que vieram aqueles trechos.
+resposta e fica gravada na conversa, pra quem lê entender por que vieram
+aqueles trechos. No log entra só o tamanho dela, como o da pergunta (spec
+003, RNF5: o texto pode ter informação interna).
 
 **RF4 — Histórico na resposta.** O prompt da resposta leva a janela do
 histórico, além das instruções, da pergunta e dos trechos. As regras da
@@ -108,8 +110,8 @@ apagada sozinha pelo banco (TTL).
   máquina de desenvolvimento tem 7,6 GB), no health do Actuator e nos
   testes de integração (Testcontainers).
 - **RNF3** A reescrita custa uma chamada a mais ao LLM por pergunta de
-  continuação. O log da pergunta mostra o tempo e os tokens da reescrita
-  separados dos da resposta.
+  continuação. O log da pergunta mostra o tempo, os tokens e o tamanho da
+  reescrita separados dos da resposta.
 - **RNF4** O LLM fake (testes e aplicação sem chave) reescreve de forma
   determinística, pra que os testes provem que a busca usa a pergunta
   reescrita.
@@ -168,7 +170,8 @@ Demo (roteiro manual, com chave), sobre as regras completas:
    nossa.
 7. **Falha na reescrita dá `503`**, como a falha do LLM na resposta (spec
    003): a pergunta não é respondida e nada é gravado na conversa; a
-   pessoa pergunta de novo.
+   pessoa pergunta de novo. Reescrita vazia, ou mais longa que o limite
+   da busca, dá `502`, como a resposta fora do formato (spec 003).
 8. **Criar a conversa à parte:** `POST /v1/conversations` só cria (não
    chama o LLM), e toda pergunta, inclusive a primeira, vai em
    `POST /v1/conversations/{id}/questions`, com o mesmo formato de

@@ -11,6 +11,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   uma pessoa só, com o histórico guardado no MongoDB; a pergunta de
   continuação é reescrita com as últimas 10 mensagens antes da busca, e o
   histórico também entra no prompt da resposta.
+- Plan e tasks da spec 005; ADR 0012 (histórico de conversa no MongoDB,
+  numa memória de conversa própria).
+- Spec 005 na 0.5.1: a pergunta reescrita aparece na resposta e na
+  conversa, e no log só o tamanho dela; reescrita vazia ou longa demais dá
+  `502`.
 
 ## [0.4.0] - 2026-12-05
 
