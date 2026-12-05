@@ -54,6 +54,10 @@ Fim do bloco: o Groq respondendo de verdade, D1 e D2 confirmadas, versão
   7 tokens levou 28 s. Daí os commits `d46f1e5` (log do erro com o
   motivo) e `b471cb7` (`thinking-level: low`; teste de que o schema vai
   nativo, como `responseJsonSchema`), e a T302.*
+  *Fumaça no Groq em 04/12 (~21h40): a primeira pergunta voltou `503`,
+  com o `400` "invalid JSON schema" do Groq no log (`format: int32` nas
+  citações); corrigido no `e6735b7`. Depois, saída estruturada certa,
+  tokens no log (~2.450 de entrada, ~250 de saída).*
 - [x] T302 (5674dc2) Groq como segundo provedor (spec 0.3.2, plan §6.5): starter da
   OpenAI, propriedades do §9, `OpenAiChatConfiguration` (chave
   obrigatória), `OpenAiChatErrorTranslator`, `com.openai` na regra do A8.
@@ -61,6 +65,9 @@ Fim do bloco: o Groq respondendo de verdade, D1 e D2 confirmadas, versão
 - [ ] T303 **D1:** perguntas em português sobre as regras completas →
   resposta correta, em português, citando 702.19 e 702.2 com página; em
   inglês → inglês. No Groq (spec 0.3.3: o Gemini fica sem rodada).
+  *Rodada em 04/12 (~21h40–21h50), plan §12: 702.19b (p. 152–153), 702.2
+  (p. 146–147) e 704.5h, 702.7 em inglês; "como funciona trample?" saiu em
+  espanhol até o `d3436f6`. Confirmada pelo Andrews em 04/12.*
 - [x] T304 (09ae665) **D2:** limiar em 0,65, a partir da calibragem do plan §12
   (relacionadas 0,68–0,84; mesmo assunto sem resposta 0,59–0,64; sem
   relação 0,49–0,51). Sem relação e mesmo assunto → "não encontrei", sem

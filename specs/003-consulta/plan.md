@@ -478,7 +478,25 @@ question:
   nenhuma, e as relacionadas mantêm de 2 a 5 trechos. Pela
   `/v1/questions`, as sem relação respondem "não encontrei" em ~0,6 s,
   com "LLM não chamado" no log.
-- Resultado das demos fica anotado aqui, como no plan 002.
+- **D1 no Groq** (04/12, ~21h40, `openai/gpt-oss-120b`, regras completas,
+  limiar 0,65), pela `/v1/questions`:
+
+  | Pergunta | Resposta | Fontes citadas |
+  | --- | --- | --- |
+  | como funciona trample? | português (antes do desempate da regra 4: espanhol) | 702.19b (trecho 304, p. 152–153) e 702.19c–d (305, p. 153) |
+  | o que acontece quando uma criatura com deathtouch causa dano? | português | 702.2 (293, p. 146–147), 704.5h (383, p. 197–198) |
+  | how does first strike work? | inglês | 702.7 (296, p. 148–149), 510 (171, p. 88–89), 702.4 (294, p. 147–148) |
+  | ¿qué pasa cuando una criatura con deathtouch hace daño? | espanhol | as mesmas da de deathtouch |
+  | bolo de cenoura / carta mais cara | "não encontrei", LLM não chamado (0,49 / 0,63) | — |
+  | vazia | `400` "A pergunta (question) não pode ficar vazia" | — |
+
+  Por pergunta respondida: ~2.450 tokens de entrada e ~250 de saída, LLM
+  de 1 a 2 s, resposta em 1,5 a 4 s no total. Três achados: o `400` do
+  schema com `format` (§6.4, `PortableOutputConverter`); a pergunta
+  ambígua em espanhol (§6.3); e uma citação trocada na de deathtouch (a
+  frase do dano excessivo, da 702.2c, citada como o trecho da 704.5),
+  que fica como limitação do modelo, não do encanamento. O Gemini ficou
+  sem rodada (spec 0.3.3, D1).
 
 ## 13. Riscos
 
@@ -489,8 +507,11 @@ question:
   `ApiException` (detalhes depois de `Details:`). Teste com a exceção do
   próprio SDK sobre corpos reais; se o SDK mudar o formato, o teste quebra
   no upgrade, não em produção.
-- **Saída estruturada com o `gemini-3.8-flash`:** conferida na chamada de
-  fumaça da T301, antes das demos.
+- **Saída estruturada com o `gemini-3.8-flash`:** sem chamada real que
+  tenha dado certo (o Gemini estava em pico na T301). O teste do
+  `ChatClient` confere que o schema vai como `responseJsonSchema`; se o
+  modelo recusar algo do schema, a pergunta sai `503` com o motivo no
+  log.
 - **Fake acoplado ao formato:** o `FakeChatModel` conhece os campos do
   `LlmAnswer`. Mudou o record, muda o fake; o A7 e o A1 pegam.
 - **Formato do 429 do Groq:** a separação entre cota do dia e do minuto

@@ -299,7 +299,9 @@ Content-Type: application/json
 # ---------------------------------------------------------------------------
 
 ### 23. "Como funciona trample?". Esperado: 200, answered true, resposta em
-# português citando [n], e as fontes com a regra 702.19 e a página.
+# português citando [n], e as fontes com a regra 702.19 e a página. A frase
+# se escreve igual em espanhol; nesse caso, o prompt manda responder em
+# português.
 POST {{baseUrl}}/v1/questions
 Content-Type: application/json
 
