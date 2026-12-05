@@ -85,6 +85,8 @@ shared/
   config/GatewayProperties            nomes dos cabeçalhos (gateway.*)
   config/WebConfiguration             registra o CallerArgumentResolver
   model/Caller                        quem chama: id e grupos (normalizados)
+  util/GroupNames                     normalização dos grupos (cabeçalho e upload)
+  security/GatewayHeaderAuthenticationFilter  lê X-User-Id (vazio ou > 100 caracteres = sem identidade)
   security/GatewayGroupsDetailsSource lê X-User-Groups e põe os grupos como authorities
   security/CallerArgumentResolver     controller recebe Caller pronto
   security/GatewayAuthenticationEntryPoint  401 em Problem Details
@@ -94,10 +96,13 @@ document/
   model/Document                      + groups; isReadableBy(Caller)
   model/DocumentResponse              + uploadedBy, groups (RF7)
   repository/DocumentRepository       listagem com o filtro de leitura (SQL nativo)
-  service/DocumentQueryService        getReadable(id, caller) → 404; list(caller, ...)
+  service/DocumentQueryService        getReadable(id, caller) → 404; list(caller, ...);
+                                      findBySha256AndOwner (duplicado por dono)
 ingestion/
   controller/DocumentUploadController + groups, Caller
   exception/GroupNotAllowedException  grupo fora dos da pessoa (403)
+  exception/InvalidGroupsException    mais de 20 grupos ou nome longo (400)
+  model/UploadRequest                 + caller, groups
   service/DocumentUploadService       valida os grupos; duplicado por dono
 indexing/
   service/ChunkQueryService           findByDocument e findSimilar com o Caller
