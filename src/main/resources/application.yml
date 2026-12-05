@@ -210,6 +210,11 @@ outbox:
   retention: 7d
   cleanup-interval: 1h
 
+# Gauges contados no banco (spec 007, RF5): documentos por status e o
+# outbox. O Prometheus lê a cada 15 s; contar a cada 30 s basta.
+metrics:
+  refresh-interval: 30s
+
 # Storage S3 dos originais (RustFS no ambiente local).
 storage:
   endpoint: ${STORAGE_ENDPOINT:http://localhost:9000}

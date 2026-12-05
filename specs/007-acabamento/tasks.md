@@ -59,7 +59,7 @@ Fim do bloco: métricas no `/actuator/prometheus`, um trace do upload ao
 - [x] T102 Trace pelo outbox: `V6__outbox_trace_parent.sql`, `Outbox`
   grava o `traceparent`, `OutboxPublisher` publica no span filho; ADR
   0014 aceito. A5.
-- [ ] T103 Métricas e observações da indexação (`dka.indexing.*`, espera
+- [x] T103 Métricas e observações da indexação (`dka.indexing.*`, espera
   do limitador), `dka.documents` e os gauges do outbox. A3 (parte), A4.
 - [ ] T104 Métricas e observações da pergunta e da conversa
   (`dka.question.*`, `dka.questions`, `dka.llm.provider.refusals`). A3,

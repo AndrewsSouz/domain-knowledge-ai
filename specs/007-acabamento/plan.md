@@ -142,14 +142,18 @@ esperou.
 ### 6.1 Classes
 
 ```
-shared/observability/
+document/observability/
   DocumentStatusMetrics       @Scheduled a cada 30 s: conta por status no banco e
-                              atualiza o MultiGauge dka.documents
-indexing/service/             observações em volta da indexação (extração, cada lote,
-                              gravação), da espera do limitador e do resultado
+                              atualiza o gauge dka.documents (no domínio do documento:
+                              em shared, o shared passaria a depender do document)
+indexing/service/             observações em volta da indexação (extração, gravação)
+                              e do resultado
+infrastructure/ai/service/    observação de cada lote de embedding e o timer da
+                              espera pelo limitador
 chat/service/                 observações das etapas da pergunta e o contador do resultado
 conversation/service/         observações da leitura do histórico e da reescrita
-infrastructure/kafka/         spans e gauges do outbox (§5, §6.2)
+infrastructure/kafka/         observação da publicação (§5); OutboxMetrics, gauges
+                              do outbox contados no banco como o dka.documents
 infrastructure/ai/advisor/    contador das recusas do provedor (503)
 ```
 
@@ -166,8 +170,8 @@ OpenTelemetry direto (`io.opentelemetry..`) só aparece em
 | Métrica | Tipo | Etiquetas | Pergunta da spec |
 | --- | --- | --- | --- |
 | `dka.documents` | gauge | `status` | quantos em cada status |
-| `dka.indexing` | timer (observação) | `outcome` (`indexed`, `failed`, `interrupted`) | duração p50/p95, quantos falharam |
-| `dka.indexing.extract`, `dka.indexing.embedding.batch`, `dka.indexing.write` | timer (observação) | — | onde vai o tempo |
+| `dka.indexing` | timer (observação) | `outcome` (`indexed`, `failed`, `interrupted`, `discarded`) | duração p50/p95, quantos falharam |
+| `dka.indexing.extract` (`type`), `dka.embedding.batch`, `dka.indexing.write` | timer (observação) | — | onde vai o tempo |
 | `dka.embedding.rate.limit.wait` | timer | — | quanto é espera pelo limite |
 | `dka.outbox.pending` | gauge | — | pendentes no outbox |
 | `dka.outbox.oldest.age` | gauge (segundos) | — | há quanto tempo o mais velho espera |

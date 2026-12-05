@@ -14,10 +14,14 @@ import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
 import com.domainknowledge.shared.service.Sleeper;
 import com.domainknowledge.support.ManualClock;
 import com.domainknowledge.support.ScriptedEmbeddingIntegration;
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +41,7 @@ class EmbeddingServiceTest {
         sleeps.add(duration);
         clock.advance(duration);
     };
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final ScriptedEmbeddingIntegration provider = new ScriptedEmbeddingIntegration(DIMENSIONS);
     private final EmbeddingService service = service(sleeper);
 
@@ -170,6 +175,22 @@ class EmbeddingServiceTest {
                         + "esperas pelo limite: 2, tempo esperando: 1 min)");
     }
 
+    /**
+     * Spec 007, RF5: cada espera pelo limite por minuto (a do {@code 429} e a
+     * do limitador, as mesmas do teste acima) vai pro timer
+     * {@code dka.embedding.rate.limit.wait}.
+     */
+    @Test
+    void recordsEachRateLimitWait() {
+        provider.failNext(rateLimited());
+
+        service.embed(texts(100), EmbeddingPurpose.DOCUMENT);
+
+        Timer waits = meters.get("dka.embedding.rate.limit.wait").timer();
+        assertThat(waits.count()).isEqualTo(2);
+        assertThat(waits.totalTime(TimeUnit.SECONDS)).isEqualTo(60);
+    }
+
     /** A pergunta da busca: uma chamada só, sem esperar nem repetir. */
     @Test
     void queryIsOneCallWithoutWaitingOrRetrying() {
@@ -198,7 +219,7 @@ class EmbeddingServiceTest {
                 .maxRateLimitRetries(5)
                 .build();
         return new EmbeddingService(provider, new EmbeddingRateLimiter(properties, clock, sleeper), properties, sleeper,
-                clock);
+                clock, ObservationRegistry.NOOP, meters);
     }
 
     private static List<String> texts(int count) {

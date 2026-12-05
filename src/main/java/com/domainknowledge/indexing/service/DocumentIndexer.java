@@ -10,6 +10,8 @@ import com.domainknowledge.infrastructure.ai.service.EmbeddingService;
 import com.domainknowledge.infrastructure.storage.service.ObjectStorage;
 import com.domainknowledge.ingestion.model.DocumentType;
 import com.domainknowledge.shared.util.ContentHasher;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -42,6 +44,7 @@ class DocumentIndexer {
     private final TextExtractor extractor;
     private final TextChunker chunker;
     private final EmbeddingService embeddings;
+    private final ObservationRegistry observations;
 
     /**
      * @return os trechos do documento, na ordem, cada um com o vetor
@@ -54,7 +57,10 @@ class DocumentIndexer {
                 .orElseThrow(() -> new IllegalStateException(
                         "Tipo de documento não suportado na indexação: " + document.getContentType()));
 
-        List<TextSection> sections = extractor.extract(content, type);
+        List<TextSection> sections = Observation.createNotStarted("dka.indexing.extract", observations)
+                .contextualName("extract text")
+                .lowCardinalityKeyValue("type", type.name())
+                .observe(() -> extractor.extract(content, type));
         List<Chunk> chunks = chunker.split(sections);
         if (type == DocumentType.PDF) {
             log.info("Texto extraído do PDF (páginas: {}, trechos: {})", sections.size(), chunks.size());

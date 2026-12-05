@@ -142,6 +142,13 @@ class ArchitectureTest {
                     "org.springframework.ai.vertexai..")
             .because("trocar o provedor do LLM é dependência e propriedades, sem mexer no domínio (ADR 0009)");
 
+    /** Spec 007, plan §6.1: os domínios usam a Observation do Micrometer, nunca o SDK do OpenTelemetry. */
+    @ArchTest
+    static final ArchRule openTelemetryOnlyInInfrastructureAndConfig = noClasses()
+            .that().resideOutsideOfPackages("..infrastructure..", "..config..")
+            .should().dependOnClassesThat().resideInAPackage("io.opentelemetry..")
+            .because("trocar o backend de tracing não pode mexer no domínio (plan 007 §6.1)");
+
     /** ADR 0010: a recuperação não sabe que existe LLM. */
     @ArchTest
     static final ArchRule retrievalDoesNotKnowChat = noClasses()

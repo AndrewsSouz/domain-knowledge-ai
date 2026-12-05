@@ -13,6 +13,10 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - O trace do upload atravessa o outbox (ADR 0014, aceito): o evento guarda
   o `traceparent` de quem o gravou, e a publicação, o envio e a indexação
   continuam o mesmo trace, mesmo depois de o Kafka voltar.
+- Métricas da indexação: documentos por status (`dka.documents`), duração
+  por resultado (`dka.indexing`) e por etapa (extração, lote de
+  embedding, gravação), espera pelo limite do provedor e o outbox
+  (pendentes e idade do mais velho).
 
 ## [0.7.0] - 2026-12-05
 

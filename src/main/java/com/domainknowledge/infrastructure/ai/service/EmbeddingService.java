@@ -9,6 +9,10 @@ import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
 import com.domainknowledge.shared.service.Sleeper;
 import com.domainknowledge.shared.util.DurationFormat;
 import com.domainknowledge.shared.util.TokenEstimator;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -48,6 +52,8 @@ public class EmbeddingService {
     private final EmbeddingProperties properties;
     private final Sleeper sleeper;
     private final Clock clock;
+    private final ObservationRegistry observations;
+    private final MeterRegistry meters;
 
     /** Modelo que gera os vetores, gravado em cada trecho (spec 002, RNF3). */
     public String model() {
@@ -67,19 +73,15 @@ public class EmbeddingService {
         }
         Instant start = clock.instant();
         int batches = Math.ceilDiv(texts.size(), properties.batchSize());
-        Waits waits = new Waits();
+        Waits waits = new Waits(Timer.builder("dka.embedding.rate.limit.wait")
+                .description("Espera pelo limite por minuto do provedor de embedding")
+                .register(meters));
         List<float[]> vectors = new ArrayList<>(texts.size());
         try {
             for (int number = 1; number <= batches; number++) {
                 int from = (number - 1) * properties.batchSize();
                 List<String> batch = texts.subList(from, Math.min(from + properties.batchSize(), texts.size()));
-                Duration waited = rateLimiter.acquire(batch.size(), tokens(batch));
-                if (!waited.isZero()) {
-                    waits.add(waited);
-                    log.info("Lote {}/{} esperou {} pelo limite por minuto do provedor",
-                            number, batches, DurationFormat.format(waited));
-                }
-                vectors.addAll(embedBatch(batch, purpose, waits));
+                vectors.addAll(observedBatch(number, batches, batch, purpose, waits));
                 log.info("Lote {}/{} pronto (textos: {}/{}, tempo: {})", number, batches, vectors.size(),
                         texts.size(), DurationFormat.format(Duration.between(start, clock.instant())));
             }
@@ -104,6 +106,32 @@ public class EmbeddingService {
      */
     public float[] embedQuery(String query) {
         return integration.embed(List.of(query), EmbeddingPurpose.QUERY).getFirst();
+    }
+
+    /**
+     * Um lote numa observação {@code dka.embedding.batch} (spec 007, RF5): no
+     * trace, cada lote com a espera pelo limite dentro dele.
+     */
+    private List<float[]> observedBatch(int number, int batches, List<String> batch, EmbeddingPurpose purpose,
+            Waits waits) throws InterruptedException {
+        Observation observation = Observation.createNotStarted("dka.embedding.batch", observations)
+                .contextualName("embedding batch")
+                .highCardinalityKeyValue("batch", number + "/" + batches)
+                .start();
+        try (Observation.Scope scope = observation.openScope()) {
+            Duration waited = rateLimiter.acquire(batch.size(), tokens(batch));
+            if (!waited.isZero()) {
+                waits.add(waited);
+                log.info("Lote {}/{} esperou {} pelo limite por minuto do provedor",
+                        number, batches, DurationFormat.format(waited));
+            }
+            return embedBatch(batch, purpose, waits);
+        } catch (InterruptedException | RuntimeException e) {
+            observation.error(e);
+            throw e;
+        } finally {
+            observation.stop();
+        }
     }
 
     private List<float[]> embedBatch(List<String> batch, EmbeddingPurpose purpose, Waits waits)
@@ -142,15 +170,26 @@ public class EmbeddingService {
         return batch.stream().mapToInt(TokenEstimator::tokens).sum();
     }
 
-    /** Esperas pelo limite por minuto numa chamada: as do limitador e as do {@code 429}. */
+    /**
+     * Esperas pelo limite por minuto numa chamada: as do limitador e as do
+     * {@code 429}. Cada uma também vai pro timer
+     * {@code dka.embedding.rate.limit.wait}: quanto da indexação é espera
+     * (spec 007, RF5).
+     */
     private static final class Waits {
 
+        private final Timer timer;
         private int count;
         private Duration total = Duration.ZERO;
+
+        Waits(Timer timer) {
+            this.timer = timer;
+        }
 
         void add(Duration waited) {
             count++;
             total = total.plus(waited);
+            timer.record(waited);
         }
     }
 }

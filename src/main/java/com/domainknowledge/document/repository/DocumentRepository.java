@@ -2,8 +2,10 @@ package com.domainknowledge.document.repository;
 
 import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;
+import com.domainknowledge.document.model.DocumentStatusCount;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -48,6 +50,14 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
             """,
             nativeQuery = true)
     Page<Document> findReadable(String status, String callerId, String[] callerGroups, Pageable pageable);
+
+    /** Quantos documentos há em cada status; status sem documento não aparece (spec 007, RF5). */
+    @Query("""
+            select new com.domainknowledge.document.model.DocumentStatusCount(d.status, count(d))
+              from Document d
+             group by d.status
+            """)
+    List<DocumentStatusCount> countByStatus();
 
     /**
      * Muda o status só se o documento estiver num dos estados de origem.

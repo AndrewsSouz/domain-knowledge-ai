@@ -27,7 +27,8 @@ import org.springframework.context.annotation.Import;
  * aqui o trace id no log e o {@code /actuator/prometheus} são testados (spec
  * 007). A exportação OTLP continua desligada, como fora do perfil
  * {@code observability}; os spans vão pro exportador em memória do
- * {@link TestTracingConfiguration}, a cada 100 ms em vez dos 5 s do padrão.
+ * {@link TestTracingConfiguration}, a cada 100 ms em vez dos 5 s do padrão,
+ * e os gauges contados no banco se atualizam a cada 500 ms.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
@@ -35,7 +36,8 @@ import org.springframework.context.annotation.Import;
         "ai.embedding.requests-per-minute=1000000",
         "ai.embedding.tokens-per-minute=1000000000",
         "outbox.poll-interval=100ms",
-        "management.opentelemetry.tracing.export.schedule-delay=100ms"})
+        "management.opentelemetry.tracing.export.schedule-delay=100ms",
+        "metrics.refresh-interval=500ms"})
 @AutoConfigureTracing
 @AutoConfigureMetrics
 @Import({TestcontainersConfiguration.class, TestAiConfiguration.class, TestTracingConfiguration.class})
