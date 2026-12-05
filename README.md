@@ -86,11 +86,17 @@ Provedor escolhido sem a chave dele não sobe. No plano gratuito, o Groq dá
 relevante responde "não encontrei" sem chamar o LLM e não gasta cota
 ([ADR 0009](docs/adr/0009-llm-spring-ai-chatclient.md)).
 
-**API:**
+**API:** a aplicação roda atrás de um gateway que autentica a pessoa e
+repassa quem ela é em cabeçalhos. Toda requisição a `/v1` leva
+`X-User-Id` (quem é) e `X-User-Groups` (os grupos dela, separados por
+vírgula); sem o `X-User-Id`, a resposta é `401`. Exposta sem o gateway na
+frente, qualquer um forjaria esses cabeçalhos
+([ADR 0011](docs/adr/0011-identidade-pelo-gateway.md)). Os documentos
+enviados antes da 0.4.0 ficam no grupo `todos`.
 
 | Método e caminho | O quê |
 | --- | --- |
-| `POST /v1/documents` | Upload (PDF ou DOCX, até 20 MB); responde na hora com o id e o status. |
+| `POST /v1/documents` | Upload (PDF ou DOCX, até 20 MB), com os grupos que podem ler (`groups`, só grupos de quem envia); responde na hora com o id e o status. |
 | `GET /v1/documents` e `/v1/documents/{id}` | Documentos e status (`QUEUED`, `PROCESSING`, `INDEXED`, `FAILED`). |
 | `GET /v1/documents/{id}/chunks` | Trechos de um documento indexado, com as páginas. |
 | `POST /v1/search` | Busca semântica: os trechos mais parecidos com a pergunta, com o documento de origem e o score. |
@@ -101,6 +107,8 @@ encurtados):
 
 ```http
 POST /v1/questions
+X-User-Id: demo
+X-User-Groups: todos
 Content-Type: application/json
 
 { "question": "como funciona trample?" }

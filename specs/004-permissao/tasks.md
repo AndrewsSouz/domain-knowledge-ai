@@ -43,7 +43,7 @@ anteriores no grupo `todos`.
 Fim do bloco: upload com grupos, `403` pra grupo alheio, duplicado por
 dono.
 
-- [ ] T201 `groups` no `DocumentUploadController` (repetido e com
+- [x] T201 (a826cd3) `groups` no `DocumentUploadController` (repetido e com
   vírgulas), validação, `GroupNotAllowedException` (`403`), dono no
   `NewDocument`, duplicado por `(sha256, dono)`. A2, A6.
 

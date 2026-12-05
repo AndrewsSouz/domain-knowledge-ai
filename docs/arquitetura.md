@@ -8,8 +8,9 @@ Boot** (ADR 0002), não serviços separados. O esboço inicial está em
 
 | Componente | Lado | Responsabilidade |
 | --- | --- | --- |
+| `SecurityConfiguration` + `GatewayHeaderAuthenticationFilter` | síncrono | Lê quem chama nos cabeçalhos do gateway (`X-User-Id`, `X-User-Groups`) e devolve `401` sem eles. A aplicação não autentica (ADR 0011). O controller recebe a pessoa como `Caller`. |
 | `DocumentUploadController` + `DocumentController` | síncrono | `POST /v1/documents` (upload) e `GET /v1/documents` (leitura). Recebem, delegam, traduzem o resultado em HTTP. |
-| `DocumentUploadService` | síncrono | Orquestra o upload: valida, calcula o hash, trata duplicado, grava no storage, registra, publica. |
+| `DocumentUploadService` | síncrono | Orquestra o upload: valida os grupos (só os de quem envia), calcula o hash, trata duplicado (por dono), grava no storage, registra, publica. |
 | `IngestionProducer` | síncrono | Só publica o evento no Kafka. Não toca no banco. |
 | `IngestionConsumer` | assíncrono | Só recebe o evento e delega. Não toca no banco. |
 | `DocumentIndexingService` | assíncrono | Assume o documento, chama extração, chunking, embeddings e gravação dos vetores, marca o resultado. |
@@ -18,7 +19,8 @@ Boot** (ADR 0002), não serviços separados. O esboço inicial está em
 | `ChunkRepository` + `ChunkQueryService` | assíncrono e consulta | Grava os trechos com os vetores e busca por similaridade (pgvector, ADR 0003 e 0008). Outros pacotes leem pelo `ChunkQueryService`. |
 | `S3Integration` | os dois | Grava o original no upload; lê no processamento (ADR 0005). |
 | `DocumentRepository` + `DocumentLifecycle` + `DocumentQueryService` | os dois | Metadados e ciclo de vida. O `DocumentLifecycle` é a única porta pra mudar status; o `DocumentQueryService`, pra ler. |
-| `QuestionAnsweringService` + `ChatClient` | consulta | Busca trechos, corta os abaixo do limiar, monta o prompt, chama o LLM pelo `ChatClient` do Spring AI e devolve a resposta com as fontes (§3, ADR 0009). |
+| `RetrievalService` | consulta | Recuperação sem LLM: embedding da pergunta, top-k e limiar de similaridade. Atende o `POST /v1/search` e o `chat` (§3, ADR 0010). |
+| `QuestionAnsweringService` + `ChatClient` | consulta | Pede os trechos relevantes ao `RetrievalService`, monta o prompt, chama o LLM pelo `ChatClient` do Spring AI e devolve a resposta com as fontes (§3, ADR 0009). |
 
 Regras que guiam o desenho:
 
@@ -31,9 +33,12 @@ Regras que guiam o desenho:
   Trocar de provedor não mexe na regra. O Kafka fica atrás de adaptadores
   finos (`IngestionProducer`, `IngestionConsumer`), sem interface.
 - No código, os domínios (`document`, `ingestion`, `indexing`, `retrieval`,
-  `chat`) ficam no primeiro nível dos pacotes, e os clientes de sistemas externos (S3,
-  provedor de IA) em `infrastructure/` (ADR 0002; tabela de papéis no
-  `docs/sdd.md`).
+  `chat`) ficam no primeiro nível dos pacotes, e os clientes de sistemas
+  externos (S3, provedor de IA) em `infrastructure/` (ADR 0002; tabela de
+  papéis no `docs/sdd.md`).
+- Quem chama vem do gateway, por cabeçalho; só `shared.security` e a
+  configuração dele conhecem o Spring Security, e os domínios recebem a
+  pessoa como parâmetro (`Caller`, ADR 0011).
 
 ## 2. Fluxo de ingestão (fatias 1 e 2)
 
@@ -205,5 +210,10 @@ mensagem = `documentId` (garante ordem por documento na mesma partição).
   limite do provedor acordam assim que o contexto começa a fechar, a
   mensagem volta sem confirmar o offset e o documento fica `PROCESSING` até
   a próxima subida, nunca `FAILED` (plan 002 §9).
+- **Cabeçalho forjado:** a aplicação confia no `X-User-Id` que chega. Ela
+  só pode ser alcançada pelo gateway, e o gateway apaga esses cabeçalhos
+  quando vêm do cliente (ADR 0011). Pelo mesmo motivo, o health do
+  Actuator nunca mostra os detalhes da infraestrutura: qualquer requisição
+  com o cabeçalho conta como autenticada.
 - **Máquina de desenvolvimento modesta (~8 GB de RAM):** Kafka em modo KRaft com um nó e heap
   limitado, sem Kafka UI nem Zookeeper; detalhe no plan da fatia 1.

@@ -29,14 +29,26 @@
 
 @baseUrl = http://localhost:8080
 
+# Identidade que o gateway na frente da aplicação poria (ADR 0011): toda
+# requisição a /v1 leva X-User-Id e X-User-Groups; sem X-User-Id, 401. O
+# documento enviado fica com a pessoa como dona; os enviados antes da 0.4.0
+# estão no grupo "todos".
+@user = demo
+@groups = todos
+
 ### 1. Saúde da aplicação: banco, Kafka e storage, cada um com o seu status.
 GET {{baseUrl}}/actuator/health
 
 ### 2. Upload das Comprehensive Rules.
 # Esperado: 202, status QUEUED e o header Location apontando pro documento.
-# Se o arquivo já tinha subido antes, 200 com o mesmo id (duplicado).
+# Se a mesma pessoa já tinha enviado o arquivo, 200 com o mesmo id
+# (duplicado). O duplicado vale por dono: as regras enviadas antes da 0.4.0
+# não têm dono, e enviar de novo cria outro documento e indexa tudo outra vez
+# (~11 min e metade da cota do dia).
 # @name rules
 POST {{baseUrl}}/v1/documents
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: multipart/form-data; boundary=dka-boundary
 
 --dka-boundary
@@ -55,11 +67,15 @@ Content-Type: application/pdf
 # subida, pode levar uns 10 s: o consumidor ainda está entrando no grupo do
 # Kafka (o log mostra "partitions assigned").
 GET {{baseUrl}}/v1/documents/{{rules.response.body.$.id}}
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 
 ### 4. Upload de um PDF pequeno, sem título (o título vira o nome do arquivo).
 # 202 na primeira vez; se ele já subiu antes, 200.
 # @name sample
 POST {{baseUrl}}/v1/documents
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: multipart/form-data; boundary=dka-boundary
 
 --dka-boundary
@@ -72,6 +88,8 @@ Content-Type: application/pdf
 ### 5. O mesmo arquivo de novo: 200, mesmo id, nenhum evento novo no Kafka.
 # A detecção é pelo SHA-256 do conteúdo, não pelo nome.
 POST {{baseUrl}}/v1/documents
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: multipart/form-data; boundary=dka-boundary
 
 --dka-boundary
@@ -83,6 +101,8 @@ Content-Type: application/pdf
 
 ### 6. DOCX também é aceito.
 POST {{baseUrl}}/v1/documents
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: multipart/form-data; boundary=dka-boundary
 
 --dka-boundary
@@ -94,13 +114,19 @@ Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 
 ### 7. Listagem paginada, mais recentes primeiro.
 GET {{baseUrl}}/v1/documents?page=0&size=20
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 
 ### 8. Listagem filtrada por status.
 GET {{baseUrl}}/v1/documents?status=INDEXED
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 
 ### 9. Texto com extensão .pdf: 415. O tipo vem do conteúdo, não do nome
 # nem do Content-Type que o cliente manda.
 POST {{baseUrl}}/v1/documents
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: multipart/form-data; boundary=dka-boundary
 
 --dka-boundary
@@ -112,6 +138,8 @@ Content-Type: application/pdf
 
 ### 10. Arquivo vazio: 400.
 POST {{baseUrl}}/v1/documents
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: multipart/form-data; boundary=dka-boundary
 
 --dka-boundary
@@ -123,9 +151,13 @@ Content-Type: application/pdf
 
 ### 11. Id que não existe: 404 em Problem Details.
 GET {{baseUrl}}/v1/documents/00000000-0000-0000-0000-000000000000
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 
 ### 12. Status inválido no filtro: 400.
 GET {{baseUrl}}/v1/documents?status=DESCONHECIDO
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 
 # Acima de 20 MB a resposta é 413; está coberto pelos testes automáticos
 # (critério A4), sem arquivo grande no repositório.
@@ -154,6 +186,8 @@ GET {{baseUrl}}/v1/documents?status=DESCONHECIDO
 ### 13. Upload com o consumidor desligado: 202, QUEUED.
 # @name rulesDocx
 POST {{baseUrl}}/v1/documents
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: multipart/form-data; boundary=dka-boundary
 
 --dka-boundary
@@ -170,6 +204,8 @@ Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 ### 14. Status do DOCX: QUEUED com o consumidor desligado, INDEXED depois de
 # subir a aplicação normal.
 GET {{baseUrl}}/v1/documents/{{rulesDocx.response.body.$.id}}
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 
 # ---------------------------------------------------------------------------
 # Parte 3: indexação de verdade e busca semântica (fatia 2, D1 e D3).
@@ -196,6 +232,8 @@ GET {{baseUrl}}/v1/documents/{{rulesDocx.response.body.$.id}}
 # (trechos: 18, tempo total: ...)".
 # @name keywords
 POST {{baseUrl}}/v1/documents
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: multipart/form-data; boundary=dka-boundary
 
 --dka-boundary
@@ -211,46 +249,62 @@ Content-Type: application/pdf
 
 ### 16. Status: repetir até INDEXED.
 GET {{baseUrl}}/v1/documents/{{keywords.response.body.$.id}}
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 
 ### 17. Trechos do documento, na ordem, com as páginas (sem o vetor).
 # A 702.19 (trample) não cabe num trecho só: a 702.19a fecha um trecho e a
 # 702.19b fica inteira no seguinte.
 GET {{baseUrl}}/v1/documents/{{keywords.response.body.$.id}}/chunks?page=0&size=20
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 
 ### 18. Busca: "como funciona trample?". Esperado: trechos da 702.19 entre
 # os primeiros, à frente de first strike (702.7) e deathtouch (702.2).
 # score é a similaridade de cosseno: ~0,8 relacionado, ~0,5 sem relação.
 POST {{baseUrl}}/v1/search
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "query": "como funciona trample?", "topK": 5 }
 
 ### 19. A mesma pergunta em inglês, a língua das regras.
 POST {{baseUrl}}/v1/search
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "query": "how does trample work?", "topK": 5 }
 
 ### 20. Outras perguntas: a regra certa deve vir antes das outras de combate.
 POST {{baseUrl}}/v1/search
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "query": "criatura que causa dano primeiro em combate", "topK": 3 }
 
 ### 21. Sem topK: valem os 5 do padrão (retrieval.default-top-k).
 POST {{baseUrl}}/v1/search
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "query": "qualquer dano de uma fonte com deathtouch é letal?" }
 
 ### 22. Pedidos inválidos: query vazia e topK acima do máximo (20) → 400.
 POST {{baseUrl}}/v1/search
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "query": "   " }
 
 ###
 POST {{baseUrl}}/v1/search
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "query": "trample", "topK": 50 }
@@ -303,18 +357,24 @@ Content-Type: application/json
 # se escreve igual em espanhol; nesse caso, o prompt manda responder em
 # português.
 POST {{baseUrl}}/v1/questions
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "question": "como funciona trample?" }
 
 ### 24. Outra regra de combate: deathtouch (702.2).
 POST {{baseUrl}}/v1/questions
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "question": "o que acontece quando uma criatura com deathtouch causa dano?" }
 
 ### 25. Pergunta em inglês: a resposta sai em inglês.
 POST {{baseUrl}}/v1/questions
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "question": "how does first strike work?" }
@@ -322,6 +382,8 @@ Content-Type: application/json
 ### 26. Sem relação com os documentos: 200, answered false, "Não encontrei
 # essa informação nos documentos.", sem chamar o LLM (não gasta cota).
 POST {{baseUrl}}/v1/questions
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "question": "qual a receita de bolo de cenoura?" }
@@ -330,12 +392,16 @@ Content-Type: application/json
 # regra). Esperado: answered false; ou o limiar corta antes do LLM, ou o
 # LLM diz que os trechos não respondem.
 POST {{baseUrl}}/v1/questions
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "question": "qual é a carta de Magic mais cara do mundo?" }
 
 ### 28. Pedido inválido: pergunta vazia → 400 com a mensagem do campo.
 POST {{baseUrl}}/v1/questions
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
 Content-Type: application/json
 
 { "question": "" }

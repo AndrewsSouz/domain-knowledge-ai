@@ -113,10 +113,10 @@ management:
   endpoint:
     health:
       # Mostra o status de cada componente (banco, Kafka, storage). Os detalhes
-      # (bucket, id do cluster...) ficam escondidos até ter autenticação
-      # (fatia 4): não se expõe a infraestrutura pra qualquer um.
+      # (bucket, id do cluster...) nunca: com "when-authorized", bastaria
+      # mandar um X-User-Id qualquer pra contar como autorizado (ADR 0011).
       show-components: always
-      show-details: when-authorized
+      show-details: never
 
 logging:
   pattern:

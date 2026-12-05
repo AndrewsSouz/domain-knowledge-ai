@@ -68,6 +68,21 @@ class GatewaySecurityIntegrationTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
+    /**
+     * Com a identidade do gateway, a requisição conta como autenticada também
+     * no Actuator; mesmo assim o health não mostra os detalhes da
+     * infraestrutura (bucket, cluster do Kafka), só o status de cada parte.
+     */
+    @Test
+    void healthHidesTheDetailsEvenForAnIdentifiedRequest() {
+        JsonNode health = JSON.readTree(ApiClient.forPort(port).get().uri("/actuator/health")
+                .retrieve().body(String.class));
+
+        for (String component : new String[] {"db", "kafka", "storage"}) {
+            assertThat(health.get("components").get(component).has("details")).as(component).isFalse();
+        }
+    }
+
     /** O {@code /error} aberto: um erro numa requisição identificada mantém o status dele. */
     @Test
     void errorsOfAnIdentifiedRequestKeepTheirStatus() {

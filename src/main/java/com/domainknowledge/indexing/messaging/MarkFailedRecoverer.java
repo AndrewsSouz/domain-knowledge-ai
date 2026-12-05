@@ -17,7 +17,7 @@ import org.springframework.kafka.support.serializer.DeserializationException;
  * mensagem sai do caminho (o offset é confirmado; a partição segue).
  *
  * <p>Mensagem malformada não tem documento confiável: só vai pro log. A DLQ
- * (fila de mensagens mortas) fica pra fatia 4.
+ * (fila de mensagens mortas) fica pra fatia 6.
  *
  * <p>Indexação interrompida pelo desligamento da aplicação não é falha do
  * documento: em vez de marcar {@code FAILED}, o recoverer lança a exceção de

@@ -56,7 +56,7 @@ public class Document implements Persistable<UUID> {
 
     private String storageKey;
 
-    /** Versão do documento (fatia 4: nova versão do mesmo documento). Não é lock otimista. */
+    /** Versão do documento (fatia 6: nova versão do mesmo documento). Não é lock otimista. */
     private int version;
 
     @Enumerated(EnumType.STRING)

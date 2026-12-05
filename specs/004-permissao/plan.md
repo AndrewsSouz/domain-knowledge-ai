@@ -269,7 +269,7 @@ gateway:
 
 | Critério | Tipo | Como |
 | --- | --- | --- |
-| A1 | Integração | MockMvc sem os cabeçalhos padrão: cada endpoint de `/v1` → `401` em Problem Details; `/actuator/health` → `200`. Erro dentro de requisição autenticada continua com o status certo (não `401`). |
+| A1 | Integração | `ApiClient.anonymous`: cada endpoint de `/v1` → `401` em Problem Details; `/actuator/health` → `200`, e sem os detalhes da infraestrutura mesmo com identidade (`show-details: never`; com `when-authorized`, qualquer `X-User-Id` bastaria). Erro dentro de requisição autenticada continua com o status certo (não `401`). |
 | A2 | Integração | Upload com grupo que a pessoa tem → `202` com dono e grupos; com grupo que ela não tem → `403` com o nome, e nada no banco, no storage nem no tópico. `groups` repetido e com vírgulas dão o mesmo resultado. |
 | A3 | Integração | Duas pessoas, documentos de grupos diferentes: listagem, `GET` por id e trechos mostram só o que cada uma lê; o alheio dá `404`. |
 | A4 | Integração | Busca e pergunta: trecho de documento alheio com o mesmo vetor da pergunta não aparece nos resultados nem no prompt do `ScriptedChatModel`. |
@@ -333,10 +333,15 @@ gateway:
   pessoa, sem erro nenhum. Registrado como bean sem ordem, o Boot o põe
   por último, depois da cadeia; o A8 confere pela linha de log.
 - **Comportamento padrão do Spring Security:** usuário com senha gerada,
-  CSRF, sessão, `/error`. A T001 confere cada um na subida e nos testes.
-- **Mapeamento do array:** `List<String>` ↔ `text[]` no Hibernate (T101) e
-  `String[]` no `JdbcClient` (T401). Se algum não funcionar direto, o
-  plano B é `cast(:groups as text[])` com o array montado pelo driver
+  CSRF, sessão, `/error`. Conferidos na T001. Achado na revisão depois do
+  bloco T2: com o cabeçalho, a requisição conta como autenticada também no
+  Actuator, e o `show-details: when-authorized` do health passava a mostrar
+  os detalhes da infraestrutura pra qualquer `X-User-Id`. Virou `never`,
+  com teste.
+- **Mapeamento do array:** `List<String>` ↔ `text[]` no Hibernate
+  funciona com `@JdbcTypeCode(SqlTypes.ARRAY)` (conferido na T101). Falta
+  o `String[]` no `JdbcClient` (T401); se não funcionar direto, o plano B
+  é `cast(:groups as text[])` com o array montado pelo driver
   (`Connection.createArrayOf`).
 - **Duplicado por dono gasta cota:** o mesmo arquivo enviado por duas
   pessoas é indexado duas vezes. Aceito (spec 004, RF6).

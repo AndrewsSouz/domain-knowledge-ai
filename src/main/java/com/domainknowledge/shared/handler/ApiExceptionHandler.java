@@ -126,8 +126,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     /**
      * LLM no limite por minuto, com espera maior que a que o advisor aceita
      * esperar (spec 003, RF7). É {@code 503}, e não {@code 429}: quem estourou
-     * o limite foi a aplicação no provedor, não o cliente da API; o
-     * {@code 429} fica pro limite por usuário da própria API (fatia 4).
+     * o limite foi a aplicação no provedor, não o cliente da API. O
+     * {@code 429} de limite por usuário é do gateway (ADR 0011).
      */
     @ExceptionHandler(ChatRateLimitedException.class)
     ResponseEntity<ProblemDetail> chatRateLimited(ChatRateLimitedException e) {
