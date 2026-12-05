@@ -60,9 +60,12 @@ dependencies {
     implementation 'org.apache.tika:tika-core'
     implementation 'org.apache.tika:tika-parser-pdf-module'
     implementation 'org.apache.tika:tika-parser-microsoft-module'
-    // LLM pelo ChatClient do Spring AI (ADR 0009). O starter traz só o chat
-    // do Google; o embedding continua no adaptador próprio (ADR 0007).
+    // LLM pelo ChatClient do Spring AI (ADR 0009): Gemini ou Groq, escolhido
+    // por AI_CHAT_PROVIDER. O embedding continua no adaptador próprio (ADR
+    // 0007).
     implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
+    // O mesmo ChatClient com a API compatível com a da OpenAI: aqui, o Groq.
+    implementation 'org.springframework.ai:spring-ai-starter-model-openai'
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
@@ -95,4 +98,5 @@ tasks.named('test') {
     systemProperty 'ai.gemini.api-key', ''
     // Nem o LLM (spec 003, RNF1): sem provedor, o ChatModel é o fake.
     systemProperty 'spring.ai.model.chat', 'none'
+    systemProperty 'spring.ai.openai.api-key', ''
 }

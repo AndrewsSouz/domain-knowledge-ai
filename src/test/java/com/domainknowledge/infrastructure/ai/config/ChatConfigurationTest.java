@@ -13,7 +13,9 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration;
 import org.springframework.ai.model.google.genai.autoconfigure.chat.GoogleGenAiChatAutoConfiguration;
+import org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration;
 import org.springframework.ai.model.tool.autoconfigure.ToolCallingAutoConfiguration;
+import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.retry.autoconfigure.SpringAiRetryAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -31,10 +33,11 @@ class ChatConfigurationTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(
                     GoogleGenAiChatAutoConfiguration.class,
+                    OpenAiChatAutoConfiguration.class,
                     ChatClientAutoConfiguration.class,
                     ToolCallingAutoConfiguration.class,
                     SpringAiRetryAutoConfiguration.class))
-            .withUserConfiguration(ChatConfiguration.class, GeminiChatConfiguration.class)
+            .withUserConfiguration(ChatConfiguration.class, GeminiChatConfiguration.class, OpenAiChatConfiguration.class)
             .withBean(ChatProperties.class, () -> ChatProperties.builder()
                     .timeout(Duration.ofSeconds(30))
                     .maxRateLimitWait(Duration.ofSeconds(5))
@@ -75,6 +78,30 @@ class ChatConfigurationTest {
                 "spring.ai.google.genai.api-key=").run(context -> {
             assertThat(context).hasFailed();
             assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("api-key");
+        });
+    }
+
+    /** Groq pela API compatível com a da OpenAI: o mesmo ChatClient, outro ChatModel. */
+    @Test
+    void openAiCompatibleWithKeyIsTheProvider() {
+        runner.withPropertyValues(
+                "spring.ai.model.chat=openai",
+                "spring.ai.openai.api-key=test-key",
+                "spring.ai.openai.base-url=https://api.groq.com/openai/v1").run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context.getBean(ChatModel.class)).isInstanceOf(OpenAiChatModel.class);
+            assertThat(context).hasSingleBean(ChatClient.class);
+        });
+    }
+
+    /** O SDK da OpenAI sobe calado sem chave; a checagem não deixa. */
+    @Test
+    void openAiCompatibleWithoutKeyDoesNotStart() {
+        runner.withPropertyValues(
+                "spring.ai.model.chat=openai",
+                "spring.ai.openai.api-key=").run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("GROQ_API_KEY");
         });
     }
 }

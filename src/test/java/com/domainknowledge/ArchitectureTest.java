@@ -65,6 +65,7 @@ class ArchitectureTest {
             .that().resideOutsideOfPackage("..infrastructure.ai..")
             .should().dependOnClassesThat().resideInAnyPackage(
                     "com.google.genai..",
+                    "com.openai..",
                     "org.springframework.ai.google..",
                     "org.springframework.ai.openai..",
                     "org.springframework.ai.anthropic..",

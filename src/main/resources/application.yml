@@ -24,13 +24,19 @@ spring:
       ddl-auto: validate
   ai:
     model:
-      # Provedor do LLM (spec 003, RF8; plan §6.1): google-genai, openai...
-      # Sem AI_CHAT_PROVIDER, nenhum liga e a aplicação usa o LLM fake.
+      # Provedor do LLM (spec 003, RF8; plan §6.1): google-genai (Gemini) ou
+      # openai (API compatível com a da OpenAI; aqui, o Groq). Sem
+      # AI_CHAT_PROVIDER, nenhum liga e a aplicação usa o LLM fake.
       chat: ${AI_CHAT_PROVIDER:none}
       # Um modelo de embedding só na aplicação: o adaptador próprio (ADR
       # 0007, RNF3). As duas chaves cobrem os starters que usam uma ou outra.
       embedding: none
       embedding.text: none
+      # O starter da OpenAI liga também imagem, áudio e moderação por padrão.
+      image: none
+      audio.speech: none
+      audio.transcription: none
+      moderation: none
     # Sem o retry do Spring AI: quem decide repetir é o advisor, uma vez só
     # (spec 003, RF7). O do SDK do Google sai no Client (plan §6.2).
     retry:
@@ -47,6 +53,21 @@ spring:
           # responde mais rápido e gasta menos tokens (os do raciocínio contam
           # no limite por minuto).
           thinking-level: low
+    # Groq pela API compatível com a da OpenAI (plan §6.5). Tudo por
+    # propriedade: o starter da OpenAI atende qualquer API compatível.
+    openai:
+      api-key: ${GROQ_API_KEY:}
+      base-url: https://api.groq.com/openai/v1
+      timeout: ${ai.chat.timeout}
+      # O SDK da OpenAI repete 3 vezes no padrão do Spring AI; quem decide
+      # repetir é o advisor, uma vez só (spec 003, RF7).
+      max-retries: 0
+      chat:
+        # Garante o JSON Schema da resposta (strict) no Groq.
+        model: openai/gpt-oss-120b
+        temperature: 0.2
+        # O mesmo raciocínio baixo do Gemini: os trechos já vêm prontos.
+        reasoning-effort: low
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:

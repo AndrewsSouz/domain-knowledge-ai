@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
 import com.domainknowledge.support.IntegrationTest;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
@@ -34,6 +36,22 @@ class ChatProviderIntegrationTest {
     @Test
     void springAiHasNoEmbeddingModel() {
         assertThat(context.getBeansOfType(EmbeddingModel.class)).isEmpty();
+    }
+
+    /**
+     * O starter da OpenAI liga embedding, imagem, áudio e moderação por
+     * padrão; nada dele sobe sem {@code AI_CHAT_PROVIDER=openai}.
+     */
+    @Test
+    void openAiStarterAddsNothingWhenNotChosen() {
+        List<String> openAiBeans = Arrays.stream(context.getBeanDefinitionNames())
+                .filter(name -> {
+                    Class<?> type = context.getType(name);
+                    return type != null && type.getPackageName().startsWith("org.springframework.ai.openai");
+                })
+                .toList();
+
+        assertThat(openAiBeans).isEmpty();
     }
 
     /** O {@code ChatClient} da aplicação chega ao fake, passando pelo advisor de erro. */
