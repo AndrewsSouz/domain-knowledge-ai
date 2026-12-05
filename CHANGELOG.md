@@ -7,6 +7,9 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ### Alterado
 
+- Spec 003 na 0.3.3: pergunta que se escreve igual em português e em
+  espanhol é respondida em português; a demo D1 roda só no Groq; o GIF no
+  README sai do escopo.
 - Pacotes por papel revistos: o tratamento de erro HTTP sai de
   `shared.controller` pra `shared.handler`; o advisor e os tradutores de
   erro do LLM ganham `advisor` e `translator`; dublês e fixtures de teste

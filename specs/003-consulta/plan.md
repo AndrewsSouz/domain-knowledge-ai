@@ -443,7 +443,7 @@ question:
 | T0 Preparação | T001 dependências, Boot 4.1.3, propriedades, `FakeChatModel` e escolha do provedor (A7); T002 ArchUnit (A8). |
 | T1 Fronteira do LLM | T101 exceções, tradutores e `GeminiErrorReader` (A6 Gemini); T102 `ProviderErrorAdvisor` (A6 repetição); T103 `Client` do Google sem retry e com timeout (A6 sem retry do SDK). |
 | T2 Consulta | T201 `PromptBuilder` e os prompts; T202 `QuestionAnsweringService` (A5); T203 API e handler (A4, A6 HTTP); T204 integração (A1, A2, A3). |
-| T3 Demo e fechamento | T301 `demo.http` e uma chamada real de fumaça; T302 Groq como segundo provedor (A6 Groq, A7); T303 D1 nos dois provedores; T304 D2 (limiar 0,65); T305 D3 (GIF); T306 docs, versão 0.3.0. |
+| T3 Demo e fechamento | T301 `demo.http` e uma chamada real de fumaça; T302 Groq como segundo provedor (A6 Groq, A7); T303 D1 no Groq; T304 D2 (limiar 0,65); T305 D3 (GIF, cancelada); T306 docs, versão 0.3.0. |
 
 ## 12. Operação e demo
 

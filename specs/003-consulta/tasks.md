@@ -44,8 +44,8 @@ Fim do bloco: `POST /v1/questions` responde ponta a ponta com o fake.
 
 ## T3 — Demo e fechamento
 
-Fim do bloco: os dois provedores reais respondendo, D1 a D3 confirmadas,
-versão 0.3.0.
+Fim do bloco: o Groq respondendo de verdade, D1 e D2 confirmadas, versão
+0.3.0.
 
 - [ ] T301 `docs/demo.http` (parte 5, perguntas) e uma chamada real de
   fumaça: saída estruturada, língua da resposta, tokens no log.
@@ -59,8 +59,8 @@ versão 0.3.0.
   obrigatória), `OpenAiChatErrorTranslator`, `com.openai` na regra do A8.
   A6 (Groq, OpenAI SDK), A7.
 - [ ] T303 **D1:** perguntas em português sobre as regras completas →
-  resposta correta, em português, citando 702.19 e 702.2 com página. As
-  mesmas perguntas no Gemini e no Groq, trocando só a variável.
+  resposta correta, em português, citando 702.19 e 702.2 com página; em
+  inglês → inglês. No Groq (spec 0.3.3: o Gemini fica sem rodada).
 - [x] T304 (09ae665) **D2:** limiar em 0,65, a partir da calibragem do plan §12
   (relacionadas 0,68–0,84; mesmo assunto sem resposta 0,59–0,64; sem
   relação 0,49–0,51). Sem relação e mesmo assunto → "não encontrei", sem
@@ -70,8 +70,8 @@ versão 0.3.0.
   sem relação (0,49) → "não encontrei", "LLM não chamado" no log;
   relacionadas passam (trample 5/5 trechos, first strike 2/5). Confirmada
   pelo Andrews em 04/12.*
-- [ ] T305 **D3:** GIF da pergunta e da resposta no README, gravado no
-  terminal.
+- [-] T305 **D3:** GIF da pergunta e da resposta no README, gravado no
+  terminal. *Cancelada na spec 0.3.3: fora do escopo da fatia.*
 - [ ] T306 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   `docs/sdd.md`, README, CHANGELOG), `VERSION` 0.3.0, spec `congelada` com
   `implementacao: "0.3.0"`. Tag `v0.3.0`.

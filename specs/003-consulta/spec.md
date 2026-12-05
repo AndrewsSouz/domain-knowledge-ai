@@ -2,7 +2,7 @@
 id: "003"
 slug: consulta
 titulo: "Fatia 3 — Consulta RAG"
-versao: "0.3.2"
+versao: "0.3.3"
 status: aprovada
 criada_em: 2026-12-04
 revisada_em: 2026-12-04
@@ -24,13 +24,13 @@ fatia filtra os que são relevantes de verdade, monta um prompt com eles e
 pede a resposta a um LLM. Sem trecho relevante, o sistema diz que não
 encontrou, sem chamar o LLM.
 
-É a primeira versão demonstrável do produto: o README ganha um GIF da
-pergunta e da resposta.
+É a primeira versão demonstrável do produto: a pergunta e a resposta com
+as fontes, pela API.
 
 Termos usados daqui pra frente:
 
 - **LLM (*large language model*):** o modelo que gera texto; aqui, o Gemini
-  Flash. Não sabe nada dos documentos da empresa: só vê o que vai no prompt.
+  Flash ou o `gpt-oss-120b` no Groq. Não sabe nada dos documentos da empresa: só vê o que vai no prompt.
 - **Prompt:** o texto enviado ao LLM. Tem duas partes: as **instruções de
   sistema** (*system prompt*: como se comportar, o que pode e o que não pode)
   e a **mensagem do usuário** (a pergunta, junto com os trechos).
@@ -89,6 +89,9 @@ chamado: não inventa resposta e não gasta cota.
 3. dizer que não sabe quando os trechos não respondem a pergunta, em vez
    de completar com conhecimento próprio;
 4. responder na língua da pergunta, mesmo que os trechos estejam em outra.
+   Pergunta que se escreve igual em português e em espanhol ("como
+   funciona trample?") é respondida em português: na D1, o Groq respondeu
+   essa em espanhol.
 
 Cada trecho vai numerado, com o título do documento e as páginas. O texto
 das instruções fica num arquivo versionado, fora do código Java.
@@ -183,13 +186,14 @@ gasta 1 das 20 requisições do dia: o roteiro fica em até ~10.
 - **D1** Perguntas em português sobre as regras ("como funciona
   trample?", "o que acontece quando uma criatura com deathtouch causa
   dano?") → resposta correta, em português, citando as regras certas
-  (`702.19`, `702.2`) com página. As mesmas perguntas nos dois provedores,
-  trocando só a variável.
+  (`702.19`, `702.2`) com página. Pergunta em inglês → resposta em
+  inglês. Rodada no Groq. O Gemini fica coberto pelos testes do
+  `ChatClient` contra um servidor HTTP local (A6), sem rodada da D1: 20
+  perguntas por dia, e em 04/12 só respondeu `503` e timeouts (plan §12).
 - **D2** Calibragem do limiar: perguntas sem relação ("qual a receita de
   bolo de cenoura?") e perguntas do mesmo assunto que as regras não
   respondem → "não encontrei", sem chamada ao LLM (visível no log).
   Registrar os scores; ajustar o limiar se preciso.
-- **D3** GIF no README: uma pergunta e a resposta com as fontes.
 
 ## 6. Decisões propostas (o plan detalha)
 
