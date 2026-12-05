@@ -20,7 +20,7 @@ Fim do bloco: o MongoDB sobe no compose e nos testes, e aparece no health.
 
 Fim do bloco: a conversa grava, acrescenta pares e expira.
 
-- [ ] T101 `Conversation` e `ConversationMessage`; `ConversationRepository`
+- [x] T101 (38b306b) `Conversation` e `ConversationMessage`; `ConversationRepository`
   com o `MongoTemplate` (criação, leitura, listagem por dono sem as
   mensagens, append do par com `$push`/`$each`, `$inc` e `$set`, janela
   com `$slice`; sempre filtrando por dono); `ConversationProperties`;

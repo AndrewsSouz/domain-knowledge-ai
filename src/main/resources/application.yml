@@ -134,9 +134,10 @@ management:
 logging:
   pattern:
     # Depois do nível: [userId] quando a linha é de uma requisição de alguém
-    # (spec 004, RNF2) e [documentId] quando é do fluxo de um documento
-    # (spec 001, RNF3). O que não existe não aparece.
-    level: "%5p%replace( [%X{userId}]){' \\[\\]', ''}%replace( [%X{documentId}]){' \\[\\]', ''}"
+    # (spec 004, RNF2), [conversationId] quando é de uma conversa (spec 005,
+    # RNF5) e [documentId] quando é do fluxo de um documento (spec 001,
+    # RNF3). O que não existe não aparece.
+    level: "%5p%replace( [%X{userId}]){' \\[\\]', ''}%replace( [%X{conversationId}]){' \\[\\]', ''}%replace( [%X{documentId}]){' \\[\\]', ''}"
 
 server:
   tomcat:

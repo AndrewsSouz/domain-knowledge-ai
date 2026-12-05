@@ -1,6 +1,7 @@
 package com.domainknowledge.shared.handler;
 
 import com.domainknowledge.chat.exception.UnreadableAnswerException;
+import com.domainknowledge.conversation.exception.ConversationNotFoundException;
 import com.domainknowledge.document.exception.DocumentNotFoundException;
 import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
@@ -74,6 +75,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DocumentNotFoundException.class)
     ProblemDetail notFound(DocumentNotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, "Documento não encontrado", e.getMessage());
+    }
+
+    /** Spec 005, RF7: conversa que não existe ou de outra pessoa, a mesma resposta. */
+    @ExceptionHandler(ConversationNotFoundException.class)
+    ProblemDetail conversationNotFound(ConversationNotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, "Conversa não encontrada", e.getMessage());
     }
 
     /** Spec 001, RF8: o documento ficou {@code RECEIVED}; o {@code documentId} vai na resposta. */

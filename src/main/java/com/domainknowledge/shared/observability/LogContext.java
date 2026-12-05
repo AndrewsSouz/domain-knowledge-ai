@@ -14,6 +14,7 @@ public final class LogContext {
 
     public static final String DOCUMENT_ID = "documentId";
     public static final String USER_ID = "userId";
+    public static final String CONVERSATION_ID = "conversationId";
 
     private LogContext() {
     }
@@ -29,5 +30,10 @@ public final class LogContext {
      */
     public static MDC.MDCCloseable userId(String userId) {
         return MDC.putCloseable(USER_ID, userId);
+    }
+
+    /** A conversa em que a pessoa está perguntando (spec 005, RNF5), com o mesmo uso do {@link #documentId}. */
+    public static MDC.MDCCloseable conversationId(UUID conversationId) {
+        return MDC.putCloseable(CONVERSATION_ID, conversationId.toString());
     }
 }
