@@ -51,6 +51,9 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
 - Nova versão de documento: o mesmo documento (id e permissões) com um
   arquivo novo, a busca usando a versão anterior até a nova ficar
   indexada.
+- Outbox com gatilho: acordar o publicador logo depois do commit do
+  upload (latência quase zero), deixando o polling lento só como rede de
+  segurança pro que o gatilho perder.
 - Retomar a indexação de onde parou (hoje, uma queda no meio gera todos os
   embeddings de novo).
 - Página web simples pra upload e pergunta.

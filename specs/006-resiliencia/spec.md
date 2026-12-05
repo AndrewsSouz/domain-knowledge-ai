@@ -2,7 +2,7 @@
 id: "006"
 slug: resiliencia
 titulo: "Fatia 6 — Resiliência da indexação"
-versao: "0.6.0"
+versao: "0.6.1"
 status: aprovada
 criada_em: 2026-12-05
 revisada_em: 2026-12-05
@@ -110,8 +110,10 @@ configurável é apagado do outbox. Evento pendente nunca é apagado.
 - **RNF1** Sem serviço novo no `docker compose`: o outbox é uma tabela do
   Postgres (migration Flyway nova) e o publicador roda dentro da
   aplicação.
-- **RNF2** Em condições normais, o evento é publicado em menos de 1
-  segundo depois do upload. O intervalo do polling é configurável.
+- **RNF2** Em condições normais, o evento é publicado em poucos segundos
+  depois do upload (um ciclo do polling, configurável). A indexação leva
+  de segundos a minutos; esse atraso não aparece pra quem envia, que já
+  recebeu o `202`.
 - **RNF3** A ordem por documento se mantém: a chave da mensagem continua
   sendo o id do documento.
 - **RNF4** O log mostra a publicação de cada evento com o `[documentId]` e

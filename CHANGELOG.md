@@ -11,6 +11,10 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   gravado no Postgres na mesma transação do documento (outbox) e publicado
   no Kafka por um publicador separado, então o upload não depende do Kafka
   no ar; o dono reprocessa um documento `FAILED` sem reenviar o arquivo.
+- Spec 006 na 0.6.1: o evento sai em poucos segundos (um ciclo do
+  polling), não em menos de 1 segundo.
+- Plan e tasks da spec 006; ADR 0013 (outbox no Postgres, publicado por
+  polling dentro da aplicação).
 
 ### Alterado
 
