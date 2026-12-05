@@ -20,6 +20,7 @@ import com.domainknowledge.retrieval.exception.InvalidSearchException;
 import com.domainknowledge.retrieval.model.RelevantChunks;
 import com.domainknowledge.retrieval.model.SearchRequest;
 import com.domainknowledge.support.ManualClock;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -34,7 +35,8 @@ class RetrievalServiceTest {
     private final ChunkQueryService chunks = mock(ChunkQueryService.class);
     private final ManualClock clock = new ManualClock(Instant.parse("2026-12-04T12:00:00Z"));
     private final RetrievalService service = new RetrievalService(embeddings, chunks,
-            RetrievalProperties.builder().defaultTopK(5).maxTopK(20).similarityThreshold(0.65).build(), clock);
+            RetrievalProperties.builder().defaultTopK(5).maxTopK(20).similarityThreshold(0.65).build(), clock,
+            ObservationRegistry.NOOP);
 
     @BeforeEach
     void provider() {

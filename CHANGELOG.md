@@ -17,6 +17,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   por resultado (`dka.indexing`) e por etapa (extração, lote de
   embedding, gravação), espera pelo limite do provedor e o outbox
   (pendentes e idade do mais velho).
+- Métricas e spans da pergunta: perguntas por tipo e resultado
+  (`dka.questions`, separando "nenhum trecho acima do limiar" de "o LLM
+  disse que os trechos não respondem"), a duração do histórico, da
+  reescrita, do embedding e da busca, e as recusas do provedor do LLM por
+  motivo. As tarefas agendadas não abrem trace.
 
 ## [0.7.0] - 2026-12-05
 

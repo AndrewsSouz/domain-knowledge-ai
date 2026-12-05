@@ -2,6 +2,7 @@ package com.domainknowledge.conversation.service;
 
 import com.domainknowledge.chat.model.AnswerRequest;
 import com.domainknowledge.chat.model.HistoryMessage;
+import com.domainknowledge.chat.model.QuestionKind;
 import com.domainknowledge.chat.model.QuestionRequest;
 import com.domainknowledge.chat.model.QuestionResult;
 import com.domainknowledge.chat.service.QuestionAnsweringService;
@@ -15,6 +16,8 @@ import com.domainknowledge.conversation.model.MessageRole;
 import com.domainknowledge.conversation.repository.ConversationRepository;
 import com.domainknowledge.shared.model.Caller;
 import com.domainknowledge.shared.observability.LogContext;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -47,6 +50,7 @@ public class ConversationService {
     private final QuestionAnsweringService answering;
     private final ConversationProperties properties;
     private final Clock clock;
+    private final ObservationRegistry observations;
 
     /** Conversa nova, sem mensagens, da pessoa que pediu (RF1). */
     public Conversation create(Caller caller) {
@@ -84,18 +88,20 @@ public class ConversationService {
     public ConversationQuestionResult ask(UUID id, QuestionRequest request, Caller caller) {
         try (MDC.MDCCloseable ignored = LogContext.conversationId(id)) {
             Instant askedAt = clock.instant();
-            List<ConversationMessage> window = conversations
-                    .findLastMessages(id, caller.id(), properties.historyWindow())
+            List<ConversationMessage> window = Observation.createNotStarted("dka.question.history", observations)
+                    .contextualName("question history")
+                    .observe(() -> conversations.findLastMessages(id, caller.id(), properties.historyWindow()))
                     .orElseThrow(() -> new ConversationNotFoundException(id));
 
             List<HistoryMessage> history = window.stream().map(ConversationService::toHistory).toList();
-            String rewritten = history.isEmpty() ? null : rewriter.rewrite(request.question(), history).text();
+            String rewritten = history.isEmpty() ? null : rewrite(request.question(), history);
 
             QuestionResult result = answering.answer(AnswerRequest.builder()
                     .question(request.question())
                     .searchQuery(rewritten == null ? request.question() : rewritten)
                     .history(history)
                     .topK(request.topK())
+                    .kind(QuestionKind.CONVERSATION)
                     .build(), caller);
 
             ConversationMessage question = ConversationMessage.builder()
@@ -123,6 +129,13 @@ public class ConversationService {
                     .rewrittenQuestion(rewritten)
                     .build();
         }
+    }
+
+    /** A reescrita numa observação {@code dka.question.rewrite} (spec 007, RF7): a chamada a mais ao LLM. */
+    private String rewrite(String question, List<HistoryMessage> history) {
+        return Observation.createNotStarted("dka.question.rewrite", observations)
+                .contextualName("question rewrite")
+                .observe(() -> rewriter.rewrite(question, history).text());
     }
 
     private static HistoryMessage toHistory(ConversationMessage message) {

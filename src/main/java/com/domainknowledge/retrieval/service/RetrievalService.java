@@ -9,6 +9,8 @@ import com.domainknowledge.retrieval.model.RelevantChunks;
 import com.domainknowledge.retrieval.model.SearchRequest;
 import com.domainknowledge.retrieval.model.SearchResult;
 import com.domainknowledge.shared.model.Caller;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -32,6 +34,7 @@ public class RetrievalService {
     private final ChunkQueryService chunks;
     private final RetrievalProperties properties;
     private final Clock clock;
+    private final ObservationRegistry observations;
 
     /**
      * O top-k completo, sem o limiar (spec 002, RF10): é o que mostra o score
@@ -64,9 +67,13 @@ public class RetrievalService {
     public RelevantChunks findRelevant(String question, Integer requestedTopK, Caller caller) {
         int topK = resolveTopK(requestedTopK);
         Instant start = clock.instant();
-        float[] vector = embeddings.embedQuery(question);
+        float[] vector = Observation.createNotStarted("dka.question.embedding", observations)
+                .contextualName("question embedding")
+                .observe(() -> embeddings.embedQuery(question));
         Instant embedded = clock.instant();
-        List<SimilarChunk> found = chunks.findSimilar(vector, embeddings.model(), caller, topK);
+        List<SimilarChunk> found = Observation.createNotStarted("dka.question.retrieval", observations)
+                .contextualName("question retrieval")
+                .observe(() -> chunks.findSimilar(vector, embeddings.model(), caller, topK));
         Instant searched = clock.instant();
         return RelevantChunks.builder()
                 .chunks(found.stream().filter(chunk -> chunk.score() >= properties.similarityThreshold()).toList())

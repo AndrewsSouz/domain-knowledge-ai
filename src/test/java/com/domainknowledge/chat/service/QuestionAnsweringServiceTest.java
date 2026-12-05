@@ -21,6 +21,8 @@ import com.domainknowledge.retrieval.exception.InvalidSearchException;
 import com.domainknowledge.retrieval.service.RetrievalService;
 import com.domainknowledge.support.ManualClock;
 import com.domainknowledge.support.ScriptedChatModel;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -47,13 +49,16 @@ class QuestionAnsweringServiceTest {
     private final ChunkQueryService chunks = mock(ChunkQueryService.class);
     private final ScriptedChatModel model = new ScriptedChatModel();
     private final ManualClock clock = new ManualClock(Instant.parse("2026-12-04T12:00:00Z"));
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final QuestionAnsweringService service = new QuestionAnsweringService(
             new RetrievalService(embeddings, chunks,
-                    RetrievalProperties.builder().defaultTopK(5).maxTopK(20).similarityThreshold(0.60).build(), clock),
+                    RetrievalProperties.builder().defaultTopK(5).maxTopK(20).similarityThreshold(0.60).build(), clock,
+                    ObservationRegistry.NOOP),
             new PromptBuilder(new ClassPathResource("prompts/answer-system.st"),
                     new ClassPathResource("prompts/answer-user.st")),
             ChatClient.builder(model).build(),
-            clock);
+            clock,
+            meters);
 
     @BeforeEach
     void provider() {
@@ -85,6 +90,7 @@ class QuestionAnsweringServiceTest {
 
         assertThat(result).isEqualTo(QuestionResult.notFound());
         assertThat(model.prompts()).isEmpty();
+        assertThat(questions("below.threshold")).isEqualTo(1);
     }
 
     /** A5: só as citações de trechos enviados viram fonte, sem repetir, na ordem do LLM. */
@@ -104,6 +110,7 @@ class QuestionAnsweringServiceTest {
         assertThat(source.chunkIndex()).isEqualTo(1);
         assertThat(source.content()).isEqualTo("b");
         assertThat(source.score()).isEqualTo(0.72);
+        assertThat(questions("answered")).isEqualTo(1);
     }
 
     @Test
@@ -123,6 +130,7 @@ class QuestionAnsweringServiceTest {
                 {"answered": false, "answer": "", "citations": []}""");
 
         assertThat(service.answer(question(), TEST_CALLER)).isEqualTo(QuestionResult.notFound());
+        assertThat(questions("not.answered")).isEqualTo(1);
     }
 
     /** RF7: resposta fora do formato → 502. */
@@ -180,5 +188,10 @@ class QuestionAnsweringServiceTest {
                 .pageStart(index + 1).pageEnd(index + 1)
                 .content(content).score(score)
                 .build();
+    }
+
+    /** {@code dka.questions} da pergunta avulsa com o resultado (spec 007, RF5). */
+    private double questions(String outcome) {
+        return meters.get("dka.questions").tag("kind", "standalone").tag("outcome", outcome).counter().count();
     }
 }

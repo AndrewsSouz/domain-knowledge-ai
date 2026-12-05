@@ -5,10 +5,15 @@ import static org.awaitility.Awaitility.await;
 
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.repository.DocumentRepository;
+import com.domainknowledge.document.service.DocumentLifecycle;
+import com.domainknowledge.indexing.repository.ChunkRepository;
 import com.domainknowledge.support.ApiClient;
+import com.domainknowledge.support.ChunkFixtures;
+import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,7 +28,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Spec 007, RF5, A3 e A4: depois de um upload indexado, o
+ * Spec 007, RF5, A3 e A4: depois de um upload indexado e de perguntas, o
  * {@code /actuator/prometheus} tem as métricas da aplicação, e nenhuma
  * etiqueta delas carrega id.
  */
@@ -31,6 +36,10 @@ import tools.jackson.databind.json.JsonMapper;
 class MetricsIntegrationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String EXCERPT = "Diária de hotel de até R$ 400 por noite em viagem a trabalho.";
+    private static final String ANSWERED = "dka_questions_total{kind=\"standalone\",outcome=\"answered\"}";
+    private static final String BELOW_THRESHOLD =
+            "dka_questions_total{kind=\"standalone\",outcome=\"below.threshold\"}";
     private static final Pattern LABEL = Pattern.compile("(\\w+)=\"([^\"]*)\"");
     private static final Pattern UUID_LIKE = Pattern.compile(
             "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
@@ -40,6 +49,12 @@ class MetricsIntegrationTest {
 
     @Autowired
     DocumentRepository repository;
+
+    @Autowired
+    DocumentLifecycle lifecycle;
+
+    @Autowired
+    ChunkRepository chunks;
 
     @BeforeEach
     void cleanTable() {
@@ -68,6 +83,27 @@ class MetricsIntegrationTest {
         });
     }
 
+    /**
+     * A3, parte das perguntas: uma respondida e uma sem trecho acima do
+     * limiar, contadas separadas, e a duração das etapas. O registro é um só
+     * pra suíte inteira: o teste compara antes e depois.
+     */
+    @Test
+    void questionMetricsSeparateAnsweredFromBelowThreshold() {
+        ChunkFixtures.documentWithChunk(lifecycle, chunks, DocumentFixtures.ownedBy(ApiClient.TEST_USER),
+                EXCERPT, DocumentStatus.INDEXED);
+        List<String> before = scrape();
+
+        ask(EXCERPT);
+        ask("qual a receita de bolo de cenoura?");
+
+        List<String> after = scrape();
+        assertThat(valueOrZero(after, ANSWERED) - valueOrZero(before, ANSWERED)).isEqualTo(1);
+        assertThat(valueOrZero(after, BELOW_THRESHOLD) - valueOrZero(before, BELOW_THRESHOLD)).isEqualTo(1);
+        assertThat(after).anyMatch(line -> line.startsWith("dka_question_embedding_seconds_count"));
+        assertThat(after).anyMatch(line -> line.startsWith("dka_question_retrieval_seconds_count"));
+    }
+
     /** A4: nenhuma etiqueta das métricas dka.* com nome de id ou valor no formato de UUID (RNF1). */
     @Test
     void applicationMetricsCarryNoIds() {
@@ -85,6 +121,16 @@ class MetricsIntegrationTest {
                 assertThat(UUID_LIKE.matcher(label.group(2)).find()).as(line).isFalse();
             }
         }
+    }
+
+    private void ask(String question) {
+        ApiClient.forPort(port).post().uri("/v1/questions").contentType(MediaType.APPLICATION_JSON)
+                .body(JSON.writeValueAsString(Map.of("question", question)))
+                .retrieve().toBodilessEntity();
+    }
+
+    private static double valueOrZero(List<String> metrics, String series) {
+        return metrics.stream().anyMatch(line -> line.startsWith(series + " ")) ? value(metrics, series) : 0;
     }
 
     private List<String> scrape() {

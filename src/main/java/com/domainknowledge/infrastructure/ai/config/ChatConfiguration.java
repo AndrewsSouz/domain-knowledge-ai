@@ -5,6 +5,7 @@ import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
 import com.domainknowledge.infrastructure.ai.translator.ChatErrorTranslator;
 import com.domainknowledge.infrastructure.ai.translator.GenericChatErrorTranslator;
 import com.domainknowledge.shared.service.Sleeper;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
@@ -42,9 +43,14 @@ class ChatConfiguration {
 
     @Bean
     ProviderErrorAdvisor providerErrorAdvisor(ObjectProvider<ChatErrorTranslator> translators,
-            GenericChatErrorTranslator fallback, Sleeper sleeper, ChatProperties properties) {
-        return new ProviderErrorAdvisor(
-                translators.orderedStream().toList(), fallback, sleeper, properties.maxRateLimitWait());
+            GenericChatErrorTranslator fallback, Sleeper sleeper, ChatProperties properties, MeterRegistry meters) {
+        return ProviderErrorAdvisor.builder()
+                .translators(translators.orderedStream().toList())
+                .fallback(fallback)
+                .sleeper(sleeper)
+                .maxRateLimitWait(properties.maxRateLimitWait())
+                .meters(meters)
+                .build();
     }
 
     /**

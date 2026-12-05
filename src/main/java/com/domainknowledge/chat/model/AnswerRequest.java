@@ -1,6 +1,7 @@
 package com.domainknowledge.chat.model;
 
 import java.util.List;
+import java.util.Objects;
 import lombok.Builder;
 
 /**
@@ -14,12 +15,15 @@ import lombok.Builder;
  *                    mais nova; vazio na pergunta avulsa e na primeira da
  *                    conversa
  * @param topK        quantos trechos buscar; ausente vale o padrão
+ * @param kind        avulsa ou numa conversa, pra métrica das perguntas
  */
 @Builder
-public record AnswerRequest(String question, String searchQuery, List<HistoryMessage> history, Integer topK) {
+public record AnswerRequest(String question, String searchQuery, List<HistoryMessage> history, Integer topK,
+        QuestionKind kind) {
 
     public AnswerRequest {
         history = history == null ? List.of() : List.copyOf(history);
+        Objects.requireNonNull(kind, "kind");
     }
 
     /** A pergunta avulsa (spec 003): busca por ela mesma, sem histórico. */
@@ -28,6 +32,7 @@ public record AnswerRequest(String question, String searchQuery, List<HistoryMes
                 .question(request.question())
                 .searchQuery(request.question())
                 .topK(request.topK())
+                .kind(QuestionKind.STANDALONE)
                 .build();
     }
 }

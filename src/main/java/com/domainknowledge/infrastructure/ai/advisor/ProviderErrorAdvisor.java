@@ -1,15 +1,18 @@
 package com.domainknowledge.infrastructure.ai.advisor;
 
 import com.domainknowledge.infrastructure.ai.exception.ChatException;
+import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
 import com.domainknowledge.infrastructure.ai.translator.ChatErrorTranslator;
 import com.domainknowledge.infrastructure.ai.translator.GenericChatErrorTranslator;
 import com.domainknowledge.shared.service.Sleeper;
 import com.domainknowledge.shared.util.DurationFormat;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -37,7 +40,7 @@ import org.springframework.core.Ordered;
  * um só pra todas as requisições.
  */
 @Slf4j
-@RequiredArgsConstructor
+@Builder
 public class ProviderErrorAdvisor implements CallAdvisor {
 
     static final int ORDER = Ordered.LOWEST_PRECEDENCE - 100;
@@ -47,6 +50,7 @@ public class ProviderErrorAdvisor implements CallAdvisor {
     private final GenericChatErrorTranslator fallback;
     private final Sleeper sleeper;
     private final Duration maxRateLimitWait;
+    private final MeterRegistry meters;
 
     @Override
     public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
@@ -56,7 +60,7 @@ public class ProviderErrorAdvisor implements CallAdvisor {
             ChatException translated = translate(error);
             if (!(translated instanceof ChatRateLimitedException limited)
                     || limited.getRetryAfter().compareTo(maxRateLimitWait) > 0) {
-                throw translated;
+                throw refused(translated);
             }
             log.info("LLM no limite por minuto: esperando {} pra tentar uma vez de novo",
                     DurationFormat.format(limited.getRetryAfter()));
@@ -66,9 +70,27 @@ public class ProviderErrorAdvisor implements CallAdvisor {
                 // uma cópia com os advisors depois deste.
                 return chain.copy(this).nextCall(request);
             } catch (RuntimeException again) {
-                throw translate(again);
+                throw refused(translate(again));
             }
         }
+    }
+
+    /**
+     * A recusa que vai virar {@code 503}, no contador
+     * {@code dka.llm.provider.refusals} por motivo (spec 007, RF5).
+     */
+    private ChatException refused(ChatException refusal) {
+        String reason = switch (refusal) {
+            case ChatRateLimitedException limited -> "rate.limit";
+            case ChatQuotaExhaustedException quota -> "quota";
+            default -> "unavailable";
+        };
+        Counter.builder("dka.llm.provider.refusals")
+                .description("Pedidos ao LLM recusados pelo provedor")
+                .tag("reason", reason)
+                .register(meters)
+                .increment();
+        return refusal;
     }
 
     private ChatException translate(RuntimeException error) {
@@ -91,7 +113,7 @@ public class ProviderErrorAdvisor implements CallAdvisor {
             sleeper.sleep(duration);
         } catch (InterruptedException shutdown) {
             log.info("Espera pelo limite do LLM interrompida: a aplicação está desligando");
-            throw new ChatUnavailableException(limited);
+            throw refused(new ChatUnavailableException(limited));
         }
     }
 

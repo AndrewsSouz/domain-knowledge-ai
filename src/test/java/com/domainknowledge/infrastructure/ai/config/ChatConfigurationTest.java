@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
 import com.domainknowledge.shared.service.Sleeper;
 import com.google.genai.Client;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,6 +46,7 @@ class ChatConfigurationTest {
                     .defaultRetryAfter(Duration.ofSeconds(60))
                     .build())
             .withBean(Sleeper.class, () -> duration -> { })
+            .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
             .withPropertyValues("spring.ai.retry.max-attempts=0");
 
     @Test

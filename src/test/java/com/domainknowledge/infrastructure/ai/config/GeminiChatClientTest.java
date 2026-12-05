@@ -9,6 +9,7 @@ import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
 import com.domainknowledge.infrastructure.ai.translator.GeminiChatErrorTranslator;
 import com.domainknowledge.infrastructure.ai.translator.GenericChatErrorTranslator;
 import com.sun.net.httpserver.HttpServer;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -77,9 +78,13 @@ class GeminiChatClientTest {
                 .genAiClient(client)
                 .options(GoogleGenAiChatOptions.builder().model("gemini-3.8-flash").build())
                 .build();
-        var advisor = new ProviderErrorAdvisor(
-                List.of(new GeminiChatErrorTranslator(DEFAULT_RETRY_AFTER)),
-                new GenericChatErrorTranslator(DEFAULT_RETRY_AFTER), sleeps::add, Duration.ofSeconds(5));
+        var advisor = ProviderErrorAdvisor.builder()
+                .translators(List.of(new GeminiChatErrorTranslator(DEFAULT_RETRY_AFTER)))
+                .fallback(new GenericChatErrorTranslator(DEFAULT_RETRY_AFTER))
+                .sleeper(sleeps::add)
+                .maxRateLimitWait(Duration.ofSeconds(5))
+                .meters(new SimpleMeterRegistry())
+                .build();
         chatClient = ChatClient.builder(model).defaultAdvisors(advisor).build();
     }
 

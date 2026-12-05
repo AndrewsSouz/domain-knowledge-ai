@@ -13,6 +13,8 @@ import com.domainknowledge.retrieval.model.RelevantChunks;
 import com.domainknowledge.retrieval.service.RetrievalService;
 import com.domainknowledge.shared.model.Caller;
 import com.domainknowledge.shared.util.DurationFormat;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -63,6 +65,7 @@ public class QuestionAnsweringService {
     private final PromptBuilder prompts;
     private final ChatClient chatClient;
     private final Clock clock;
+    private final MeterRegistry meters;
 
     /**
      * @throws com.domainknowledge.retrieval.exception.InvalidSearchException se o {@code topK} está fora da faixa
@@ -95,6 +98,7 @@ public class QuestionAnsweringService {
                 .build();
         if (relevant.isEmpty()) {
             log.info("Pergunta sem trecho acima do limiar; LLM não chamado ({})", steps);
+            count(request, "below.threshold");
             return QuestionResult.notFound();
         }
 
@@ -109,12 +113,29 @@ public class QuestionAnsweringService {
         if (!answer.answered()) {
             log.info("LLM disse que os trechos não respondem ({}, LLM {}, {})",
                     steps, DurationFormat.format(llm), usage);
+            count(request, "not.answered");
             return QuestionResult.notFound();
         }
         List<AnswerSource> sources = sources(answer.citations(), relevant.chunks());
         log.info("Pergunta respondida ({}, LLM {}, {}, fontes citadas: {})",
                 steps, DurationFormat.format(llm), usage, sources.size());
+        count(request, "answered");
         return QuestionResult.builder().answered(true).answer(answer.answer()).sources(sources).build();
+    }
+
+    /**
+     * {@code dka.questions} por tipo e resultado (spec 007, RF5): separa o
+     * "nenhum trecho passou do limiar" do "o LLM disse que os trechos não
+     * respondem". Pergunta que falhou (provedor fora, limite) não conta aqui:
+     * aparece no {@code http.server.requests} com o {@code 503}.
+     */
+    private void count(AnswerRequest request, String outcome) {
+        Counter.builder("dka.questions")
+                .description("Perguntas respondidas e sem resposta")
+                .tag("kind", request.kind().tag())
+                .tag("outcome", outcome)
+                .register(meters)
+                .increment();
     }
 
     private ResponseEntity<ChatResponse, LlmAnswer> ask(AnswerRequest request, List<SimilarChunk> relevant) {

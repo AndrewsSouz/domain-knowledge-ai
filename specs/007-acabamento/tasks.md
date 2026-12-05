@@ -61,7 +61,7 @@ Fim do bloco: métricas no `/actuator/prometheus`, um trace do upload ao
   0014 aceito. A5.
 - [x] T103 Métricas e observações da indexação (`dka.indexing.*`, espera
   do limitador), `dka.documents` e os gauges do outbox. A3 (parte), A4.
-- [ ] T104 Métricas e observações da pergunta e da conversa
+- [x] T104 Métricas e observações da pergunta e da conversa
   (`dka.question.*`, `dka.questions`, `dka.llm.provider.refusals`). A3,
   A4, A6.
 - [ ] T105 Perfil `observability` do compose (Prometheus, Grafana com o

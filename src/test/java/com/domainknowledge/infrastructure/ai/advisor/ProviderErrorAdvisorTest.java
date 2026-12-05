@@ -8,6 +8,7 @@ import com.domainknowledge.infrastructure.ai.translator.GenericChatErrorTranslat
 import com.domainknowledge.shared.service.Sleeper;
 import com.domainknowledge.support.GeminiSdkErrors;
 import com.domainknowledge.support.ScriptedChatModel;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,7 @@ class ProviderErrorAdvisorTest {
     private final ScriptedChatModel model = new ScriptedChatModel();
     private final List<Duration> sleeps = new ArrayList<>();
     private final Sleeper sleeper = sleeps::add;
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
 
     @Test
     void shortLimitWaitsAndTriesOnceMore() {
@@ -41,6 +43,8 @@ class ProviderErrorAdvisorTest {
         assertThat(model.prompts()).hasSize(2);
         // A repetição manda o mesmo prompt.
         assertThat(model.prompts().get(1).getContents()).isEqualTo(model.prompts().get(0).getContents());
+        // Respondeu na segunda: não é recusa (spec 007, RF5).
+        assertThat(meters.find("dka.llm.provider.refusals").counter()).isNull();
     }
 
     @Test
@@ -61,6 +65,7 @@ class ProviderErrorAdvisorTest {
         assertThatThrownBy(() -> ask(sleeper)).isInstanceOf(ChatRateLimitedException.class);
         assertThat(sleeps).containsExactly(Duration.ofSeconds(2));
         assertThat(model.prompts()).hasSize(2);
+        assertThat(refusals("rate.limit")).isEqualTo(1);
     }
 
     @Test
@@ -69,6 +74,7 @@ class ProviderErrorAdvisorTest {
 
         assertThatThrownBy(() -> ask(sleeper)).isInstanceOf(ChatQuotaExhaustedException.class);
         assertThat(model.prompts()).hasSize(1);
+        assertThat(refusals("quota")).isEqualTo(1);
     }
 
     @Test
@@ -78,6 +84,7 @@ class ProviderErrorAdvisorTest {
 
         assertThatThrownBy(() -> ask(sleeper)).isInstanceOf(ChatUnavailableException.class);
         assertThat(model.prompts()).hasSize(1);
+        assertThat(refusals("unavailable")).isEqualTo(1);
     }
 
     /** Erro que nenhum tradutor conhece cai no genérico. */
@@ -99,10 +106,18 @@ class ProviderErrorAdvisorTest {
         assertThat(model.prompts()).hasSize(1);
     }
 
+    private double refusals(String reason) {
+        return meters.get("dka.llm.provider.refusals").tag("reason", reason).counter().count();
+    }
+
     private String ask(Sleeper sleeper) {
-        ProviderErrorAdvisor advisor = new ProviderErrorAdvisor(
-                List.of(new GeminiChatErrorTranslator(DEFAULT_RETRY_AFTER)),
-                new GenericChatErrorTranslator(DEFAULT_RETRY_AFTER), sleeper, MAX_WAIT);
+        ProviderErrorAdvisor advisor = ProviderErrorAdvisor.builder()
+                .translators(List.of(new GeminiChatErrorTranslator(DEFAULT_RETRY_AFTER)))
+                .fallback(new GenericChatErrorTranslator(DEFAULT_RETRY_AFTER))
+                .sleeper(sleeper)
+                .maxRateLimitWait(MAX_WAIT)
+                .meters(meters)
+                .build();
         ChatClient client = ChatClient.builder(model).defaultAdvisors(advisor).build();
         return client.prompt().user("pergunta").call().content();
     }

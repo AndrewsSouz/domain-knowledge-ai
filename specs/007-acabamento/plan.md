@@ -150,8 +150,14 @@ indexing/service/             observações em volta da indexação (extração,
                               e do resultado
 infrastructure/ai/service/    observação de cada lote de embedding e o timer da
                               espera pelo limitador
-chat/service/                 observações das etapas da pergunta e o contador do resultado
+chat/service/                 o contador do resultado (dka.questions); o AnswerRequest
+                              leva o tipo (avulsa ou conversa)
+retrieval/service/            observações do embedding e da busca da pergunta
+                              (findRelevant, só o caminho da pergunta)
 conversation/service/         observações da leitura do histórico e da reescrita
+shared/config/                ObservationPredicate: tarefas agendadas sem observação
+                              (o publicador a cada 2 s viraria dezenas de traces vazios
+                              por minuto)
 infrastructure/kafka/         observação da publicação (§5); OutboxMetrics, gauges
                               do outbox contados no banco como o dka.documents
 infrastructure/ai/advisor/    contador das recusas do provedor (503)
@@ -177,7 +183,7 @@ OpenTelemetry direto (`io.opentelemetry..`) só aparece em
 | `dka.outbox.oldest.age` | gauge (segundos) | — | há quanto tempo o mais velho espera |
 | `dka.questions` | contador | `kind` (`standalone`, `conversation`), `outcome` (`answered`, `below.threshold`, `not.answered`) | perguntas e sem resposta |
 | `dka.question.rewrite`, `dka.question.embedding`, `dka.question.retrieval`, `dka.question.history` | timer (observação) | — | duração por etapa |
-| `dka.llm.provider.refusals` | contador | `reason` (`rate.limit`, `unavailable`) | recusas do provedor |
+| `dka.llm.provider.refusals` | contador | `reason` (`rate.limit`, `quota`, `unavailable`) | recusas do provedor |
 
 Prontas, sem código: `gen_ai.client.token.usage` e
 `gen_ai.client.operation` (Spring AI), `http.server.requests`, JVM,

@@ -9,6 +9,8 @@ import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
 import com.domainknowledge.shared.service.Sleeper;
 import com.sun.net.httpserver.HttpServer;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -91,6 +93,7 @@ class OpenAiCompatibleChatClientTest {
                         .defaultRetryAfter(Duration.ofSeconds(60))
                         .build())
                 .withBean(Sleeper.class, () -> sleeper)
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withPropertyValues(
                         "spring.ai.model.chat=openai",
                         "spring.ai.openai.api-key=test-key",

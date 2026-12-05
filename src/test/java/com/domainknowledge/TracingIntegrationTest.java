@@ -3,36 +3,48 @@ package com.domainknowledge;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.domainknowledge.conversation.model.Conversation;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.repository.DocumentRepository;
+import com.domainknowledge.document.service.DocumentLifecycle;
+import com.domainknowledge.indexing.repository.ChunkRepository;
 import com.domainknowledge.support.ApiClient;
+import com.domainknowledge.support.ChunkFixtures;
+import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IntegrationTest;
+import com.domainknowledge.support.ScriptedChatModel;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
+import org.springframework.web.client.RestClient;
 import org.testcontainers.kafka.KafkaContainer;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Spec 007, RF6 e A5 (ADR 0014): o upload abre um trace que atravessa o
  * outbox e o Kafka até a indexação, mesmo quando o evento espera o Kafka
- * voltar.
+ * voltar. RF7 e A6: a pergunta numa conversa tem um span por etapa.
  */
 @IntegrationTest
 class TracingIntegrationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final AttributeKey<String> OUTBOX_KEY = AttributeKey.stringKey("outbox.key");
+    private static final String BONUS = "O bônus de fim de ano é de dois salários.";
+    private static final String MID_YEAR = "Quem entrou no meio do ano recebe o bônus proporcional.";
 
     @LocalServerPort
     int port;
@@ -45,6 +57,18 @@ class TracingIntegrationTest {
 
     @Autowired
     DocumentRepository repository;
+
+    @Autowired
+    MongoTemplate mongo;
+
+    @Autowired
+    DocumentLifecycle lifecycle;
+
+    @Autowired
+    ChunkRepository chunks;
+
+    @Autowired
+    ScriptedChatModel llm;
 
     @BeforeEach
     void setUp() {
@@ -80,6 +104,57 @@ class TracingIntegrationTest {
      * processamento no consumidor. Toda tentativa de publicar o evento, a que
      * falhou com o Kafka fora e a que deu certo, fica no mesmo trace.
      */
+    /**
+     * A6: a continuação numa conversa (com reescrita) gera um trace com a
+     * leitura do histórico, a reescrita, o embedding, a busca e o LLM. O
+     * embedding fake acha o trecho de texto igual à pergunta, e a reescrita
+     * roteirizada é o texto do segundo trecho.
+     */
+    @Test
+    void conversationQuestionHasASpanPerStep() {
+        mongo.remove(new Query(), Conversation.class);
+        llm.reset();
+        ChunkFixtures.documentWithChunk(lifecycle, chunks, DocumentFixtures.ownedBy("carla", "rh"), BONUS,
+                DocumentStatus.INDEXED);
+        ChunkFixtures.documentWithChunk(lifecycle, chunks, DocumentFixtures.ownedBy("carla", "rh"), MID_YEAR,
+                DocumentStatus.INDEXED);
+        RestClient ana = ApiClient.as(port, "ana", "rh");
+        String conversation = JSON.readTree(ana.post().uri("/v1/conversations").retrieve().body(String.class))
+                .get("id").asString();
+        ask(ana, conversation, BONUS);
+        llm.answerNext(MID_YEAR);
+        spans.reset();
+
+        ask(ana, conversation, "e pra quem entrou em julho?");
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            String traceId = spans.getFinishedSpanItems().stream()
+                    .filter(span -> span.getName().equals("question rewrite"))
+                    .map(SpanData::getTraceId)
+                    .findFirst().orElseThrow();
+            assertThat(spans.getFinishedSpanItems())
+                    .filteredOn(span -> span.getTraceId().equals(traceId))
+                    .extracting(SpanData::getName)
+                    .contains("http post /v1/conversations/{id}/questions", "question history", "question rewrite",
+                            "question embedding", "question retrieval", "spring_ai chat_client");
+        });
+    }
+
+    /** As tarefas agendadas (outbox, gauges) não abrem trace: seriam dezenas por minuto, vazios. */
+    @Test
+    void scheduledTasksDoNotOpenTraces() {
+        await().pollDelay(Duration.ofSeconds(1)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(spans.getFinishedSpanItems()).extracting(SpanData::getName)
+                        .noneMatch(name -> name.startsWith("task ")));
+    }
+
+    private static void ask(RestClient client, String conversation, String question) {
+        client.post().uri("/v1/conversations/{id}/questions", conversation)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(JSON.writeValueAsString(Map.of("question", question)))
+                .retrieve().toBodilessEntity();
+    }
+
     private void assertOneTraceFromUploadToIndexing(UUID id) {
         await().atMost(Duration.ofSeconds(60)).untilAsserted(() ->
                 assertThat(repository.findById(id).orElseThrow().getStatus()).isEqualTo(DocumentStatus.INDEXED));
