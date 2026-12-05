@@ -1,5 +1,6 @@
 # Roteiro da demo: fatia 1 (ingestão), fatia 2 (indexação e busca), fatia 3
-# (pergunta respondida pelo LLM) e fatia 4 (permissão na recuperação).
+# (pergunta respondida pelo LLM), fatia 4 (permissão na recuperação) e fatia
+# 5 (conversa).
 #
 # Feito pra extensão REST Client do VS Code (humao.rest-client): cada bloco
 # separado por ### é uma requisição, com "Send Request" em cima. As
@@ -17,8 +18,8 @@
 # Parte 1: requisições 1 a 12. Parte 2: 13 e 14 (o Kafka guarda o pedido).
 # Parte 3: 15 a 22 (indexação e busca, fatia 2). Parte 4: derrubar a
 # aplicação no meio da indexação. Parte 5: 23 a 28 (perguntas ao LLM,
-# fatia 3). Parte 6: 29 a 38 (quem lê o quê, fatia 4). As partes 3 a 6 estão
-# no fim do arquivo.
+# fatia 3). Parte 6: 29 a 38 (quem lê o quê, fatia 4). Parte 7: 39 a 45
+# (conversa, fatia 5). As partes 3 a 7 estão no fim do arquivo.
 #
 # Cota do Gemini: com GEMINI_API_KEY no .env, todo upload é indexado de
 # verdade. As regras completas (requisições 2 e 13) levam ~9 min cada e
@@ -509,3 +510,63 @@ POST {{baseUrl}}/v1/questions
 Content-Type: application/json
 
 { "question": "como funciona trample?" }
+
+# ---------------------------------------------------------------------------
+# Parte 7: conversa (fatia 5).
+#
+# Precisa das regras completas indexadas e do LLM ligado, como na parte 5.
+# A pergunta de continuação gasta duas chamadas ao LLM: a reescrita da
+# pergunta e a resposta. O log mostra as duas linhas, com [conversationId].
+# ---------------------------------------------------------------------------
+
+### 39. Cria a conversa. Esperado: 201, Location e messageCount 0. Não chama
+# o LLM.
+# @name conversation
+POST {{baseUrl}}/v1/conversations
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
+
+### 40. Primeira pergunta. Esperado: a resposta de trample citando a 702.19,
+# e rewrittenQuestion null (sem histórico, nada a reescrever).
+POST {{baseUrl}}/v1/conversations/{{conversation.response.body.$.id}}/questions
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
+Content-Type: application/json
+
+{ "question": "como funciona trample?" }
+
+### 41. Continuação: "ela" é a criatura com trample. Esperado: rewrittenQuestion
+# falando de trample e de first strike juntos, e a resposta citando as duas
+# regras (702.19 e 702.7). O log mostra "Pergunta reescrita (caracteres: ...".
+POST {{baseUrl}}/v1/conversations/{{conversation.response.body.$.id}}/questions
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
+Content-Type: application/json
+
+{ "question": "e se ela também tiver first strike?" }
+
+### 42. A conversa inteira: as quatro mensagens, a reescrita na terceira e as
+# fontes em cada resposta.
+GET {{baseUrl}}/v1/conversations/{{conversation.response.body.$.id}}
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
+
+### 43. A mesma pergunta de continuação, avulsa (sem conversa), pra comparar:
+# sem o histórico, a busca não sabe de trample, e a resposta (se vier) fala
+# só de first strike.
+POST {{baseUrl}}/v1/questions
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
+Content-Type: application/json
+
+{ "question": "e se ela também tiver first strike?" }
+
+### 44. As conversas de quem pede, a mais recente primeiro, sem as mensagens.
+GET {{baseUrl}}/v1/conversations
+X-User-Id: {{user}}
+X-User-Groups: {{groups}}
+
+### 45. Outra pessoa tenta ler a conversa: 404, igual a um id que não existe.
+GET {{baseUrl}}/v1/conversations/{{conversation.response.body.$.id}}
+X-User-Id: edu
+X-User-Groups: todos

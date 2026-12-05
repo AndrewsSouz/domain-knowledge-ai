@@ -49,7 +49,7 @@ reescrita).
 
 Fim do bloco: a pergunta de continuação busca pela pergunta reescrita.
 
-- [ ] T301 `QuestionRewriter` e os prompts `rewrite-system.st` e
+- [x] T301 (8ddb7ce) `QuestionRewriter` e os prompts `rewrite-system.st` e
   `rewrite-user.st`; reescrita só com histórico; fake devolve a pergunta
   como veio; `UnreadableRewriteException` (`502`); `rewrittenQuestion` na
   resposta e na conversa; passo da reescrita no log (tempo, tokens,

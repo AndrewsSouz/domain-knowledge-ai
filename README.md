@@ -34,6 +34,10 @@ flowchart LR
    recuperados e o LLM responde só com base neles, citando as fontes.
    Entram só trechos de documentos que a pessoa pode ler: o filtro fica na
    busca, antes do LLM.
+4. **Conversa:** as perguntas e respostas ficam guardadas no MongoDB. A
+   pergunta de continuação ("e se ela também tiver first strike?") é
+   reescrita pelo LLM com as últimas mensagens antes da busca, e a resposta
+   leva o histórico no prompt.
 
 Detalhes em [docs/arquitetura.md](docs/arquitetura.md); decisões técnicas em
 [docs/adr/](docs/adr/).
@@ -41,8 +45,8 @@ Detalhes em [docs/arquitetura.md](docs/arquitetura.md); decisões técnicas em
 ## Stack
 
 Java 25 · Spring Boot 4.1 · Spring AI 2.0 · Spring Security · Gradle ·
-Apache Kafka 4 (KRaft) · PostgreSQL 18 + pgvector · storage S3 (RustFS
-local) · Flyway · Testcontainers · ArchUnit · Apache Tika · Gemini
+Apache Kafka 4 (KRaft) · PostgreSQL 18 + pgvector · MongoDB 8 · storage S3
+(RustFS local) · Flyway · Testcontainers · ArchUnit · Apache Tika · Gemini
 Embedding 2 · Gemini Flash ou Groq (`gpt-oss-120b`) como LLM
 
 ## Como rodar
@@ -51,7 +55,7 @@ Pré-requisitos: JDK 25 e Docker com Compose.
 
 ```bash
 cp .env.example .env          # opcional: sem .env valem os mesmos padrões
-docker compose up -d          # PostgreSQL, Kafka e storage S3
+docker compose up -d          # PostgreSQL, Kafka, storage S3 e MongoDB
 ./gradlew bootRun             # aplicação em http://localhost:8080
 ```
 
@@ -61,6 +65,7 @@ docker compose up -d          # PostgreSQL, Kafka e storage S3
 | Console do storage | http://localhost:9001/rustfs/console/ (usuário e senha: `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` do `.env`) |
 | PostgreSQL | `localhost:5432`, banco `dka` |
 | Kafka | `localhost:9092` |
+| MongoDB (conversas) | `localhost:27017`, banco `dka` (usuário e senha: `MONGODB_USER` / `MONGODB_PASSWORD` do `.env`) |
 
 **Chave do Gemini (opcional).** Os embeddings (vetores que representam o
 sentido de cada trecho) vêm do Gemini. Crie uma chave no
@@ -107,6 +112,9 @@ documentos enviados antes da 0.4.0 ficam no grupo `todos`.
 | `GET /v1/documents/{id}/chunks` | Trechos de um documento indexado, com as páginas. |
 | `POST /v1/search` | Busca semântica: os trechos mais parecidos com a pergunta, com o documento de origem e o score. |
 | `POST /v1/questions` | Pergunta respondida pelo LLM só com os trechos relevantes, citando as fontes (documento, páginas e trecho). |
+| `POST /v1/conversations` | Cria uma conversa de quem pede (`201`, sem chamar o LLM). |
+| `GET /v1/conversations` e `/v1/conversations/{id}` | As conversas da pessoa (sem as mensagens) e uma conversa com todas as mensagens; a de outra pessoa dá `404`. |
+| `POST /v1/conversations/{id}/questions` | Pergunta na conversa: com histórico, a pergunta é reescrita antes da busca, e a resposta traz também a `rewrittenQuestion`. As últimas 10 mensagens vão pro LLM; conversa parada por 30 dias é apagada. |
 
 Exemplo, com as regras completas indexadas e o Groq (resposta e trechos
 encurtados):
@@ -165,7 +173,8 @@ fora do ar; a terceira, a indexação de verdade, os trechos e a busca
 semântica; a quarta, a aplicação derrubada no meio de uma indexação; a
 quinta, as perguntas ao LLM; a sexta, quem lê o quê: um documento só pros
 organizadores de um torneio e a mesma pergunta feita por três pessoas de
-grupos diferentes.
+grupos diferentes; a sétima, uma conversa com pergunta de continuação,
+comparada com a mesma pergunta avulsa.
 
 O corpus da demo são as Comprehensive Rules de Magic: The Gathering
 (veja [docs/visao.md](docs/visao.md)). Baixe o PDF e o DOCX em
