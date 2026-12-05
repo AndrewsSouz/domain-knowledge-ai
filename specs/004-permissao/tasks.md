@@ -60,7 +60,7 @@ Fim do bloco: listagem, `GET` e trechos mostram só o que a pessoa lê.
 Fim do bloco: busca e pergunta só com trechos permitidos, com o top-k
 cheio mesmo usando o índice HNSW.
 
-- [ ] T401 `ChunkRepository.findSimilar` com o filtro de leitura e `set
+- [x] T401 (15e5770) `ChunkRepository.findSimilar` com o filtro de leitura e `set
   local hnsw.iterative_scan = strict_order` (conferir o `String[]` como
   `text[]` no `JdbcClient`). A5, com o `EXPLAIN` e o controle sem a busca
   iterativa. *O `Caller` no `RetrievalService` (`search`, `findRelevant`),

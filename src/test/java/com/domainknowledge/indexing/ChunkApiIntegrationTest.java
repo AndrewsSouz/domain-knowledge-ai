@@ -7,20 +7,16 @@ import com.domainknowledge.document.model.Document;
 import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.repository.DocumentRepository;
 import com.domainknowledge.document.service.DocumentLifecycle;
-import com.domainknowledge.indexing.model.NewChunk;
 import com.domainknowledge.indexing.repository.ChunkRepository;
-import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegration;
-import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
 import com.domainknowledge.support.ApiClient;
+import com.domainknowledge.support.ChunkFixtures;
 import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IngestionFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import java.io.IOException;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -111,14 +107,8 @@ class ChunkApiIntegrationTest {
      */
     @Test
     void documentNotIndexedListsNothing() {
-        Document document = lifecycle.register(DocumentFixtures.ownedBy(ApiClient.TEST_USER));
-        lifecycle.claimForProcessing(document.getId());
-        FakeEmbeddingIntegration fake = new FakeEmbeddingIntegration(768);
-        chunks.insertAll(List.of(NewChunk.builder()
-                .documentId(document.getId()).documentVersion(1).index(0).content("rascunho")
-                .embedding(fake.embed(List.of("rascunho"), EmbeddingPurpose.DOCUMENT).getFirst())
-                .embeddingModel(fake.model())
-                .build()), Instant.now());
+        Document document = ChunkFixtures.documentWithChunk(lifecycle, chunks,
+                DocumentFixtures.ownedBy(ApiClient.TEST_USER), "rascunho", DocumentStatus.PROCESSING);
 
         JsonNode body = get("/v1/documents/{id}/chunks", document.getId());
 

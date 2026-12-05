@@ -10,24 +10,20 @@ import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.repository.DocumentRepository;
 import com.domainknowledge.document.service.DocumentLifecycle;
 import com.domainknowledge.indexing.model.Chunk;
-import com.domainknowledge.indexing.model.NewChunk;
 import com.domainknowledge.indexing.repository.ChunkRepository;
 import com.domainknowledge.indexing.service.ChunkQueryService;
 import com.domainknowledge.infrastructure.ai.integration.FakeChatModel;
-import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegration;
-import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
 import com.domainknowledge.support.ApiClient;
+import com.domainknowledge.support.ChunkFixtures;
 import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IngestionFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import com.domainknowledge.support.ScriptedChatModel;
 import java.io.IOException;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -142,6 +138,33 @@ class QuestionApiIntegrationTest {
         assertThat(llm.prompts()).isEmpty();
     }
 
+    /**
+     * Spec 004, A4: dois documentos com o mesmo trecho, idêntico à pergunta.
+     * O da diretoria, que a Ana não lê, não chega ao prompt do LLM nem às
+     * fontes. Quem não lê nenhum recebe "não encontrei", sem chamar o LLM.
+     */
+    @Test
+    void chunksOfDocumentsTheCallerDoesNotReadNeverReachTheLlm() {
+        String content = "O bônus de fim de ano é de dois salários.";
+        Document readable = ChunkFixtures.documentWithChunk(lifecycle, chunks,
+                DocumentFixtures.ownedBy("carla", "rh"), content, DocumentStatus.INDEXED);
+        ChunkFixtures.documentWithChunk(lifecycle, chunks,
+                DocumentFixtures.ownedBy("carla", "diretoria"), content, DocumentStatus.INDEXED);
+
+        JsonNode ana = JSON.readTree(ask(ApiClient.as(port, "ana", "rh"), Map.of("question", content)).getBody());
+
+        assertThat(ana.get("answered").asBoolean()).isTrue();
+        assertThat(ana.get("sources").size()).isEqualTo(1);
+        assertThat(ana.get("sources").get(0).get("documentId").asString()).isEqualTo(readable.getId().toString());
+        assertThat(llm.prompts()).hasSize(1);
+        assertThat(llm.prompts().getFirst().getUserMessage().getText()).contains("[1]").doesNotContain("[2]");
+
+        JsonNode dani = JSON.readTree(ask(ApiClient.as(port, "dani"), Map.of("question", content)).getBody());
+
+        assertThat(dani.get("answered").asBoolean()).isFalse();
+        assertThat(llm.prompts()).hasSize(1);
+    }
+
     /** A4 passando pela aplicação inteira: {@code topK} acima do máximo → 400. */
     @Test
     void topKAboveTheMaximumAnswers400() {
@@ -164,21 +187,21 @@ class QuestionApiIntegrationTest {
         return id;
     }
 
-    /** Documento ainda processando, com um trecho já gravado (inserido à mão). */
+    /**
+     * Documento ainda processando, com um trecho já gravado (inserido à mão),
+     * da pessoa padrão: fica de fora pelo status, não pela permissão.
+     */
     private UUID processingDocumentWithChunk(String content) {
-        Document document = lifecycle.register(DocumentFixtures.newDocument());
-        lifecycle.claimForProcessing(document.getId());
-        FakeEmbeddingIntegration fake = new FakeEmbeddingIntegration(768);
-        chunks.insertAll(List.of(NewChunk.builder()
-                .documentId(document.getId()).documentVersion(1).index(0).content(content)
-                .embedding(fake.embed(List.of(content), EmbeddingPurpose.DOCUMENT).getFirst())
-                .embeddingModel(fake.model())
-                .build()), Instant.now());
-        return document.getId();
+        return ChunkFixtures.documentWithChunk(lifecycle, chunks, DocumentFixtures.ownedBy(ApiClient.TEST_USER),
+                content, DocumentStatus.PROCESSING).getId();
     }
 
     private ResponseEntity<String> ask(Map<String, Object> body) {
-        return http.post().uri("/v1/questions").contentType(MediaType.APPLICATION_JSON)
+        return ask(http, body);
+    }
+
+    private static ResponseEntity<String> ask(RestClient client, Map<String, Object> body) {
+        return client.post().uri("/v1/questions").contentType(MediaType.APPLICATION_JSON)
                 .body(JSON.writeValueAsString(body))
                 .retrieve().toEntity(String.class);
     }

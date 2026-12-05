@@ -3,6 +3,7 @@ package com.domainknowledge.chat.controller;
 import static com.domainknowledge.support.IngestionFixtures.TEST_CALLER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -15,9 +16,12 @@ import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedExcepti
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatUnavailableException;
 import com.domainknowledge.retrieval.exception.InvalidSearchException;
+import com.domainknowledge.shared.model.Caller;
+import com.domainknowledge.support.ApiClient;
 import com.domainknowledge.support.WebMvcGatewayIdentity;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +48,8 @@ class QuestionControllerTest {
     @Test
     void returnsTheAnswerWithTheSources() {
         UUID documentId = UUID.randomUUID();
-        when(questions.answer(QuestionRequest.builder().question("como funciona trample?").topK(5).build(), TEST_CALLER))
+        QuestionRequest request = QuestionRequest.builder().question("como funciona trample?").topK(5).build();
+        when(questions.answer(request, TEST_CALLER))
                 .thenReturn(QuestionResult.builder().answered(true).answer("Trample permite... [1]")
                         .sources(List.of(AnswerSource.builder()
                                 .number(1).documentId(documentId).documentTitle("Regras 702").chunkIndex(9)
@@ -64,6 +69,23 @@ class QuestionControllerTest {
         assertThat(result).bodyJson().extractingPath("$.sources[0].pageStart").isEqualTo(7);
         assertThat(result).bodyJson().extractingPath("$.sources[0].score").isEqualTo(0.83);
         assertThat(result).bodyJson().extractingPath("$.sources[0].content").isEqualTo("702.19. Trample");
+    }
+
+    /** Spec 004, RF4: a pessoa dos cabeçalhos chega à pergunta, com os grupos normalizados. */
+    @Test
+    void asksAsWhoIsAsking() {
+        Caller ana = Caller.builder().id("ana").groups(Set.of("rh")).build();
+        QuestionRequest request = QuestionRequest.builder().question("qual o bônus?").build();
+        when(questions.answer(request, ana)).thenReturn(QuestionResult.notFound());
+
+        MvcTestResult result = mvc.post().uri("/v1/questions").contentType(MediaType.APPLICATION_JSON)
+                .header(ApiClient.USER_HEADER, "ana").header(ApiClient.GROUPS_HEADER, " RH ")
+                .content("""
+                        {"question": "qual o bônus?"}""")
+                .exchange();
+
+        assertThat(result).hasStatusOk();
+        verify(questions).answer(request, ana);
     }
 
     @Test

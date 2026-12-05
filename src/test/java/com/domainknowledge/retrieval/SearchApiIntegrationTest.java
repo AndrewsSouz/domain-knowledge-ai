@@ -9,21 +9,17 @@ import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.repository.DocumentRepository;
 import com.domainknowledge.document.service.DocumentLifecycle;
 import com.domainknowledge.indexing.model.Chunk;
-import com.domainknowledge.indexing.model.NewChunk;
 import com.domainknowledge.indexing.repository.ChunkRepository;
 import com.domainknowledge.indexing.service.ChunkQueryService;
-import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegration;
-import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
 import com.domainknowledge.support.ApiClient;
+import com.domainknowledge.support.ChunkFixtures;
 import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IngestionFixtures;
 import com.domainknowledge.support.IntegrationTest;
 import java.io.IOException;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * {@code POST /v1/search} pelo HTTP de verdade (spec 002, A12). Com o
  * embedding fake, só texto idêntico fica perto: a pergunta igual ao texto de
- * um trecho acha esse trecho com score 1.
+ * um trecho acha esse trecho com score 1. E só entre os documentos que a
+ * pessoa lê (spec 004, A4).
  */
 @IntegrationTest
 class SearchApiIntegrationTest {
@@ -113,6 +110,28 @@ class SearchApiIntegrationTest {
         assertThat(JSON.readTree(response.getBody()).get("results").size()).isZero();
     }
 
+    /**
+     * Spec 004, A4: dois documentos com o mesmo trecho, idêntico à pergunta.
+     * A Ana só lê o do RH: o da diretoria não aparece, nem com score 1. Quem
+     * não lê nenhum recebe a lista vazia.
+     */
+    @Test
+    void chunksOfDocumentsTheCallerDoesNotReadNeverAppear() {
+        String content = "O bônus de fim de ano é de dois salários.";
+        Document readable = ChunkFixtures.documentWithChunk(lifecycle, chunks,
+                DocumentFixtures.ownedBy("carla", "rh"), content, DocumentStatus.INDEXED);
+        ChunkFixtures.documentWithChunk(lifecycle, chunks,
+                DocumentFixtures.ownedBy("carla", "diretoria"), content, DocumentStatus.INDEXED);
+
+        ResponseEntity<String> ana = search(ApiClient.as(port, "ana", "rh"), Map.of("query", content));
+        ResponseEntity<String> dani = search(ApiClient.as(port, "dani"), Map.of("query", content));
+
+        JsonNode results = JSON.readTree(ana.getBody()).get("results");
+        assertThat(results.size()).isEqualTo(1);
+        assertThat(results.get(0).get("documentId").asString()).isEqualTo(readable.getId().toString());
+        assertThat(JSON.readTree(dani.getBody()).get("results").size()).isZero();
+    }
+
     /** A12: {@code query} vazia → {@code 400}; {@code topK} acima do máximo → {@code 400} com o limite. */
     @Test
     void invalidRequestsAnswer400() {
@@ -124,21 +143,21 @@ class SearchApiIntegrationTest {
                 .isEqualTo("O topK deve ficar entre 1 e 20");
     }
 
-    /** Documento ainda processando, com um trecho já gravado (inserido à mão). */
+    /**
+     * Documento ainda processando, com um trecho já gravado (inserido à mão),
+     * da pessoa padrão: fica de fora pelo status, não pela permissão.
+     */
     private UUID processingDocumentWithChunk(String content) {
-        Document document = lifecycle.register(DocumentFixtures.newDocument());
-        lifecycle.claimForProcessing(document.getId());
-        FakeEmbeddingIntegration fake = new FakeEmbeddingIntegration(768);
-        chunks.insertAll(List.of(NewChunk.builder()
-                .documentId(document.getId()).documentVersion(1).index(0).content(content)
-                .embedding(fake.embed(List.of(content), EmbeddingPurpose.DOCUMENT).getFirst())
-                .embeddingModel(fake.model())
-                .build()), Instant.now());
-        return document.getId();
+        return ChunkFixtures.documentWithChunk(lifecycle, chunks, DocumentFixtures.ownedBy(ApiClient.TEST_USER),
+                content, DocumentStatus.PROCESSING).getId();
     }
 
     private ResponseEntity<String> search(Map<String, Object> body) {
-        return http.post().uri("/v1/search").contentType(MediaType.APPLICATION_JSON)
+        return search(http, body);
+    }
+
+    private static ResponseEntity<String> search(RestClient client, Map<String, Object> body) {
+        return client.post().uri("/v1/search").contentType(MediaType.APPLICATION_JSON)
                 .body(JSON.writeValueAsString(body))
                 .retrieve().toEntity(String.class);
     }

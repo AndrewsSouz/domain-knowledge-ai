@@ -3,17 +3,14 @@ package com.domainknowledge.document;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.domainknowledge.document.model.Document;
-import com.domainknowledge.document.model.NewDocument;
+import com.domainknowledge.document.model.DocumentStatus;
 import com.domainknowledge.document.repository.DocumentRepository;
 import com.domainknowledge.document.service.DocumentLifecycle;
-import com.domainknowledge.indexing.model.NewChunk;
 import com.domainknowledge.indexing.repository.ChunkRepository;
-import com.domainknowledge.infrastructure.ai.integration.FakeEmbeddingIntegration;
-import com.domainknowledge.infrastructure.ai.model.EmbeddingPurpose;
 import com.domainknowledge.support.ApiClient;
+import com.domainknowledge.support.ChunkFixtures;
 import com.domainknowledge.support.DocumentFixtures;
 import com.domainknowledge.support.IntegrationTest;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -63,8 +60,10 @@ class ReadPermissionIntegrationTest {
         ana = ApiClient.as(port, "ana", "rh");
         bia = ApiClient.as(port, "bia", "financeiro");
         // A Ana manda a folha pro RH; o orçamento é da Carla, pro financeiro.
-        payroll = indexed(DocumentFixtures.ownedBy("ana", "rh"), "folha de pagamento");
-        budget = indexed(DocumentFixtures.ownedBy("carla", "financeiro"), "orçamento do ano");
+        payroll = ChunkFixtures.documentWithChunk(lifecycle, chunks, DocumentFixtures.ownedBy("ana", "rh"),
+                "folha de pagamento", DocumentStatus.INDEXED);
+        budget = ChunkFixtures.documentWithChunk(lifecycle, chunks, DocumentFixtures.ownedBy("carla", "financeiro"),
+                "orçamento do ano", DocumentStatus.INDEXED);
     }
 
     @Test
@@ -107,19 +106,5 @@ class ReadPermissionIntegrationTest {
         ResponseEntity<String> response = request.retrieve().toEntity(String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         return JSON.readTree(response.getBody());
-    }
-
-    /** Documento já {@code INDEXED}, com um trecho, sem passar pelo Kafka. */
-    private Document indexed(NewDocument data, String content) {
-        Document document = lifecycle.register(data);
-        lifecycle.claimForProcessing(document.getId());
-        FakeEmbeddingIntegration fake = new FakeEmbeddingIntegration(768);
-        chunks.insertAll(List.of(NewChunk.builder()
-                .documentId(document.getId()).documentVersion(1).index(0).content(content)
-                .embedding(fake.embed(List.of(content), EmbeddingPurpose.DOCUMENT).getFirst())
-                .embeddingModel(fake.model())
-                .build()), Instant.now());
-        lifecycle.markIndexed(document.getId());
-        return document;
     }
 }

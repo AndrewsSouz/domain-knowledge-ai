@@ -3,6 +3,7 @@ package com.domainknowledge.retrieval.controller;
 import static com.domainknowledge.support.IngestionFixtures.TEST_CALLER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -14,9 +15,12 @@ import com.domainknowledge.retrieval.exception.InvalidSearchException;
 import com.domainknowledge.retrieval.model.SearchRequest;
 import com.domainknowledge.retrieval.model.SearchResult;
 import com.domainknowledge.retrieval.service.RetrievalService;
+import com.domainknowledge.shared.model.Caller;
+import com.domainknowledge.support.ApiClient;
 import com.domainknowledge.support.WebMvcGatewayIdentity;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +63,23 @@ class SearchControllerTest {
         assertThat(result).bodyJson().extractingPath("$.results[0].chunkIndex").isEqualTo(9);
         assertThat(result).bodyJson().extractingPath("$.results[0].pageStart").isEqualTo(7);
         assertThat(result).bodyJson().extractingPath("$.results[0].score").isEqualTo(0.83);
+    }
+
+    /** Spec 004, RF4: a pessoa dos cabeçalhos chega à busca, com os grupos normalizados. */
+    @Test
+    void searchesAsWhoIsAsking() {
+        Caller ana = Caller.builder().id("ana").groups(Set.of("rh")).build();
+        when(search.search(SearchRequest.builder().query("bônus").build(), ana))
+                .thenReturn(SearchResult.builder().results(List.of()).build());
+
+        MvcTestResult result = mvc.post().uri("/v1/search").contentType(MediaType.APPLICATION_JSON)
+                .header(ApiClient.USER_HEADER, "ana").header(ApiClient.GROUPS_HEADER, " RH ")
+                .content("""
+                        {"query": "bônus"}""")
+                .exchange();
+
+        assertThat(result).hasStatusOk();
+        verify(search).search(SearchRequest.builder().query("bônus").build(), ana);
     }
 
     @Test

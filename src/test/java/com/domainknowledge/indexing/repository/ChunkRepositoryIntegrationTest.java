@@ -231,6 +231,11 @@ class ChunkRepositoryIntegrationTest {
             rows.add(chunk(small, i, arc(0.6 + 0.05 * i)));   // depois de todos os do grande
         }
         chunks.insertAll(rows, NOW);
+        // O grafo do HNSW guarda, até o vacuum, os trechos que os outros testes
+        // apagaram, e eles mudam o caminho da busca: com ef_search 10 e sem a
+        // busca iterativa, o resultado do controle deixaria de ser previsível.
+        // Reconstruído, o índice tem só os trechos deste teste.
+        jdbc.sql("reindex index idx_chunk_embedding").update();
         Caller bia = caller("bia", "rh");
 
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
@@ -244,11 +249,14 @@ class ChunkRepositoryIntegrationTest {
             jdbc.sql("set local hnsw.iterative_scan = off").update();
             List<UUID> control = similarQuery(ChunkRepository.FIND_SIMILAR_SQL, bia)
                     .query((rs, row) -> rs.getObject("document_id", UUID.class)).list();
+            String controlPlan = String.join("\n", similarQuery("explain " + ChunkRepository.FIND_SIMILAR_SQL, bia)
+                    .query(String.class).list());
 
             assertThat(found).extracting(SimilarChunk::documentId).containsOnly(small.getId());
             assertThat(found).extracting(SimilarChunk::chunkIndex).containsExactly(0, 1, 2);
             assertThat(plan).contains("Index Scan using idx_chunk_embedding");
-            assertThat(control).hasSizeLessThan(3);
+            assertThat(controlPlan).contains("Index Scan using idx_chunk_embedding");
+            assertThat(control).as(controlPlan.replaceAll("\\[[^]]*]", "[...]")).hasSizeLessThan(3);
         });
     }
 
