@@ -25,7 +25,7 @@ import org.springframework.stereotype.Repository;
  * ({@code [0.1,0.2,...]}) convertido no próprio SQL.
  *
  * <p>Só o pacote {@code indexing} usa (ADR 0002); a busca do pacote
- * {@code query} passa pelo serviço.
+ * {@code retrieval} passa pelo serviço.
  */
 @Repository
 @RequiredArgsConstructor

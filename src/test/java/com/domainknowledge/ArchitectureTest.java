@@ -38,7 +38,7 @@ class ArchitectureTest {
             .that().resideOutsideOfPackage("com.domainknowledge")
             .should().resideInAnyPackage(Stream.of(ROLES)
                     .flatMap(role -> Stream.of(
-                            "com.domainknowledge.[document|ingestion|indexing|query|shared]." + role,
+                            "com.domainknowledge.[document|ingestion|indexing|retrieval|chat|shared]." + role,
                             "com.domainknowledge.infrastructure.*." + role))
                     .toArray(String[]::new))
             .because("o pacote diz o papel da classe (tabela no docs/sdd.md)");
@@ -76,6 +76,31 @@ class ArchitectureTest {
                     "org.springframework.ai.vertexai..")
             .because("trocar o provedor do LLM é dependência e propriedades, sem mexer no domínio (ADR 0009)");
 
+    /** ADR 0010: a recuperação não sabe que existe LLM. */
+    @ArchTest
+    static final ArchRule retrievalDoesNotKnowChat = noClasses()
+            .that().resideInAPackage("com.domainknowledge.retrieval..")
+            .should().dependOnClassesThat().resideInAPackage("com.domainknowledge.chat..")
+            .because("a recuperação vale sozinha (/v1/search); a resposta pelo LLM é que depende dela (ADR 0010)");
+
+    /** ADR 0010: o LLM só aparece no chat e na infraestrutura que o configura. */
+    @ArchTest
+    static final ArchRule chatClientOnlyInChat = noClasses()
+            .that().resideOutsideOfPackages("com.domainknowledge.chat..", "com.domainknowledge.infrastructure.ai..")
+            .should().dependOnClassesThat().resideInAPackage("org.springframework.ai.chat..")
+            .because("só a resposta usa o LLM; a recuperação e o resto não (ADR 0010)");
+
+    /** ADR 0010: os trechos chegam ao chat pela recuperação, já filtrados pelo limiar. */
+    @ArchTest
+    static final ArchRule chatGetsChunksOnlyThroughRetrieval = noClasses()
+            .that().resideInAPackage("com.domainknowledge.chat..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                    "com.domainknowledge.indexing.service..",
+                    "com.domainknowledge.indexing.repository..",
+                    "com.domainknowledge.infrastructure.ai.service..",
+                    "com.domainknowledge.infrastructure.ai.integration..")
+            .because("quem busca e decide o que é relevante é o retrieval (ADR 0010)");
+
     @ArchTest
     static final ArchRule s3SdkOnlyInStorage = noClasses()
             .that().resideOutsideOfPackage("..infrastructure.storage..")
@@ -95,7 +120,8 @@ class ArchitectureTest {
                     "com.domainknowledge.document..",
                     "com.domainknowledge.ingestion..",
                     "com.domainknowledge.indexing..",
-                    "com.domainknowledge.query..")
+                    "com.domainknowledge.retrieval..",
+                    "com.domainknowledge.chat..")
             .because("infrastructure fala com sistemas externos; quem usa é o domínio, nunca o contrário");
 
     @ArchTest
@@ -119,7 +145,7 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule domainsWithoutCycles = slices()
-            .matching("com.domainknowledge.(document|ingestion|indexing|query)..")
+            .matching("com.domainknowledge.(document|ingestion|indexing|retrieval|chat)..")
             .should().beFreeOfCycles()
             .because("domínio que depende de outro em círculo deixa de poder mudar sozinho");
 }

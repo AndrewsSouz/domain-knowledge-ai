@@ -30,8 +30,8 @@ Regras que guiam o desenho:
   `ChatClient` do Spring AI, que já é a abstração portável (ADR 0009).
   Trocar de provedor não mexe na regra. O Kafka fica atrás de adaptadores
   finos (`IngestionProducer`, `IngestionConsumer`), sem interface.
-- No código, os domínios (`document`, `ingestion`, `indexing`, `query`) ficam
-  no primeiro nível dos pacotes, e os clientes de sistemas externos (S3,
+- No código, os domínios (`document`, `ingestion`, `indexing`, `retrieval`,
+  `chat`) ficam no primeiro nível dos pacotes, e os clientes de sistemas externos (S3,
   provedor de IA) em `infrastructure/` (ADR 0002; tabela de papéis no
   `docs/sdd.md`).
 
@@ -102,18 +102,21 @@ sequenceDiagram
 flowchart LR
     client([Cliente]) -->|"POST /v1/questions"| qc[QuestionController]
     qc --> qa[QuestionAnsweringService]
-    qa -->|"1. embed pergunta"| emb[EmbeddingService]
-    qa -->|"2. top-k trechos<br/>(+ filtro de permissão, fatia 4)"| vdb[ChunkQueryService]
+    qa -->|"1. trechos relevantes"| ret["RetrievalService<br/>(aplica o limiar)"]
+    ret -->|"embed pergunta"| emb[EmbeddingService]
+    ret -->|"top-k<br/>(+ filtro de permissão, fatia 4)"| vdb[ChunkQueryService]
     vdb --> pgv[("PostgreSQL + pgvector")]
-    qa -->|"3. monta prompt<br/>só com os trechos"| pb[PromptBuilder]
-    qa -->|"4. gera resposta"| chat[ChatClient]
+    qa -->|"2. monta prompt<br/>só com os trechos"| pb[PromptBuilder]
+    qa -->|"3. gera resposta"| chat[ChatClient]
     chat --> adv[ProviderErrorAdvisor]
     adv --> llm[("LLM<br/>Gemini ou Groq")]
-    qa -->|"5. resposta + fontes"| client
+    qa -->|"4. resposta + fontes"| client
 ```
 
-Os passos 1 e 2 já existem na fatia 2 como busca semântica sem LLM
-(`POST /v1/search`); a fatia 3 acrescenta o prompt e o LLM.
+A recuperação (passo 1) é o domínio `retrieval`, que já existia na fatia 2
+como busca semântica sem LLM (`POST /v1/search`); o prompt e o LLM ficam
+no domínio `chat`, que pede os trechos ao `retrieval` e não sabe como
+foram achados (ADR 0010).
 
 Sem trecho acima do limiar de similaridade, a resposta é "não encontrei isso
 nos documentos", sem chamar o LLM. Isso evita resposta inventada e economiza

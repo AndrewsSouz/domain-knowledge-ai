@@ -237,7 +237,7 @@ Content-Type: application/json
 
 { "query": "criatura que causa dano primeiro em combate", "topK": 3 }
 
-### 21. Sem topK: valem os 5 do padrão (search.default-top-k).
+### 21. Sem topK: valem os 5 do padrão (retrieval.default-top-k).
 POST {{baseUrl}}/v1/search
 Content-Type: application/json
 
@@ -292,7 +292,7 @@ Content-Type: application/json
 #
 # Cota: o Groq dá 1.000 perguntas por dia e 8 mil tokens por minuto (umas 2
 # perguntas por minuto); o Gemini Flash, 20 por dia. Só gasta a pergunta que
-# tem trecho acima do limiar (question.similarity-threshold); as sem relação
+# tem trecho acima do limiar (retrieval.similarity-threshold); as sem relação
 # respondem "não encontrei" sem chamar o LLM (o log diz "LLM não chamado").
 # Em pico de uso, o provedor pode demorar mais que o timeout (ai.chat.timeout,
 # 30 s) e a resposta é 503.

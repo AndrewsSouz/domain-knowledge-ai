@@ -147,8 +147,8 @@ calado.
   resposta. **O texto da pergunta não vai pro log** (pode ter informação
   interna da empresa); vai o tamanho.
 - **RNF6** Trocar o provedor do LLM é trocar a dependência e as
-  propriedades, sem mexer no domínio `query`. O que é de um provedor só
-  fica em `infrastructure/ai`: em especial a leitura do erro de limite (o
+  propriedades, sem mexer nos domínios `retrieval` e `chat` (ADR 0010). O
+  que é de um provedor só fica em `infrastructure/ai`: em especial a leitura do erro de limite (o
   Gemini manda o tempo de espera e qual cota estourou no corpo; outros, no
   header `Retry-After` ou em nada). Um tradutor genérico, pelo status HTTP
   e pelo `Retry-After`, atende provedor sem tradutor próprio, com menos

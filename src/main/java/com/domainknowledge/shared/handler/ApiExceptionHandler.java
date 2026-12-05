@@ -1,5 +1,6 @@
 package com.domainknowledge.shared.handler;
 
+import com.domainknowledge.chat.exception.UnreadableAnswerException;
 import com.domainknowledge.document.exception.DocumentNotFoundException;
 import com.domainknowledge.infrastructure.ai.exception.ChatQuotaExhaustedException;
 import com.domainknowledge.infrastructure.ai.exception.ChatRateLimitedException;
@@ -11,8 +12,7 @@ import com.domainknowledge.infrastructure.storage.exception.StorageException;
 import com.domainknowledge.ingestion.exception.EmptyFileException;
 import com.domainknowledge.ingestion.exception.EventPublishException;
 import com.domainknowledge.ingestion.exception.UnsupportedDocumentTypeException;
-import com.domainknowledge.query.exception.InvalidSearchException;
-import com.domainknowledge.query.exception.UnreadableAnswerException;
+import com.domainknowledge.retrieval.exception.InvalidSearchException;
 import java.time.Duration;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;

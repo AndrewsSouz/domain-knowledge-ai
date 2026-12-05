@@ -47,6 +47,11 @@ Fatia 3: consulta RAG, a pergunta respondida pelo LLM com as fontes
 ### Alterado
 
 - Spring Boot 4.1.3 (o Spring AI 2.0.3 é compilado contra ele).
+- Domínio `query` dividido em `retrieval` (busca, top-k e limiar, sem LLM)
+  e `chat` (prompt, LLM e citações), com as regras no `ArchitectureTest`
+  (ADR 0010). As propriedades `search.default-top-k`, `search.max-top-k` e
+  `question.similarity-threshold` viram `retrieval.default-top-k`,
+  `retrieval.max-top-k` e `retrieval.similarity-threshold`.
 - Pacotes por papel revistos: o tratamento de erro HTTP sai de
   `shared.controller` pra `shared.handler`; o advisor e os tradutores de
   erro do LLM ganham `advisor` e `translator`; dublês e fixtures de teste

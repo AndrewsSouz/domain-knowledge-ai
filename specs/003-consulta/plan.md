@@ -60,9 +60,15 @@ na T001.
 
 ## 3. Pacotes e classes novas
 
+Com o ADR 0010, a busca da fatia 2 e a resposta pelo LLM ficam em domínios
+separados: `retrieval` (sem LLM) e `chat`.
+
 ```
-query/
-  config/QuestionProperties          limiar (question.similarity-threshold)
+retrieval/                           (a busca da fatia 2, que era query/)
+  config/RetrievalProperties         top-k padrão e máximo, limiar (retrieval.*)
+  service/RetrievalService           search (top-k cru) e findRelevant (acima do limiar)
+  model/RelevantChunks               os relevantes + o que o log da pergunta mostra
+chat/
   controller/QuestionController      POST /v1/questions
   exception/UnreadableAnswerException resposta do LLM fora do formato (502)
   model/QuestionRequest              question + topK (mesmas regras da busca)
@@ -91,41 +97,44 @@ src/main/resources/prompts/
   answer-user.st                     pergunta + trechos numerados
 ```
 
-O domínio `query` fala com o `ChatClient` (Spring AI, portável) e nunca com
+O domínio `chat` fala com o `ChatClient` (Spring AI, portável) e nunca com
 classe de provedor (RNF6, conferido pelo A8). Tudo que é do Google ou da
-OpenAI fica em `infrastructure/ai`.
+OpenAI fica em `infrastructure/ai`. O `retrieval` não usa o `ChatClient` e
+não conhece o `chat`; o `chat` recebe os trechos só pelo `retrieval`
+(regras do ADR 0010 no `ArchitectureTest`).
 
 ## 4. Fluxo de uma pergunta (`QuestionAnsweringService`)
 
-1. Resolve o `topK` com a mesma regra da busca (`SemanticSearchService`
-   ganha um `resolveTopK` público, usado pelos dois).
-2. Embedding da pergunta (`EmbeddingService.embedQuery`) e busca
-   (`ChunkQueryService.findSimilar`), cada um cronometrado (RNF5). Erro do
-   embedding sai como na busca (`503`).
-3. Filtro do limiar (§5). Nenhum trecho passou → `QuestionResult` com
+1. `RetrievalService.findRelevant(question, topK)`: resolve o `topK` com a
+   mesma regra da busca, faz o embedding da pergunta e a busca, cada um
+   cronometrado (RNF5), e aplica o limiar (§5). Erro do embedding sai como
+   na busca (`503`).
+2. Nenhum trecho passou do limiar → `QuestionResult` com
    `answered=false`, a mensagem fixa e fontes vazias. **O LLM não é
    chamado** (RF4).
-4. `PromptBuilder` monta a mensagem com os trechos numerados a partir de 1
+3. `PromptBuilder` monta a mensagem com os trechos numerados a partir de 1
    (§6.3).
-5. `chatClient.prompt().system(...).user(...).advisors(ENABLE_NATIVE_STRUCTURED_OUTPUT).call().responseEntity(LlmAnswer.class)`.
-6. Resposta vazia ou JSON inválido → `UnreadableAnswerException` (`502`).
-   `answered=false` vindo do LLM → mesmo resultado do passo 3 (RF6).
-7. Citações → fontes: só os números entre 1 e o total enviado, sem
+4. `chatClient.prompt().system(...).user(...).advisors(ENABLE_NATIVE_STRUCTURED_OUTPUT).call().responseEntity(...)`,
+   com o `PortableOutputConverter` do `LlmAnswer` (§6.4).
+5. Resposta vazia ou JSON inválido → `UnreadableAnswerException` (`502`).
+   `answered=false` vindo do LLM → mesmo resultado do passo 2 (RF6).
+6. Citações → fontes: só os números entre 1 e o total enviado, sem
    repetição, na ordem em que o LLM citou. Número inválido é descartado e
    logado como aviso. LLM que respondeu sem citar nada → `answered=true`
    com fontes vazias e um aviso no log (não é erro do cliente).
-8. Log de uma linha (RNF5): tamanho da pergunta, trechos acima do limiar
+7. Log de uma linha (RNF5): tamanho da pergunta, trechos acima do limiar
    (`3/5`), melhor score, tokens de entrada e saída (do `Usage` do
    `ChatResponse`), tempo de embedding, busca e LLM, e se houve resposta.
    O texto da pergunta não entra.
 
 ## 5. Limiar (RF3)
 
-`question.similarity-threshold: 0.65` (começou em 0,60; calibrado na D2,
+`retrieval.similarity-threshold: 0.65` (começou em 0,60; calibrado na D2,
 §12), comparado com `>=` ao score da
 busca (similaridade de cosseno, `1 - distância`). Validado entre 0 e 1 no
-`QuestionProperties`. O filtro é uma linha no serviço; o teste unitário do
-serviço cobre o caso na borda.
+`RetrievalProperties`. O filtro fica no `RetrievalService.findRelevant`;
+o teste unitário dele cobre o caso na borda. O `/v1/search` continua sem o
+limiar: mostra o top-k inteiro, com o score de cada trecho.
 
 ## 6. LLM
 
@@ -405,7 +414,9 @@ ai:
     max-rate-limit-wait: 5s
     default-retry-after: 60s
 
-question:
+retrieval:
+  default-top-k: 5
+  max-top-k: 20
   similarity-threshold: 0.65
 ```
 

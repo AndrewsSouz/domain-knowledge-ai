@@ -36,8 +36,9 @@ direto, refazendo a recuperação em vez de pedi-la.
 - Regras no `ArchitectureTest`:
   - `retrieval` não depende de `chat`;
   - só `chat` e `infrastructure/ai` usam o `ChatClient` do Spring AI;
-  - `chat` chega aos trechos só pelo `retrieval`, nunca pelo embedding nem
-    pelo domínio `indexing` direto.
+  - `chat` chega aos trechos só pelo `retrieval`: não usa o serviço de
+    embedding nem os serviços e repositórios do `indexing` (o record do
+    trecho, `SimilarChunk`, é só dado e passa de um domínio pro outro).
 - As propriedades acompanham o domínio: `search.default-top-k`,
   `search.max-top-k` e `question.similarity-threshold` viram
   `retrieval.default-top-k`, `retrieval.max-top-k` e

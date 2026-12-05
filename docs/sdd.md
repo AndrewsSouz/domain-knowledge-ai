@@ -40,20 +40,20 @@ Cada spec separa dois tipos:
 ## Pacotes
 
 Pacote base `com.domainknowledge`. No primeiro nível ficam os **domínios**
-(`document`, `ingestion`, `indexing`, `query`), organizados por conceito de
+(`document`, `ingestion`, `indexing`, `retrieval`, `chat`), organizados por conceito de
 negócio, e o `shared`, com o que é de todos. O que fala com sistema externo
 fica em `infrastructure/<sistema>` (`storage`, `kafka`, `ai`). Dentro de
 cada um, um subpacote por papel da classe, criado quando aparece a primeira:
 
 | Subpacote | O que vai | Exemplo |
 | --- | --- | --- |
-| `model` | entidades, enums e records de dados, inclusive os DTOs da API | `document.model.Document`, `query.model.SearchRequest` |
+| `model` | entidades, enums e records de dados, inclusive os DTOs da API | `document.model.Document`, `retrieval.model.SearchRequest` |
 | `exception` | exceções | `document.exception.DocumentNotFoundException` |
 | `repository` | acesso ao banco | `indexing.repository.ChunkRepository` |
 | `service` | regras, orquestração e interfaces que o resto da aplicação usa | `document.service.DocumentLifecycle`, `infrastructure.storage.service.ObjectStorage` |
 | `integration` | clientes de sistemas externos e os fakes deles | `infrastructure.ai.integration.GeminiEmbeddingIntegration` |
 | `messaging` | producer e consumer do Kafka de um domínio | `ingestion.messaging.IngestionProducer` |
-| `controller` | endpoints HTTP, só eles | `query.controller.SearchController` |
+| `controller` | endpoints HTTP, só eles | `retrieval.controller.SearchController` |
 | `handler` | tratamento transversal de requisição (erro → resposta HTTP) | `shared.handler.ApiExceptionHandler` |
 | `advisor` | advisors do `ChatClient` (interceptores do Spring AI) | `infrastructure.ai.advisor.ProviderErrorAdvisor` |
 | `translator` | tradução do erro de um provedor pra exceção da aplicação | `infrastructure.ai.translator.GeminiChatErrorTranslator` |
@@ -63,7 +63,7 @@ cada um, um subpacote por papel da classe, criado quando aparece a primeira:
 
 Nos testes, os pacotes espelham os de produção e só têm testes. Teste de
 ponta a ponta de um domínio fica na raiz dele
-(`query.SearchApiIntegrationTest`); teste que cruza tudo, na raiz
+(`retrieval.SearchApiIntegrationTest`); teste que cruza tudo, na raiz
 (`ObservabilityIntegrationTest`). Dublês, fixtures e configuração de teste
 ficam em `support/`.
 
