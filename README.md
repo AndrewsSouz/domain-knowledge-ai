@@ -9,7 +9,8 @@ a resposta **com as fontes**.
 > indexação e busca semântica (0.2.0), consulta com LLM e fontes (0.3.0),
 > permissão na recuperação (0.4.0), conversa (0.5.0) e resiliência da
 > indexação (0.6.0). A fatia 7, acabamento, sai em blocos rumo à 1.0.0: a
-> revisão do código está na 0.7.0. Veja o [roadmap](docs/roadmap.md).
+> revisão do código está na 0.7.0, e as métricas e os traces, na 0.8.0.
+> Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 
@@ -51,7 +52,8 @@ Detalhes em [docs/arquitetura.md](docs/arquitetura.md); decisões técnicas em
 Java 25 · Spring Boot 4.1 · Spring AI 2.0 · Spring Security · Gradle ·
 Apache Kafka 4 (KRaft) · PostgreSQL 18 + pgvector · MongoDB 8 · storage S3
 (RustFS local) · Flyway · Testcontainers · ArchUnit · Apache Tika · Gemini
-Embedding 2 · Gemini Flash ou Groq (`gpt-oss-120b`) como LLM
+Embedding 2 · Gemini Flash ou Groq (`gpt-oss-120b`) como LLM · Micrometer
+e OpenTelemetry · Prometheus, Grafana e Jaeger (perfil opcional)
 
 ## Como rodar
 

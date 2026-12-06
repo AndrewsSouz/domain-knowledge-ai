@@ -266,3 +266,77 @@ mensagem = `documentId` (garante ordem por documento na mesma partição).
 - **Máquina de desenvolvimento modesta (~8 GB de RAM):** Kafka em modo KRaft com um nó e heap
   limitado, sem Kafka UI nem Zookeeper (detalhe no plan da fatia 1); MongoDB
   com o cache em 256 MB e limite de 512 MB no compose (plan da fatia 5).
+
+## 7. Observabilidade (fatia 7)
+
+Métricas pelo Micrometer, lidas pelo Prometheus em `/actuator/prometheus`;
+traces pelo Micrometer Tracing com a ponte pro OpenTelemetry, exportados em
+OTLP pro Jaeger só quando `OTEL_EXPORT_ENABLED` está ligada (sem coletor,
+os spans são gerados e descartados). O código usa a API `Observation` do
+Micrometer, explícita, sem AOP: cada observação vira um timer e um span ao
+mesmo tempo. O OpenTelemetry direto só aparece em `infrastructure` e na
+configuração (regra no `ArchitectureTest`).
+
+### 7.1 O trace do upload atravessa o outbox
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Cliente
+    participant API as Upload (requisição)
+    participant DB as outbox_event
+    participant P as OutboxPublisher
+    participant K as Kafka
+    participant I as Indexação
+    C->>API: POST /v1/documents (abre o trace)
+    API->>DB: evento + traceparent do span atual
+    API-->>C: 202
+    Note over DB,P: segundos ou horas (Kafka fora)
+    P->>DB: pendentes
+    P->>P: span "outbox publish", filho do traceparent guardado
+    P->>K: mensagem com o traceparent no cabeçalho
+    K->>I: consumo continua o trace
+    I->>I: "index document": extração, lotes de embedding, gravação
+```
+
+O publicador roda em outra thread, às vezes muito depois do upload. Sem o
+`traceparent` guardado junto do evento, a indexação começaria um trace
+solto (ADR 0014). Com ele, o trace vai da requisição ao `INDEXED`, e o
+buraco entre o upload e a publicação aparece na linha do tempo.
+
+### 7.2 O que é medido
+
+- **Indexação:** documentos por status (`dka.documents`, contado no banco a
+  cada 30 s), duração por resultado (`dka.indexing`), por etapa (extração,
+  lote de embedding, gravação) e a espera pelo limite do provedor
+  (`dka.embedding.rate.limit.wait`).
+- **Outbox e Kafka:** eventos pendentes e a idade do mais velho
+  (`dka.outbox.*`); atraso do consumidor pelas métricas do cliente do
+  Kafka.
+- **Pergunta:** perguntas por tipo e resultado (`dka.questions`, com "nenhum
+  trecho acima do limiar" separado de "o LLM disse que os trechos não
+  respondem"), um span e um timer por etapa (histórico, reescrita,
+  embedding, busca; o LLM pelas observações do Spring AI, com os tokens) e
+  as recusas do provedor por motivo (`dka.llm.provider.refusals`).
+- **Log:** cada linha leva o id do trace ao lado de `[userId]`,
+  `[conversationId]` e `[documentId]`.
+
+Nenhuma etiqueta de métrica leva id de pessoa, documento ou conversa, nem
+texto de pergunta ou documento: o id do documento vai só como atributo do
+span. Tarefas agendadas, a leitura do `/actuator` e os filtros do Spring
+Security não abrem trace; senão, a cada minuto, dezenas de traces vazios
+esconderiam os que importam.
+
+### 7.3 Perfil `observability`
+
+Prometheus, Grafana (com o painel pronto, sem login) e Jaeger (em memória)
+sobem só com `docker compose --profile observability up -d`; sem o perfil,
+o compose é o de sempre. A aplicação roda fora do compose, e o Prometheus a
+lê pelo `host.docker.internal`, no formato OpenMetrics: o `_created` de
+cada série põe o primeiro aumento de um contador no `rate()`, e os
+exemplars ligam um ponto dos gráficos de duração ao trace no Jaeger. Os
+três juntos usam ~240 MB com dados.
+
+O `/actuator` fica na porta da API, aberto como o health: o gateway só
+encaminha `/v1/**` (ADR 0011). Num deploy de verdade, ele iria pra uma
+porta de gerenciamento própria.

@@ -155,9 +155,11 @@ chat/service/                 o contador do resultado (dka.questions); o AnswerR
 retrieval/service/            observações do embedding e da busca da pergunta
                               (findRelevant, só o caminho da pergunta)
 conversation/service/         observações da leitura do histórico e da reescrita
-shared/config/                ObservationPredicate: tarefas agendadas sem observação
-                              (o publicador a cada 2 s viraria dezenas de traces vazios
-                              por minuto)
+shared/config/                ObservationPredicate: sem observação nas tarefas
+                              agendadas (o publicador a cada 2 s viraria dezenas de
+                              traces vazios por minuto), no /actuator (a leitura do
+                              Prometheus a cada 15 s) e nos filtros do Spring Security
+                              (três spans iguais em toda requisição)
 infrastructure/kafka/         observação da publicação (§5); OutboxMetrics, gauges
                               do outbox contados no banco como o dka.documents
 infrastructure/ai/advisor/    contador das recusas do provedor (503)
@@ -234,6 +236,15 @@ nada muda. Imagens: `prom/prometheus:v3.16.0`, `grafana/grafana:13.3.1`,
 `jaegertracing/jaeger:2.23.0`. Pro p50 e p95 do painel, `dka.indexing`,
 `dka.question.*` e as observações do LLM no Spring AI publicam os baldes
 do histograma (`management.metrics.distribution.percentiles-histogram`).
+
+O Prometheus lê no formato OpenMetrics (`scrape_protocols`), por dois
+motivos. O primeiro é o `_created` de cada série: o contador nasce na
+primeira medida (a primeira indexação depois da subida), o Prometheus o lê
+já valendo 1, e o `rate()` não vê esse aumento; com o `_created` exposto
+pela aplicação e o `created-timestamp-zero-ingestion` do Prometheus, entra
+um zero no instante em que a série nasceu. O segundo são os exemplars: o
+ponto de um gráfico de duração leva o id do trace de uma medida, e o
+datasource do Prometheus no Grafana abre esse trace no Jaeger.
 
 ### 6.6 Alternativa registrada
 
@@ -347,6 +358,13 @@ management:
   # ligados por padrão: desligados (métrica pelo Prometheus, log no console)
   otlp.metrics.export.enabled: false
   logging.export.otlp.enabled: false
+  prometheus.metrics.export.properties:
+    "[io.prometheus.exporter.include_created_timestamps]": true   # o _created (§6.5)
+  metrics.distribution.percentiles-histogram:
+    dka.indexing: true
+    dka.question: true
+    gen_ai.client.operation: true
+    spring.ai.chat.client: true
 spring.kafka:
   template.observation-enabled: true
   listener.observation-enabled: true

@@ -90,7 +90,7 @@ Fim do bloco: métricas no `/actuator/prometheus`, um trace do upload ao
   702.4, só com as regras completas. Memória do perfil com dados: Grafana
   ~159 MB, Prometheus ~60 MB, Jaeger ~22 MB (~240 MB; meta do RNF2, ~300
   MB). **Confirmadas em 05/12/2026.**
-- [ ] T107 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
+- [x] T107 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   README, CHANGELOG), `VERSION` 0.8.0. Tag `v0.8.0`.
 
 ## T2 — Avaliação (0.9.0)

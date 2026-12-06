@@ -5,6 +5,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-05
+
+Fatia 7, bloco 2: métricas, traces e o painel num perfil opcional do
+compose (spec 007, RF5 a RF9).
+
 ### Adicionado
 
 - Traces pelo Micrometer Tracing com o OpenTelemetry (exportação OTLP só
@@ -27,6 +32,9 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   e a seção no README.
 - Exemplars: os pontos dos gráficos de duração abrem o trace da medida no
   Jaeger.
+- Arquitetura com a seção de observabilidade (o trace pelo outbox, o que
+  é medido e o perfil do compose); stack do README com o Micrometer, o
+  OpenTelemetry e as ferramentas do perfil.
 
 ### Corrigido
 
