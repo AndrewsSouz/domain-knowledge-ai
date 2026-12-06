@@ -112,7 +112,8 @@ relatório; linha de base em `docs/avaliacao.md`, versão 0.9.0.
   na continuação do first strike, uma frase que contradiz a fonte citada,
   achada lendo a resposta (a medida não pega). **Confirmadas em
   05/12/2026.**
-- [ ] T204 Revisão de coerência, `VERSION` 0.9.0. Tag `v0.9.0`.
+- [x] T204 Correção do gabarito (as regras de mesmo texto contam todas,
+  achado da D2). Revisão de coerência, `VERSION` 0.9.0. Tag `v0.9.0`.
 
 ## T3 — Segurança, qualidade e 1.0.0
 

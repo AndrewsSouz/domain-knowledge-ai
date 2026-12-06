@@ -5,6 +5,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-05
+
+Fatia 7, bloco 3: avaliação da qualidade das respostas (spec 007, RF10 a
+RF13).
+
 ### Adicionado
 
 - Conjunto de avaliação das respostas (spec 007, RF10): 28 perguntas sobre
@@ -19,6 +24,18 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   com `Retry-After`) e escreve o relatório em `build/evaluation/`, com a
   configuração lida do `application.yml` e do `.env`, as medidas por
   categoria e o que voltou em cada pergunta que errou.
+- Linha de base em `docs/avaliacao.md`, nas regras completas com o Groq e
+  o Gemini: recall@5 de 95%, regra citada em 18 de 20 respostas, nenhum
+  falso negativo nem falso positivo, e a análise dos dois erros. Seção da
+  avaliação no README; juiz das respostas no backlog.
+
+### Corrigido
+
+- Gabarito da avaliação: as regras que repetem o mesmo texto em outro
+  lugar (a 704.5h e a 702.2b, a 702.4b e a 702.7b...) contam todas; antes,
+  a citação certa da cópia contava como erro.
+- Os testes de tracing falhavam com a exportação OTLP ligada no `.env` e
+  sem o Jaeger no ar: a task `test` desliga a exportação.
 
 ## [0.8.0] - 2026-12-05
 

@@ -46,7 +46,7 @@ class EvaluationSetReaderTest {
         assertThat(followUp.language()).isEqualTo("pt");
         assertThat(followUp.previousQuestion()).isEqualTo("Como funciona o trample?");
         assertThat(followUp.question()).isEqualTo("E se ela também tiver first strike?");
-        assertThat(followUp.expectedRules()).containsExactly("702.7", "510.4");
+        assertThat(followUp.expectedRules()).containsExactly("702.7", "510.4", "702.4b");
         assertThat(byId.get("summoning-sickness").expectedRules()).containsExactly("302.6", "702.10");
     }
 

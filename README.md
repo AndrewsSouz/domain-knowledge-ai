@@ -9,8 +9,8 @@ a resposta **com as fontes**.
 > indexação e busca semântica (0.2.0), consulta com LLM e fontes (0.3.0),
 > permissão na recuperação (0.4.0), conversa (0.5.0) e resiliência da
 > indexação (0.6.0). A fatia 7, acabamento, sai em blocos rumo à 1.0.0: a
-> revisão do código está na 0.7.0, e as métricas e os traces, na 0.8.0.
-> Veja o [roadmap](docs/roadmap.md).
+> revisão do código está na 0.7.0, as métricas e os traces na 0.8.0, e a
+> avaliação das respostas na 0.9.0. Veja o [roadmap](docs/roadmap.md).
 
 ## Como funciona
 
@@ -282,6 +282,23 @@ Testes (unitários e de integração com Testcontainers):
 ```bash
 ./gradlew build
 ```
+
+### Avaliação das respostas
+
+Um conjunto de 28 perguntas sobre as regras (respondíveis, sem resposta,
+sem relação e continuações de conversa) feito à aplicação no ar, pela API:
+mede se a busca traz a regra certa (recall@5, MRR), se a resposta a cita e
+se as perguntas sem resposta são recusadas. Com a aplicação rodando com o
+`.env` de verdade e as regras completas indexadas:
+
+```bash
+./gradlew evaluate
+```
+
+Leva ~8 min no plano gratuito do Groq (a avaliação espera quando o provedor
+está no limite) e escreve o relatório em `build/evaluation/`. Fica fora do
+`./gradlew build`: chama o provedor pago. A linha de base e a análise dos
+erros estão em [docs/avaliacao.md](docs/avaliacao.md).
 
 ## Organização
 

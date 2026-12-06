@@ -101,14 +101,25 @@ cita a fonte certa e erra o detalhe conta como acerto. Achar esse tipo de
 erro pede ler as respostas, ou um juiz (um segundo LLM que confere cada
 afirmação contra as fontes citadas), que fica de fora por decisão da spec.
 
+## Gabarito corrigido
+
+Depois desta execução, o conjunto passou a aceitar as regras que repetem o
+mesmo texto em outro lugar: 704.5h no deathtouch, 702.4b na etapa de dano
+do first strike, 104.3d e 122.1f no veneno, 119.1 na vida inicial e 703.4n
+no descarte da limpeza. Conferido contra os trechos desta execução: no
+`deathtouch`, o trecho da 704.5h vinha na posição 4 da busca e foi citado;
+na continuação do first strike, o da 702.4b vinha na posição 4 e foi
+citado. Com o gabarito novo, esta execução teria recall@5 e citação de 100%
+(20 de 20); o MRR muda e só sai de uma execução nova. A frase errada da
+continuação do first strike passa a contar como acerto: é a limitação da
+seção anterior, agora sem nenhum erro na tabela pra apontá-la.
+
 ## Próximos passos
 
-- Aceitar no gabarito as regras de mesmo texto (704.5h pra deathtouch,
-  702.4b pra etapa de dano do first strike): sem isso, a medida pune a
-  citação certa. Com isso, o caso do first strike passa a contar como
-  acerto, e a limitação acima fica mais visível ainda.
 - Guardar o texto da resposta no relatório das perguntas que erraram, pra
   análise não depender do histórico da conversa.
 - Repetir a execução algumas vezes: o LLM não é determinístico, e uma
   pergunta vale 7 pontos percentuais nas 14 respondíveis e 14 nas 7 de
   cada idioma.
+- Um juiz que confira as afirmações contra as fontes citadas pegaria o
+  erro do first strike; fica pro backlog, fora do escopo da spec 007.

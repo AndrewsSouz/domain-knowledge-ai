@@ -11,7 +11,7 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
 | 4. Permissão na recuperação | 004 | 0.4.0 | Cada documento diz quais grupos podem lê-lo. Quem chama é identificado pelo gateway na frente da aplicação (cabeçalho), e a busca, a pergunta e a leitura de documentos só enxergam o que essa pessoa pode ler. O filtro fica na consulta vetorial, antes do top-k e do LLM. | entregue |
 | 5. Conversa | 005 | 0.5.0 | Perguntas em sequência numa conversa: o histórico fica guardado, e a pergunta de continuação ("e se ela também tiver first strike?") é reescrita com o histórico antes da busca. | entregue |
 | 6. Resiliência da indexação | 006 | 0.6.0 | Outbox entre o banco e o Kafka (o upload não depende do Kafka no ar) e reprocessar `FAILED` sem reenviar o arquivo. | entregue |
-| 7. Acabamento | 007 | 0.7.0 → 1.0.0 | Em quatro blocos, cada um uma versão: revisão de todo o código pelas boas práticas (0.7.0); métricas, tracing e um painel num perfil opcional do compose (0.8.0); avaliação da qualidade das respostas com um conjunto de perguntas (0.9.0); CI com análise de dependências (OWASP) e qualidade (Sonar), e o README final (1.0.0). | em andamento (0.7.0 e 0.8.0 entregues) |
+| 7. Acabamento | 007 | 0.7.0 → 1.0.0 | Em quatro blocos, cada um uma versão: revisão de todo o código pelas boas práticas (0.7.0); métricas, tracing e um painel num perfil opcional do compose (0.8.0); avaliação da qualidade das respostas com um conjunto de perguntas (0.9.0); CI com análise de dependências (OWASP) e qualidade (Sonar), e o README final (1.0.0). | em andamento (0.7.0 a 0.9.0 entregues) |
 
 ## Decisões por fatia
 
@@ -60,6 +60,11 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
   indexado três vezes, quatro das cinco vagas da continuação "e se ela
   também tiver first strike?" eram o mesmo parágrafo de trample, e o LLM
   respondeu que os trechos não bastavam.
+- Juiz da avaliação: um segundo LLM conferindo cada afirmação da resposta
+  contra as fontes que ela cita. A avaliação de hoje confere se a resposta
+  cita a regra certa, não se diz o que a regra diz; a linha de base
+  (`docs/avaliacao.md`) achou uma resposta que cita a fonte certa e afirma
+  o contrário dela.
 - OCR pra PDF escaneado.
 - Novas tentativas sem bloquear a partição (tópicos de espera) e DLQ pra
   mensagem que esgota as tentativas. Hoje são 3 tentativas na própria

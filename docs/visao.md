@@ -68,5 +68,6 @@ arquivos pequenos com texto próprio.
 | E se o provedor de IA devolver 429? | Limitador por minuto na indexação e uma espera curta na pergunta, fatias 2 e 3 |
 | Como impedir acesso indevido? | Permissão no documento **e** filtro nos chunks na busca, antes do LLM, fatia 4 |
 | Como responder uma pergunta que depende da anterior? | Reescrita da pergunta com o histórico antes da busca, fatia 5 |
-| Como saber se a resposta é boa? | Conjunto de perguntas de avaliação, fatia 7 |
+| Onde foi o tempo de uma pergunta? E o de uma indexação? | Métricas, traces que atravessam o outbox e painel, fatia 7 (`arquitetura.md` §7, ADR 0014) |
+| Como saber se a resposta é boa? | Conjunto de perguntas de avaliação, fatia 7 (`docs/avaliacao.md`) |
 | Por que não microsserviços? | ADR 0002 |

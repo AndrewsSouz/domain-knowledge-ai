@@ -42,7 +42,7 @@ task quando aparece.
    versionado em `observability/grafana/dashboards/`, carregado pelo
    *provisioning* do Grafana junto com a fonte de dados.
 7. **Avaliação:** perguntas em YAML (comentário por pergunta, legível na
-   revisão do conjunto), ~30 no total: 14 respondíveis (metade em
+   revisão do conjunto), 28 no total: 14 respondíveis (metade em
    português, metade em inglês), 4 do mesmo assunto sem resposta, 4 sem
    relação e 6 continuações de conversa. O código mora num source set
    próprio, `evaluation`, fora do jar da aplicação; os testes dele ficam
@@ -325,10 +325,11 @@ copiada pra `docs/avaliacao.md`.
 
 ### 7.4 Cota
 
-~30 perguntas: ~14 respondíveis + ~4 do mesmo assunto que passam do
+28 perguntas: 14 respondíveis + as do mesmo assunto que passam do
 limiar + 6 continuações (reescrita + 2 respostas cada) ≈ 40 chamadas ao
 LLM de ~3 mil tokens. No Groq (8 mil tokens por minuto), ~15 minutos; o
 cliente espera os `503`. Embedding: uma por pergunta e por busca, ~70.
+Medido na D2: 8 min 18 s, ~2.200 tokens por pergunta.
 
 ## 8. Bloco 4 — CI, Dependency-Check, Sonar
 
