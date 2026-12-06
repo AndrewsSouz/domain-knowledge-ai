@@ -338,7 +338,7 @@ Medido na D2: 8 min 18 s, ~2.200 tokens por pergunta.
 | Job | Quando | O que faz |
 | --- | --- | --- |
 | `build` | push na `main` e PR | JDK 25 (Temurin), cache do Gradle, `./gradlew build jacocoTestReport`; Testcontainers usa o Docker do runner; relatório dos testes (se falharem) e da cobertura como artefatos |
-| `sonar` | depois do `build`, só em push na `main` e PR do próprio repositório | `./gradlew sonar` com o relatório do JaCoCo; `SONAR_TOKEN` nos secrets |
+| `build` (passo `SonarCloud`) | depois dos testes, fora do PR de fork | `./gradlew sonar` com o relatório do JaCoCo deste build; `SONAR_TOKEN` nos secrets. Passo do `build`, não job à parte: o job à parte rodaria os testes de novo (~4 min a mais) |
 | `dependency-check` | push na `main`, PR da própria branch (o de fork não recebe secrets), semanal (cron) e sob demanda | `./gradlew dependencyCheckAnalyze`, `NVD_API_KEY` nos secrets, base do NVD em cache entre execuções; falha com CVSS ≥ 7; relatório como artefato |
 
 O semanal existe porque vulnerabilidade nova aparece sem mudança no
@@ -369,7 +369,11 @@ de ambiente ou do `.env`, como na aplicação.
 Projeto no SonarCloud ligado ao repositório, com a **análise automática
 desligada** (a análise vem do CI, com a cobertura). Quality gate padrão
 (80% de cobertura no código novo). Os achados da primeira análise vão
-pra uma seção nova do `revisao.md`, classificados como na revisão.
+pra uma seção nova do `revisao.md`, classificados como na revisão; os
+falsos positivos ficam ignorados no `build.gradle`
+(`sonar.issue.ignore.multicriteria`), versionados com o motivo, e não
+marcados à mão no painel. A análise cobre a avaliação também
+(`sonar.sources` e `sonar.java.binaries` com os dois source sets).
 
 ### 8.4 O que depende de fora
 

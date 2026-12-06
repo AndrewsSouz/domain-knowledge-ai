@@ -15,7 +15,14 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   CVSS 7 ou mais nas dependências do jar; supressões justificadas em
   `config/dependency-check-suppressions.xml`.
 
+- Análise no SonarCloud a cada push na `main` e em PR, com a cobertura
+  do build; achados da primeira análise no `revisao.md` da spec 007.
+
 ### Segurança
+
+- A limpeza do texto extraído era quadrática numa sequência longa de
+  espaços sem quebra de linha (80 mil espaços, 34 s): um arquivo enviado
+  podia prender a indexação por horas. Agora é uma passada linha a linha.
 
 - Driver do MongoDB de 5.8.1 pra 5.11.1, corrigindo o CVE-2026-18710
   (credencial no log na inicialização), o CVE-2026-88032 e o

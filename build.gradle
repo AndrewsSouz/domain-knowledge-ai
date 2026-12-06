@@ -7,6 +7,8 @@ plugins {
     // Dependências contra as vulnerabilidades conhecidas da base do NVD
     // (spec 007, RF15).
     id 'org.owasp.dependencycheck' version '13.0.0'
+    // Análise de qualidade no SonarCloud, com a cobertura (spec 007, RF16).
+    id 'org.sonarqube' version '7.6.0.18749'
 }
 
 group = 'com.domainknowledge'
@@ -199,6 +201,37 @@ dependencyCheck {
         retirejs {
             enabled = false
         }
+    }
+}
+
+// SonarCloud (spec 007, RF16; plan §8.3). O token vem da variável
+// SONAR_TOKEN (secret no CI); a análise roda no CI, depois do build:
+//   ./gradlew build jacocoTestReport sonar
+sonar {
+    properties {
+        property 'sonar.host.url', 'https://sonarcloud.io'
+        property 'sonar.organization', 'andrewssouz'
+        property 'sonar.projectKey', 'AndrewsSouz_domain-knowledge-ai'
+        property 'sonar.coverage.jacoco.xmlReportPaths',
+                layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml').get().asFile.path
+        // A avaliação também é código do projeto: entra na análise e na
+        // cobertura, como no relatório do JaCoCo.
+        property 'sonar.sources', (sourceSets.main.allSource.srcDirs + sourceSets.evaluation.allSource.srcDirs)
+                .findAll { it.exists() }
+                .join(',')
+        property 'sonar.java.binaries', (sourceSets.main.output.classesDirs.files
+                + sourceSets.evaluation.output.classesDirs.files).join(',')
+        // Falsos positivos da primeira análise (revisao.md da spec 007):
+        // os .sql são do PostgreSQL, e o Sonar aplica as regras do PL/SQL do
+        // Oracle (S07); o limite de 20 MB no upload é o da spec 001 (S08); o
+        // CSRF desligado não se aplica a uma API sem sessão nem cookie (S09).
+        property 'sonar.issue.ignore.multicriteria', 'plsql,upload,csrf'
+        property 'sonar.issue.ignore.multicriteria.plsql.ruleKey', 'plsql:*'
+        property 'sonar.issue.ignore.multicriteria.plsql.resourceKey', '**/*.sql'
+        property 'sonar.issue.ignore.multicriteria.upload.ruleKey', 'java:S5693'
+        property 'sonar.issue.ignore.multicriteria.upload.resourceKey', '**/application.yml'
+        property 'sonar.issue.ignore.multicriteria.csrf.ruleKey', 'java:S4502'
+        property 'sonar.issue.ignore.multicriteria.csrf.resourceKey', '**/SecurityConfiguration.java'
     }
 }
 

@@ -211,12 +211,12 @@ class ChunkIndexingIntegrationTest {
         assertThat(dimensions).hasSize(stored.size()).containsOnly(DIMENSIONS);
         List<String> models = jdbcTemplate.queryForList(
                 "select distinct embedding_model from chunk where document_id = ?", String.class, id);
-        assertThat(models).containsExactly(FakeEmbeddingIntegration.MODEL);
+        assertThat(models).containsExactly(FakeEmbeddingIntegration.MODEL_NAME);
 
         FakeEmbeddingIntegration fake = new FakeEmbeddingIntegration(DIMENSIONS);
         for (Chunk chunk : stored) {
             float[] vector = fake.embed(List.of(chunk.content()), EmbeddingPurpose.QUERY).getFirst();
-            SimilarChunk best = chunks.findSimilar(vector, FakeEmbeddingIntegration.MODEL, IngestionFixtures.TEST_CALLER, 1).getFirst();
+            SimilarChunk best = chunks.findSimilar(vector, FakeEmbeddingIntegration.MODEL_NAME, IngestionFixtures.TEST_CALLER, 1).getFirst();
             assertThat(best.chunkIndex()).isEqualTo(chunk.index());
             assertThat(best.score()).isCloseTo(1.0, within(1e-4));
         }

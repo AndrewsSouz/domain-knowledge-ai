@@ -1,6 +1,9 @@
 # Gradle
 .gradle/
 build/
+
+# Cache do scanner do Sonar (./gradlew sonar)
+.sonar/
 !gradle/wrapper/gradle-wrapper.jar
 
 # IDE

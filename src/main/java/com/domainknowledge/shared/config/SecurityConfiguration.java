@@ -43,6 +43,9 @@ public class SecurityConfiguration {
         headers.setAuthenticationDetailsSource(new GatewayGroupsDetailsSource(gateway.groupsHeader()));
         headers.setAuthenticationManager(new ProviderManager(provider));
         return http
+                // CSRF explora a credencial que o navegador manda sozinho
+                // (cookie de sessão). Aqui não há sessão nem cookie: quem chama
+                // vem nos cabeçalhos do gateway, que outro site não consegue pôr.
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilter(headers)

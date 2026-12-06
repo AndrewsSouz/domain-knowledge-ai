@@ -37,7 +37,7 @@ public class EmbeddingRateLimiter {
     private final Sleeper sleeper;
 
     /** O que foi gasto no último minuto, do mais antigo pro mais novo. */
-    private final Deque<Usage> window = new ArrayDeque<>();
+    private final Deque<Usage> recentUsage = new ArrayDeque<>();
     private int usedRequests;
     private int usedTokens;
 
@@ -65,13 +65,13 @@ public class EmbeddingRateLimiter {
     /** Conta o pedido se ele cabe agora; se não, diz quanto falta pra caber. */
     private synchronized Duration tryAcquire(int requests, int tokens) {
         Instant now = clock.instant();
-        while (!window.isEmpty() && !expiresAt(window.peekFirst()).isAfter(now)) {
-            Usage expired = window.removeFirst();
+        while (!recentUsage.isEmpty() && !expiresAt(recentUsage.peekFirst()).isAfter(now)) {
+            Usage expired = recentUsage.removeFirst();
             usedRequests -= expired.requests();
             usedTokens -= expired.tokens();
         }
-        if (window.isEmpty() || fits(usedRequests + requests, usedTokens + tokens)) {
-            window.addLast(Usage.builder().at(now).requests(requests).tokens(tokens).build());
+        if (recentUsage.isEmpty() || fits(usedRequests + requests, usedTokens + tokens)) {
+            recentUsage.addLast(Usage.builder().at(now).requests(requests).tokens(tokens).build());
             usedRequests += requests;
             usedTokens += tokens;
             return Duration.ZERO;
@@ -79,7 +79,7 @@ public class EmbeddingRateLimiter {
         // Quando cada gasto antigo sair da janela, o pedido passa a caber?
         int requestsLeft = usedRequests;
         int tokensLeft = usedTokens;
-        for (Usage usage : window) {
+        for (Usage usage : recentUsage) {
             requestsLeft -= usage.requests();
             tokensLeft -= usage.tokens();
             if (requestsLeft == 0 || fits(requestsLeft + requests, tokensLeft + tokens)) {

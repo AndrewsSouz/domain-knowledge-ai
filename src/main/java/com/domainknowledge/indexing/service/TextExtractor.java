@@ -4,6 +4,7 @@ import com.domainknowledge.indexing.config.IndexingProperties;
 import com.domainknowledge.indexing.exception.NoExtractableTextException;
 import com.domainknowledge.indexing.exception.TextExtractionException;
 import com.domainknowledge.indexing.model.TextSection;
+import com.domainknowledge.indexing.util.ExtractedText;
 import com.domainknowledge.ingestion.model.DocumentType;
 import com.domainknowledge.shared.util.Causes;
 import java.io.IOException;
@@ -163,26 +164,15 @@ public class TextExtractor {
         List<TextSection> sections(boolean paged) {
             if (!paged) {
                 String all = String.join("\n\n", pages.stream().map(StringBuilder::toString).toList());
-                return List.of(TextSection.builder().text(tidy(all)).build());
+                return List.of(TextSection.builder().text(ExtractedText.tidy(all)).build());
             }
             List<TextSection> sections = new ArrayList<>();
             // pages[0] é o que veio antes da primeira página: vai junto com ela.
             for (int page = 1; page < pages.size(); page++) {
                 String text = page == 1 ? pages.get(0) + "\n\n" + pages.get(1) : pages.get(page).toString();
-                sections.add(TextSection.builder().page(page).text(tidy(text)).build());
+                sections.add(TextSection.builder().page(page).text(ExtractedText.tidy(text)).build());
             }
             return sections;
-        }
-
-        /**
-         * O Tika já quebra a linha no fim do parágrafo, e o coletor acrescenta a
-         * linha em branco: sobra espaço. Aqui fica no máximo uma linha em branco
-         * entre parágrafos, sem espaço no fim das linhas.
-         */
-        private static String tidy(String text) {
-            return text.replaceAll("[ \\t]+\n", "\n")
-                    .replaceAll("\n{3,}", "\n\n")
-                    .strip();
         }
     }
 

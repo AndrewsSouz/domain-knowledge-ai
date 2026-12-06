@@ -404,3 +404,111 @@ Comentários que ficaram pra trás quando o plano mudou:
   de fornecedor traduzido na fronteira.
 - **Builder e imutabilidade:** records com `@Builder`, entidade sem setter,
   `List.copyOf` nos construtores.
+
+## Sonar (T303)
+
+Primeira análise do SonarCloud: a automática, sobre o `c06c6fb` (10
+ocorrências em 8 achados, `S01` a `S08`), e a primeira pelo build, com os
+binários, a cobertura e o código da avaliação (`S09`; 91,4% de cobertura,
+quality gate passando, nenhum hotspot). Mesma régua da revisão: bug e
+risco corrigidos; clareza decidida achado a achado (os dois aprovados);
+gosto anotado; falso
+positivo ignorado na configuração do Sonar (`build.gradle`), com o
+motivo.
+
+| Severidade | Achados |
+| --- | --- |
+| risco | 1 (S01) |
+| clareza | 2 (S05, S06) |
+| gosto | 3 (S02, S03, S04) |
+| falso positivo | 3 (S07, S08, S09) |
+
+### S01 · risco · java:S8786 (regex com retrocesso)
+
+`indexing/service/TextExtractor.java` (`tidy`)
+
+`replaceAll("[ \\t]+\n", "\n")` recomeça em cada espaço de uma sequência
+sem quebra de linha: o tempo cresce com o quadrado do tamanho. Medido: 40
+mil espaços, 8 s; 80 mil, 34 s. O texto vem do arquivo enviado (até 5
+milhões de caracteres), e um arquivo assim prenderia a thread da
+indexação por horas.
+
+**Correção:** `indexing.util.ExtractedText.tidy`, uma passada linha a
+linha (tempo linear), com o teste de um milhão de espaços em menos de 2 s.
+**Decisão:** corrigido (T303).
+
+### S02 · gosto · java:S8786 (regex com retrocesso)
+
+`MetricsIntegrationTest.java` (`LABEL`)
+
+A mesma regra na regex que lê as etiquetas do `/actuator/prometheus` no
+teste. A entrada é a saída da própria aplicação, curta.
+**Decisão:** anotado.
+
+### S03 · gosto · java:S2142 (`InterruptedException` sem reinterromper)
+
+`infrastructure/ai/advisor/ProviderErrorAdvisor.java` (`sleep`)
+
+A interrupção ali é a aplicação desligando (o `ShutdownAwareSleeper`
+acorda a espera), e a pergunta termina com `503`. A marca não volta pra
+thread de propósito, porque ela ainda escreve a resposta HTTP; o javadoc
+do método já diz isso.
+**Decisão:** anotado.
+
+### S04 · gosto · java:S6218 (record com array sem `equals`)
+
+`indexing/model/NewChunk.java` (`embedding`),
+`infrastructure/ai/integration/GeminiEmbeddingIntegration.java`
+(`ContentEmbedding`)
+
+O `equals` do record compara o array pela referência. Nenhum dos dois é
+comparado nem usado como chave: são dados de passagem até o banco.
+**Decisão:** anotado.
+
+### S05 · clareza · java:S1845 (nomes que só diferem na caixa)
+
+`infrastructure/ai/service/EmbeddingRateLimiter.java`
+
+A constante `WINDOW` (a duração, 1 min) e o campo `window` (a fila do uso
+recente) se leem como a mesma coisa.
+
+**Proposta:** o campo vira `recentUsage`.
+**Decisão:** corrigido (T303).
+
+### S06 · clareza · java:S1845 (nomes que só diferem na caixa)
+
+`infrastructure/ai/integration/FakeEmbeddingIntegration.java`
+
+A constante `MODEL` e o método `model()` (da interface) devolvem o mesmo
+valor com o mesmo nome.
+
+**Proposta:** a constante vira `MODEL_NAME`.
+**Decisão:** corrigido (T303).
+
+### S07 · falso positivo · plsql:CharVarchar
+
+`db/migration/V1__create_document.sql` (`sha256 char(64)`)
+
+O Sonar lê os `.sql` como PL/SQL do Oracle e sugere `VARCHAR2`, que não
+existe no PostgreSQL. `char(64)` é o tamanho exato do SHA-256 em
+hexadecimal.
+**Decisão:** as regras de PL/SQL ficam ignoradas nos `.sql`.
+
+### S08 · falso positivo · java:S5693 (limite de upload acima de 8 MB)
+
+`application.yml` (`max-file-size: 20MB`, `max-request-size: 21MB`)
+
+A regra pede pra conferir se o limite é seguro. O limite existe e é o da
+spec 001 (RF1): documentos de até 20 MB, como as regras completas em PDF;
+quem chama passa antes pelo gateway (ADR 0011).
+**Decisão:** ignorado no `application.yml`, com o motivo.
+
+### S09 · falso positivo · java:S4502 (CSRF desligado)
+
+`shared/config/SecurityConfiguration.java`
+
+CSRF explora a credencial que o navegador manda sozinho, o cookie de
+sessão. A API não tem sessão (`STATELESS`) nem cookie: quem chama vem nos
+cabeçalhos do gateway (ADR 0011), que uma página de outro site não
+consegue pôr na requisição.
+**Decisão:** ignorado no `SecurityConfiguration`, com o motivo no código.

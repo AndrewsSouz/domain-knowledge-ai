@@ -131,9 +131,13 @@ Fim do bloco: CI verde com Dependency-Check e Sonar, README final, versão
   no jar só o runtime) e fica suprimido. Sobram 20 médias e baixas
   (OpenTelemetry, kafka-clients). *A11 passa local; o job do CI confere no
   push, com o secret `NVD_API_KEY`.*
-- [ ] T303 Sonar (plugin, job); achados da primeira análise no
+- [~] T303 Sonar (plugin, job); achados da primeira análise no
   `revisao.md` e corrigidos como na revisão. A12. *Depende da conta e do
-  token do SonarCloud.*
+  token do SonarCloud.* Primeira análise pelo build (05/12/2026): 91,4% de
+  cobertura, quality gate passando. Achados S01 a S09: S01 (regex
+  quadrática no texto enviado, risco) corrigido; S07 a S09 falsos
+  positivos; S05 e S06 (clareza) aprovados e corrigidos. *A12 confere no
+  push, com o passo do Sonar no CI.*
 - [ ] T304 README final (RF17) com os badges. **D3:** README seguido do
   zero num clone limpo.
 - [ ] T305 Revisão de coerência final (todas as specs `congelada`,

@@ -25,13 +25,13 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FakeEmbeddingIntegration implements EmbeddingIntegration {
 
-    public static final String MODEL = "fake";
+    public static final String MODEL_NAME = "fake";
 
     private final int dimensions;
 
     @Override
     public String model() {
-        return MODEL;
+        return MODEL_NAME;
     }
 
     @Override
