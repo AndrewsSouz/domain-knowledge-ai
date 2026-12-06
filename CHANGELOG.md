@@ -18,6 +18,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Análise no SonarCloud a cada push na `main` e em PR, com a cobertura
   do build; achados da primeira análise no `revisao.md` da spec 007.
 
+- README pra quem chega ao repositório: o problema, as decisões com os
+  ADRs, os números (avaliação, tempos, testes, memória), as limitações
+  conhecidas e os badges do CI, do Dependency-Check e do Sonar. O
+  Dependency-Check passa a ter um workflow próprio.
+
 ### Segurança
 
 - A limpeza do texto extraído era quadrática numa sequência longa de

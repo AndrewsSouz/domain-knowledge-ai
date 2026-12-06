@@ -339,7 +339,7 @@ Medido na D2: 8 min 18 s, ~2.200 tokens por pergunta.
 | --- | --- | --- |
 | `build` | push na `main` e PR | JDK 25 (Temurin), cache do Gradle, `./gradlew build jacocoTestReport`; Testcontainers usa o Docker do runner; relatório dos testes (se falharem) e da cobertura como artefatos |
 | `build` (passo `SonarCloud`) | depois dos testes, fora do PR de fork | `./gradlew sonar` com o relatório do JaCoCo deste build; `SONAR_TOKEN` nos secrets. Passo do `build`, não job à parte: o job à parte rodaria os testes de novo (~4 min a mais) |
-| `dependency-check` | push na `main`, PR da própria branch (o de fork não recebe secrets), semanal (cron) e sob demanda | `./gradlew dependencyCheckAnalyze`, `NVD_API_KEY` nos secrets, base do NVD em cache entre execuções; falha com CVSS ≥ 7; relatório como artefato |
+| `dependency-check` (workflow próprio, `dependency-check.yml`, pro badge dele) | push na `main`, PR da própria branch (o de fork não recebe secrets), semanal (cron) e sob demanda | `./gradlew dependencyCheckAnalyze`, `NVD_API_KEY` nos secrets, base do NVD em cache entre execuções; falha com CVSS ≥ 7; relatório como artefato |
 
 O semanal existe porque vulnerabilidade nova aparece sem mudança no
 código. Push em outra branch roda pelo PR dela, sem execução repetida. As

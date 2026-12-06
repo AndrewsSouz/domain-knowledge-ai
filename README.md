@@ -1,16 +1,39 @@
 # domain-knowledge-ai
 
+[![CI](https://github.com/AndrewsSouz/domain-knowledge-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/AndrewsSouz/domain-knowledge-ai/actions/workflows/ci.yml)
+[![Dependency-Check](https://github.com/AndrewsSouz/domain-knowledge-ai/actions/workflows/dependency-check.yml/badge.svg)](https://github.com/AndrewsSouz/domain-knowledge-ai/actions/workflows/dependency-check.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=AndrewsSouz_domain-knowledge-ai&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=AndrewsSouz_domain-knowledge-ai)
+[![Cobertura](https://sonarcloud.io/api/project_badges/measure?project=AndrewsSouz_domain-knowledge-ai&metric=coverage)](https://sonarcloud.io/summary/new_code?id=AndrewsSouz_domain-knowledge-ai)
+
 RAG corporativo em Java e Spring Boot: funcionários sobem documentos internos
 (políticas, manuais, procedimentos), um pipeline assíncrono com Kafka indexa o
 conteúdo, e qualquer pessoa autorizada pergunta em linguagem natural e recebe
 a resposta **com as fontes**.
 
-> **Status:** em construção. Fatias 1 a 6 de 7 entregues: ingestão (0.1.0),
-> indexação e busca semântica (0.2.0), consulta com LLM e fontes (0.3.0),
-> permissão na recuperação (0.4.0), conversa (0.5.0) e resiliência da
-> indexação (0.6.0). A fatia 7, acabamento, sai em blocos rumo à 1.0.0: a
-> revisão do código está na 0.7.0, as métricas e os traces na 0.8.0, e a
-> avaliação das respostas na 0.9.0. Veja o [roadmap](docs/roadmap.md).
+> **Status:** fatias 1 a 6 do [roadmap](docs/roadmap.md) entregues. Da 7,
+> acabamento, já saíram a revisão do código (0.7.0), as métricas e os
+> traces (0.8.0) e a avaliação das respostas (0.9.0); o CI com a análise de
+> dependências e de qualidade e este README fecham a 1.0.0.
+
+## O problema
+
+Em empresa grande, o conhecimento está espalhado em PDFs, manuais e
+procedimentos que ninguém acha na hora que precisa. Um RAG (*retrieval
+augmented generation*) responde a pergunta com o LLM, mas só a partir dos
+trechos dos documentos da empresa que a busca encontrou, e cita de onde
+tirou cada coisa. Pra isso servir numa empresa, não basta a resposta:
+
+- o upload não pode depender de a indexação estar no ar, e a indexação de
+  um documento grande não pode travar a API;
+- ninguém pode receber resposta montada com trecho de documento que não
+  pode ler;
+- sem trecho relevante, a resposta é "não encontrei", e não uma invenção;
+- dá pra saber o que está acontecendo (métricas, traces) e se as respostas
+  são boas (avaliação com números).
+
+A demo usa as Comprehensive Rules de Magic: The Gathering, um documento
+público, longo e com as regras numeradas, o que deixa conferir cada fonte
+([visão](docs/visao.md)).
 
 ## Como funciona
 
@@ -46,6 +69,71 @@ flowchart LR
 
 Detalhes em [docs/arquitetura.md](docs/arquitetura.md); decisões técnicas em
 [docs/adr/](docs/adr/).
+
+## Decisões
+
+| Decisão | Por quê | ADR |
+| --- | --- | --- |
+| Monólito modular, um domínio por pacote | O projeto roda inteiro numa máquina comum, e o Kafka já separa o síncrono do assíncrono no mesmo processo; as fronteiras dos domínios são conferidas pelo ArchUnit | [0002](docs/adr/0002-monolito-modular.md) |
+| PostgreSQL com pgvector pros metadados e os vetores | Um banco só: o trecho e o status do documento gravam na mesma transação; o filtro de permissão é SQL | [0003](docs/adr/0003-postgres-pgvector.md) |
+| Kafka entre o upload e a indexação, o evento só com a referência | A API responde na hora; a indexação escala e falha à parte; o arquivo fica no storage, não na mensagem | [0004](docs/adr/0004-kafka-evento-por-referencia.md), [0005](docs/adr/0005-storage-s3-rustfs.md) |
+| Outbox no Postgres, publicado por polling | O documento e o evento gravam juntos: com o Kafka fora, o upload responde `202` e o evento sai quando ele volta | [0013](docs/adr/0013-outbox-com-polling.md) |
+| Provedores de IA fake por padrão | O build e os testes rodam sem chave e sem custo; o provedor de verdade é configuração | [0006](docs/adr/0006-fake-first.md) |
+| Embedding pelo Gemini direto; LLM pelo `ChatClient` do Spring AI | O embedding precisa de lote e do limite por minuto sob controle; o LLM troca entre Gemini e Groq por variável | [0007](docs/adr/0007-embedding-gemini.md), [0009](docs/adr/0009-llm-spring-ai-chatclient.md) |
+| Tabela própria de trechos, com JDBC | A busca depende de `JOIN` com o documento (status e permissão, antes do top-k) e de gravar os trechos na transação do `INDEXED` | [0008](docs/adr/0008-tabela-de-trechos.md) |
+| Recuperação separada da resposta | A busca vale sozinha (`/v1/search`) e não sabe que existe LLM | [0010](docs/adr/0010-retrieval-e-chat.md) |
+| Identidade pelo cabeçalho do gateway | Autenticar é do gateway da empresa; a aplicação aplica a permissão | [0011](docs/adr/0011-identidade-pelo-gateway.md) |
+| Histórico da conversa no MongoDB | A conversa é um documento que cresce e expira, separado da base de conhecimento | [0012](docs/adr/0012-historico-de-conversa-no-mongodb.md) |
+| O trace do upload atravessa o outbox | Um trace só da requisição ao `INDEXED`, mesmo com o evento publicado minutos depois | [0014](docs/adr/0014-trace-pelo-outbox.md) |
+
+Todas em [docs/adr/](docs/adr/); a arquitetura em
+[docs/arquitetura.md](docs/arquitetura.md).
+
+## Números
+
+Medidos com as regras completas (570 trechos), o Groq (`gpt-oss-120b`) no
+LLM e o Gemini Embedding 2:
+
+| O quê | Resultado |
+| --- | --- |
+| Recuperação: a regra certa entre os 5 trechos da busca (recall@5) | 95% (19 de 20), MRR 0,74 |
+| Resposta citando a regra esperada | 18 de 20; 20 de 20 com o gabarito corrigido depois |
+| "Não encontrei" numa pergunta que as regras respondem | 0 de 20 |
+| Resposta inventada pra pergunta sem resposta nas regras | 0 de 8 |
+| Tempo da resposta (p50 / p95) | 1,5 s / 5,2 s; numa continuação, 3,9 s / 5,0 s |
+| Tokens do LLM por pergunta | ~2.700; numa continuação, ~3.750 (a reescrita é uma chamada a mais) |
+| Indexação das regras completas | 9 a 11 min no plano gratuito do Gemini (limite de pedidos por minuto) |
+| Indexação de um recorte de 9 páginas (p50) | ~3,5 s |
+| Testes / cobertura | 533 testes (unitários e de integração), 91% de cobertura |
+| Memória do compose ocioso / perfil de observabilidade | ~650 MB / ~240 MB a mais |
+
+A avaliação e a análise dos erros estão em
+[docs/avaliacao.md](docs/avaliacao.md).
+
+## Limitações conhecidas
+
+- **A avaliação confere a citação, não o conteúdo.** Uma resposta que cita
+  a regra certa e erra um detalhe conta como acerto; a linha de base achou
+  uma assim, lendo as respostas. Um juiz que confira cada afirmação contra
+  as fontes está no backlog.
+- **Trecho repetido ocupa vagas do top-k.** O mesmo arquivo enviado por duas
+  pessoas aparece duas vezes na busca e pode tirar dos 5 o trecho que
+  completaria a resposta.
+- **A aplicação confia no gateway.** Ela não autentica: exposta sem o
+  gateway na frente, qualquer um forjaria `X-User-Id`. O `/actuator` fica
+  na porta da API; num deploy de verdade, iria pra uma porta própria.
+- **Indexação sem retomada nem fila de erro.** Uma queda no meio gera os
+  embeddings de novo; a mensagem que falha 3 vezes leva o documento pra
+  `FAILED`, sem DLQ. O outbox publica por polling (até 2 s de espera).
+- **Só PDF com texto e DOCX.** PDF escaneado precisaria de OCR.
+- **Trocar o modelo de embedding pede reenviar os documentos.** Vetores de
+  modelos diferentes não se comparam, e a busca filtra pelo modelo.
+- **Plano gratuito dos provedores.** As regras completas gastam metade da
+  cota diária de embedding; no plano gratuito, o Google pode usar o
+  conteúdo enviado. Um uso corporativo pediria o plano pago.
+
+O resto do que ficou pra depois está no backlog do
+[roadmap](docs/roadmap.md).
 
 ## Stack
 
@@ -124,7 +212,9 @@ Provedor escolhido sem a chave dele não sobe. No plano gratuito, o Groq dá
 relevante responde "não encontrei" sem chamar o LLM e não gasta cota
 ([ADR 0009](docs/adr/0009-llm-spring-ai-chatclient.md)).
 
-**API:** a aplicação roda atrás de um gateway que autentica a pessoa e
+### API
+
+A aplicação roda atrás de um gateway que autentica a pessoa e
 repassa quem ela é em cabeçalhos. Toda requisição a `/v1` leva
 `X-User-Id` (quem é) e `X-User-Groups` (os grupos dela, separados por
 vírgula); sem o `X-User-Id`, a resposta é `401`. Exposta sem o gateway na
@@ -146,6 +236,9 @@ documentos enviados antes da 0.4.0 ficam no grupo `todos`.
 | `POST /v1/conversations` | Cria uma conversa de quem pede (`201`, sem chamar o LLM). |
 | `GET /v1/conversations` e `/v1/conversations/{id}` | As conversas da pessoa (sem as mensagens) e uma conversa com todas as mensagens; a de outra pessoa dá `404`. |
 | `POST /v1/conversations/{id}/questions` | Pergunta na conversa: com histórico, a pergunta é reescrita antes da busca, e a resposta traz também a `rewrittenQuestion`. As últimas 10 mensagens vão pro LLM; conversa parada por 30 dias é apagada. |
+
+<details>
+<summary>Exemplo: pergunta avulsa e continuação numa conversa</summary>
 
 Exemplo, com as regras completas indexadas e o Groq (resposta e trechos
 encurtados):
@@ -239,7 +332,9 @@ Content-Type: application/json
 Avulsa (`POST /v1/questions`), a mesma pergunta não sabe quem é "ela": a
 resposta fala de first strike e double strike, sem trample.
 
-### Demo
+</details>
+
+## Demo
 
 O roteiro está em [docs/demo.http](docs/demo.http), pra extensão
 [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client)
@@ -261,14 +356,16 @@ O corpus da demo são as Comprehensive Rules de Magic: The Gathering
 `docs/corpus/comprehensive-rules.pdf` e `docs/corpus/comprehensive-rules.docx`
 (a pasta fica fora do git).
 
-As regras completas levam ~9 min pra indexar no plano gratuito e gastam
-metade da cota diária. Pra demo do dia a dia, um recorte com as regras
-702.1 a 702.22 (habilidades de palavra-chave) indexa em menos de um minuto.
-Com o `poppler-utils`:
+As regras completas levam de 9 a 11 min pra indexar e gastam metade da
+cota diária do Gemini. Com o embedding fake o tempo é o mesmo: o limite de
+pedidos por minuto vale pros dois. Pra demo do dia a dia, um recorte com
+as regras 702.1 a 702.22 (habilidades de palavra-chave) indexa em menos de
+um minuto. Com o `poppler-utils`:
 
 ```bash
-pdfseparate -f 146 -l 154 docs/corpus/comprehensive-rules.pdf /tmp/p-%03d.pdf
-pdfunite /tmp/p-*.pdf docs/corpus/keyword-abilities-702.pdf
+mkdir -p /tmp/recorte-702
+pdfseparate -f 146 -l 154 docs/corpus/comprehensive-rules.pdf /tmp/recorte-702/p-%03d.pdf
+pdfunite /tmp/recorte-702/p-*.pdf docs/corpus/keyword-abilities-702.pdf
 ```
 
 As páginas valem pra versão de 06/11/2026 das regras; outra versão pode
@@ -277,7 +374,9 @@ deslocar. Confira com `pdftotext -f 146 -l 146 docs/corpus/comprehensive-rules.p
 Pra começar do zero, `docker compose down -v` apaga os dados do banco, do
 Kafka, do storage e as conversas.
 
-Testes (unitários e de integração com Testcontainers):
+## Testes e qualidade
+
+Testes unitários e de integração (Testcontainers sobe os containers deles; nenhum chama provedor de IA):
 
 ```bash
 ./gradlew build
@@ -296,6 +395,12 @@ relatório em `build/reports/dependency-check/`), com a `NVD_API_KEY` no
 ```bash
 ./gradlew dependencyCheckAnalyze
 ```
+
+O CI roda o build com a cobertura e a análise do
+[SonarCloud](https://sonarcloud.io/summary/new_code?id=AndrewsSouz_domain-knowledge-ai)
+a cada push na `main` e em pull request; o Dependency-Check, também toda
+semana, e falha com vulnerabilidade de CVSS 7 ou mais (supressões
+justificadas em `config/dependency-check-suppressions.xml`).
 
 ### Avaliação das respostas
 

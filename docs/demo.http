@@ -25,7 +25,7 @@
 # fim do arquivo.
 #
 # Cota do Gemini: com GEMINI_API_KEY no .env, todo upload é indexado de
-# verdade. As regras completas (requisições 2 e 13) levam ~9 min cada e
+# verdade. As regras completas (requisições 2 e 13) levam de 9 a 11 min cada e
 # gastam ~500 das 1.000 requisições por dia do plano gratuito. Pra rodar as
 # partes 1 e 2 sem gastar cota, suba com o embedding fake:
 #   ./gradlew bootRun --args='--ai.gemini.api-key='
@@ -50,7 +50,7 @@ GET {{baseUrl}}/actuator/health
 # Se a mesma pessoa já tinha enviado o arquivo, 200 com o mesmo id
 # (duplicado). O duplicado vale por dono: as regras enviadas antes da 0.4.0
 # não têm dono, e enviar de novo cria outro documento e indexa tudo outra vez
-# (~11 min e metade da cota do dia).
+# (de 9 a 11 min e metade da cota do dia).
 # @name rules
 POST {{baseUrl}}/v1/documents
 X-User-Id: {{user}}
@@ -228,8 +228,9 @@ X-User-Groups: {{groups}}
 # palavra-chave: flying, deathtouch, trample...), 9 páginas, 18 trechos.
 # Indexa em menos de um minuto e gasta ~18 da cota do dia. Gerado do PDF
 # completo com o poppler-utils (páginas da versão 20261106 das regras):
-#   pdfseparate -f 146 -l 154 docs/corpus/comprehensive-rules.pdf /tmp/p-%03d.pdf
-#   pdfunite /tmp/p-*.pdf docs/corpus/keyword-abilities-702.pdf
+#   mkdir -p /tmp/recorte-702
+#   pdfseparate -f 146 -l 154 docs/corpus/comprehensive-rules.pdf /tmp/recorte-702/p-%03d.pdf
+#   pdfunite /tmp/recorte-702/p-*.pdf docs/corpus/keyword-abilities-702.pdf
 # ---------------------------------------------------------------------------
 
 ### 15. Upload do recorte 702.
