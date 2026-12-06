@@ -10,10 +10,9 @@ RAG corporativo em Java e Spring Boot: funcionários sobem documentos internos
 conteúdo, e qualquer pessoa autorizada pergunta em linguagem natural e recebe
 a resposta **com as fontes**.
 
-> **Status:** fatias 1 a 6 do [roadmap](docs/roadmap.md) entregues. Da 7,
-> acabamento, já saíram a revisão do código (0.7.0), as métricas e os
-> traces (0.8.0) e a avaliação das respostas (0.9.0); o CI com a análise de
-> dependências e de qualidade e este README fecham a 1.0.0.
+> **Status:** 1.0.0, com as sete fatias do [roadmap](docs/roadmap.md)
+> entregues. O que ficou pra depois está no backlog do roadmap e nas
+> [limitações conhecidas](#limitações-conhecidas).
 
 ## O problema
 

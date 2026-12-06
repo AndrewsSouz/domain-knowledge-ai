@@ -2,11 +2,11 @@
 id: "007"
 slug: acabamento
 titulo: "Fatia 7 — Acabamento"
-versao: "0.7.0"
-status: aprovada
+versao: "0.7.1"
+status: congelada
 criada_em: 2026-12-05
-revisada_em: 2026-12-05
-implementacao: "0.9.0 (blocos 1 a 3)"
+revisada_em: 2026-12-06
+implementacao: "1.0.0"
 ---
 
 > Escopo da fatia 7 do `docs/roadmap.md`. Alterações de escopo sobem a versão
@@ -176,7 +176,8 @@ pago e depende do corpus indexado. Respeita o limite do provedor: um
 ### Bloco 4 — Segurança, qualidade e 1.0.0
 
 **RF14 — CI.** Um workflow do GitHub Actions roda o build com todos os
-testes a cada push e pull request.
+testes a cada push na `main` e a cada pull request (o push em outra
+branch roda pelo pull request dela).
 
 **RF15 — Dependências vulneráveis.** O OWASP Dependency-Check confere as
 dependências contra as vulnerabilidades conhecidas (base do NVD) no CI. O
@@ -185,8 +186,8 @@ positivo só passa com supressão justificada num arquivo versionado. As
 vulnerabilidades altas encontradas na primeira execução são corrigidas
 (atualizando a dependência) ou suprimidas com justificativa.
 
-**RF16 — Qualidade.** O SonarCloud analisa o código a cada push, com a
-cobertura dos testes. Os achados da primeira análise são classificados
+**RF16 — Qualidade.** O SonarCloud analisa o código a cada push na `main`
+e a cada pull request, com a cobertura dos testes. Os achados da primeira análise são classificados
 como na revisão (RF2), e o quality gate passa.
 
 **RF17 — README final.** O README apresenta o projeto pra quem chega:

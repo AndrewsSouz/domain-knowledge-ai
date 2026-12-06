@@ -1,6 +1,6 @@
 # Plano técnico — Fatia 7, acabamento (spec 007)
 
-Derivado da spec 007 v0.7.0. Aqui fica o "como"; o "por quê" do trace
+Derivado da spec 007 v0.7.1. Aqui fica o "como"; o "por quê" do trace
 atravessando o outbox está no ADR 0014. Nomes de código em inglês.
 
 A fatia tem quatro blocos, e cada um fecha numa versão. Os blocos 2 a 4

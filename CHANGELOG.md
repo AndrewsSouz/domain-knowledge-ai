@@ -5,34 +5,43 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
+Fatia 7, bloco 4: CI com a análise de dependências e de qualidade, e o
+README final (spec 007, RF14 a RF18). A 1.0.0 fecha as sete fatias do
+roadmap.
+
 ### Adicionado
 
 - CI no GitHub Actions (`.github/workflows/ci.yml`): build com todos os
   testes a cada push na `main` e a cada pull request, com o relatório da
   cobertura (JaCoCo) e, se falharem, o dos testes.
-- OWASP Dependency-Check (`./gradlew dependencyCheckAnalyze`) no CI, a
-  cada push na `main`, em PR e toda semana: falha com vulnerabilidade de
-  CVSS 7 ou mais nas dependências do jar; supressões justificadas em
-  `config/dependency-check-suppressions.xml`.
-
-- Análise no SonarCloud a cada push na `main` e em PR, com a cobertura
-  do build; achados da primeira análise no `revisao.md` da spec 007.
-
+- Análise no SonarCloud no mesmo job, com a cobertura do build; achados da
+  primeira análise no `revisao.md` da spec 007, e os falsos positivos
+  ignorados no `build.gradle`, com o motivo.
+- OWASP Dependency-Check (`./gradlew dependencyCheckAnalyze`, workflow
+  `dependency-check.yml`): a cada push na `main`, em pull request e toda
+  semana, falha com vulnerabilidade de CVSS 7 ou mais nas dependências do
+  jar; supressões justificadas em `config/dependency-check-suppressions.xml`.
 - README pra quem chega ao repositório: o problema, as decisões com os
   ADRs, os números (avaliação, tempos, testes, memória), as limitações
-  conhecidas e os badges do CI, do Dependency-Check e do Sonar. O
-  Dependency-Check passa a ter um workflow próprio.
+  conhecidas e os badges do CI, do Dependency-Check e do Sonar.
+
+### Alterado
+
+- Spec 007 v0.7.1 (congelada): o CI e o Sonar rodam a cada push na `main`
+  e a cada pull request; o push em outra branch roda pelo pull request
+  dela.
 
 ### Segurança
-
-- A limpeza do texto extraído era quadrática numa sequência longa de
-  espaços sem quebra de linha (80 mil espaços, 34 s): um arquivo enviado
-  podia prender a indexação por horas. Agora é uma passada linha a linha.
 
 - Driver do MongoDB de 5.8.1 pra 5.11.1, corrigindo o CVE-2026-18710
   (credencial no log na inicialização), o CVE-2026-88032 e o
   CVE-2026-88033 (criptografia no cliente reativo e GridFS, não usados
   aqui).
+- A limpeza do texto extraído era quadrática numa sequência longa de
+  espaços sem quebra de linha (80 mil espaços, 34 s): um arquivo enviado
+  podia prender a indexação por horas. Agora é uma passada linha a linha.
 
 ## [0.9.0] - 2026-12-05
 

@@ -19,7 +19,7 @@ visão (docs/visao.md) + arquitetura (docs/arquitetura.md)
 | `docs/adr/` | Uma decisão técnica por arquivo: contexto, decisão, alternativas, consequências. |
 | `specs/NNN-slug/spec.md` | Escopo de uma fatia: requisitos e critérios de aceite. |
 | `specs/NNN-slug/plan.md` | Como a fatia é implementada: pacotes, contratos, schema, tópicos. |
-| `specs/NNN-slug/tasks.md` | Checklist ordenado (`[ ]` pendente, `[~]` em andamento, `[x]` concluída com o hash do commit, `[-]` cancelada). |
+| `specs/NNN-slug/tasks.md` | Checklist ordenado (`[ ]` pendente, `[~]` em andamento, `[x]` concluída, `[-]` cancelada). |
 | `docs/boas-praticas.md` | Como o código é escrito e revisado, e quem ganha quando dois princípios brigam. |
 | `CHANGELOG.md` | Mudanças por versão. |
 

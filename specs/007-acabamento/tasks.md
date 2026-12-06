@@ -145,5 +145,5 @@ Fim do bloco: CI verde com Dependency-Check e Sonar, README final, versão
   regras e do recorte até `INDEXED`, busca e pergunta).* O comando do
   recorte passa a usar uma pasta própria no `/tmp`, e o tempo da indexação
   com o embedding fake ficou documentado. **Confirmadas em 06/12/2026.**
-- [ ] T305 Revisão de coerência final (todas as specs `congelada`,
+- [x] T305 Revisão de coerência final (todas as specs `congelada`,
   roadmap, arquitetura, CHANGELOG), `VERSION` 1.0.0. Tag `v1.0.0`.
