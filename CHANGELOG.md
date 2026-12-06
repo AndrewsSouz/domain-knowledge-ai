@@ -10,6 +10,17 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - CI no GitHub Actions (`.github/workflows/ci.yml`): build com todos os
   testes a cada push na `main` e a cada pull request, com o relatório da
   cobertura (JaCoCo) e, se falharem, o dos testes.
+- OWASP Dependency-Check (`./gradlew dependencyCheckAnalyze`) no CI, a
+  cada push na `main`, em PR e toda semana: falha com vulnerabilidade de
+  CVSS 7 ou mais nas dependências do jar; supressões justificadas em
+  `config/dependency-check-suppressions.xml`.
+
+### Segurança
+
+- Driver do MongoDB de 5.8.1 pra 5.11.1, corrigindo o CVE-2026-18710
+  (credencial no log na inicialização), o CVE-2026-88032 e o
+  CVE-2026-88033 (criptografia no cliente reativo e GridFS, não usados
+  aqui).
 
 ## [0.9.0] - 2026-12-05
 

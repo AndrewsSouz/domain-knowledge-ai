@@ -289,6 +289,14 @@ Com a cobertura (`build/reports/jacoco/test/html/index.html`), como no CI:
 ./gradlew build jacocoTestReport
 ```
 
+Vulnerabilidades conhecidas nas dependências (OWASP Dependency-Check,
+relatório em `build/reports/dependency-check/`), com a `NVD_API_KEY` no
+`.env`. A primeira execução baixa a base do NVD (~15 min):
+
+```bash
+./gradlew dependencyCheckAnalyze
+```
+
 ### Avaliação das respostas
 
 Um conjunto de 28 perguntas sobre as regras (respondíveis, sem resposta,

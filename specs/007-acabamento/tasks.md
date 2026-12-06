@@ -120,11 +120,17 @@ relatório; linha de base em `docs/avaliacao.md`, versão 0.9.0.
 Fim do bloco: CI verde com Dependency-Check e Sonar, README final, versão
 1.0.0.
 
-- [~] T301 JaCoCo e `.github/workflows/ci.yml` com o job `build`. A10.
-  *Workflow e cobertura prontos (local: 93% das linhas); A10 fecha com o
-  CI verde no primeiro push.*
-- [ ] T302 Dependency-Check (plugin, job, cache, supressões); correção ou
+- [x] T301 JaCoCo e `.github/workflows/ci.yml` com o job `build`. A10.
+  *CI verde no primeiro push (05/12/2026, 4 min 8 s); cobertura de 93% das
+  linhas.*
+- [~] T302 Dependency-Check (plugin, job, cache, supressões); correção ou
   supressão das vulnerabilidades altas. A11. *Depende da chave do NVD.*
+  Primeira análise (331 dependências): quatro acima de 7. O driver do
+  MongoDB sobe de 5.8.1 pra 5.11.1 (CVE-2026-18710, -88032, -88033); o
+  CVE-2026-53914 do Kotlin é falso positivo (cache de build do compilador;
+  no jar só o runtime) e fica suprimido. Sobram 20 médias e baixas
+  (OpenTelemetry, kafka-clients). *A11 passa local; o job do CI confere no
+  push, com o secret `NVD_API_KEY`.*
 - [ ] T303 Sonar (plugin, job); achados da primeira análise no
   `revisao.md` e corrigidos como na revisão. A12. *Depende da conta e do
   token do SonarCloud.*

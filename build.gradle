@@ -4,6 +4,9 @@ plugins {
     id 'jacoco'
     id 'org.springframework.boot' version '4.1.3'
     id 'io.spring.dependency-management' version '1.1.7'
+    // Dependências contra as vulnerabilidades conhecidas da base do NVD
+    // (spec 007, RF15).
+    id 'org.owasp.dependencycheck' version '13.0.0'
 }
 
 group = 'com.domainknowledge'
@@ -33,6 +36,10 @@ dependencyManagement {
         // O pom pai do Tika fixa o Micrometer na 1.17.2 e, importado depois,
         // ganharia da 1.17.3 do Boot: core e observation em versões diferentes.
         mavenBom 'io.micrometer:micrometer-bom:1.17.3'
+        // O Boot 4.1.3 traz o driver do MongoDB 5.8.1, afetado por três CVEs
+        // altos (CVE-2026-18710, -88032, -88033); a 5.11.1 é a menor que
+        // corrige os três (Dependency-Check, spec 007, RF15).
+        mavenBom 'org.mongodb:mongodb-driver-bom:5.11.1'
         // Linha 2.0.x: a do Spring Boot 4.1 (a 2.1 é do Boot 4.2).
         mavenBom 'org.springframework.ai:spring-ai-bom:2.0.3'
     }
@@ -144,6 +151,54 @@ tasks.named('jacocoTestReport') {
     reports {
         xml.required = true
         html.required = true
+    }
+}
+
+// O .env lido pelo build como pela aplicação (spring.config.import): a
+// chave do NVD pode ficar nele. A variável de ambiente ganha, e é por ela
+// que o CI passa os secrets.
+def dotEnv = new Properties()
+if (file('.env').exists()) {
+    file('.env').withReader('UTF-8') { dotEnv.load(it) }
+}
+def setting = { String key -> System.getenv(key) ?: dotEnv.getProperty(key) }
+
+// Vulnerabilidades conhecidas nas dependências (spec 007, RF15; plan §8):
+//   ./gradlew dependencyCheckAnalyze    relatório em build/reports/
+// A primeira execução baixa a base do NVD (de 10 a 30 min mesmo com a
+// chave); as seguintes só atualizam.
+dependencyCheck {
+    nvd {
+        apiKey = setting('NVD_API_KEY')
+    }
+    // Falha com CVSS 7 ou mais; falso positivo só passa com supressão
+    // justificada no arquivo versionado.
+    failBuildOnCVSS = 7.0
+    suppressionFile = 'config/dependency-check-suppressions.xml'
+    // Só o que vai no jar (a productionRuntimeClasspath do Boot, sem o
+    // developmentOnly): Lombok, os testes e a avaliação não rodam em
+    // produção. O plugin pula, sem avisar, toda configuração que herda de
+    // uma com "test" no nome, e as do Boot herdam da testAndDevelopmentOnly:
+    // sem desligar isso, a análise não olha dependência nenhuma.
+    scanConfigurations = ['productionRuntimeClasspath']
+    skipTestGroups = false
+    formats = ['HTML', 'JSON']
+    // Num caminho fixo, pro cache do CI.
+    data {
+        directory = "${gradle.gradleUserHomeDir}/dependency-check-data"
+    }
+    analyzers {
+        // O OSS Index pede conta da Sonatype; a base do NVD basta. Os de .NET
+        // e de JavaScript não têm o que analisar aqui.
+        ossIndex {
+            enabled = false
+        }
+        assemblyEnabled = false
+        nodeAuditEnabled = false
+        nodeEnabled = false
+        retirejs {
+            enabled = false
+        }
     }
 }
 

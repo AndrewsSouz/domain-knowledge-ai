@@ -339,7 +339,7 @@ Medido na D2: 8 min 18 s, ~2.200 tokens por pergunta.
 | --- | --- | --- |
 | `build` | push na `main` e PR | JDK 25 (Temurin), cache do Gradle, `./gradlew build jacocoTestReport`; Testcontainers usa o Docker do runner; relatório dos testes (se falharem) e da cobertura como artefatos |
 | `sonar` | depois do `build`, só em push na `main` e PR do próprio repositório | `./gradlew sonar` com o relatório do JaCoCo; `SONAR_TOKEN` nos secrets |
-| `dependency-check` | push na `main`, PR e semanal (cron) | `./gradlew dependencyCheckAnalyze`, `NVD_API_KEY` nos secrets, base do NVD em cache entre execuções; falha com CVSS ≥ 7 |
+| `dependency-check` | push na `main`, PR da própria branch (o de fork não recebe secrets), semanal (cron) e sob demanda | `./gradlew dependencyCheckAnalyze`, `NVD_API_KEY` nos secrets, base do NVD em cache entre execuções; falha com CVSS ≥ 7; relatório como artefato |
 
 O semanal existe porque vulnerabilidade nova aparece sem mudança no
 código. Push em outra branch roda pelo PR dela, sem execução repetida. As
@@ -353,6 +353,16 @@ a aplicação e a avaliação.
 com um comentário: o CVE, por que não se aplica (falso positivo) ou, pela
 decisão 9 da spec, a versão que corrige e a data em que ela completa duas
 semanas. A revisão de coerência de cada bloco confere as datas vencidas.
+
+Só a `productionRuntimeClasspath` do Boot é analisada (o que vai no jar,
+sem o `developmentOnly`): Lombok, as dependências dos testes e as da
+avaliação não rodam em produção. O `skipTestGroups` fica desligado: o
+plugin pula, sem avisar, toda configuração que herda de uma com "test" no
+nome, e as do Boot herdam da `testAndDevelopmentOnly`; ligado, a análise
+não olhava dependência nenhuma e dizia "0 vulnerabilidades". O OSS
+Index fica desligado (pede conta da Sonatype), e os analisadores de .NET e
+JavaScript também (não há o que analisar). A chave do NVD vem da variável
+de ambiente ou do `.env`, como na aplicação.
 
 ### 8.3 Sonar
 

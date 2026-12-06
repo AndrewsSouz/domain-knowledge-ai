@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Supressões do OWASP Dependency-Check (spec 007, RF15; plan §8.2). Cada uma
+  com um comentário: o CVE e por que não se aplica (falso positivo) ou, pela
+  decisão 9 da spec, a versão que corrige e a data em que ela completa duas
+  semanas publicada. Nessa data, a dependência sobe e a supressão sai.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes><![CDATA[
+        Falso positivo (05/12/2026). CVE-2026-53914: desserialização insegura
+        nos metadados do cache de build do compilador do Kotlin (antes da
+        2.4.20). O projeto não compila Kotlin; no jar entram só as bibliotecas
+        de runtime (kotlin-stdlib, kotlin-reflect), trazidas por outras
+        dependências, que o CPE genérico jetbrains:kotlin também pega.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-(stdlib|reflect)(-jdk[78])?@.*$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+</suppressions>
