@@ -14,6 +14,11 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   (recall@5, MRR, citação, falsos negativos e positivos, p50 e p95). Mora
   no source set `evaluation`, fora do jar; um trecho conta como da regra
   esperada quando um parágrafo dele começa com o número dela.
+- `./gradlew evaluate` (spec 007, RF11 a RF13): faz o conjunto à aplicação
+  no ar pela API, espera e repete quando o provedor está no limite (`503`
+  com `Retry-After`) e escreve o relatório em `build/evaluation/`, com a
+  configuração lida do `application.yml` e do `.env`, as medidas por
+  categoria e o que voltou em cada pergunta que errou.
 
 ## [0.8.0] - 2026-12-05
 

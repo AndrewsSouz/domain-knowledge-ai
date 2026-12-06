@@ -101,7 +101,7 @@ relatório; linha de base em `docs/avaliacao.md`, versão 0.9.0.
 - [x] T201 Source set `evaluation`, `EvaluationSet` com o conjunto em
   YAML, `RuleMatcher` (conferido contra trechos reais), `EvaluationMetrics`.
   A8, A9.
-- [ ] T202 `EvaluationClient` (espera no `503`), `EvaluationReport`,
+- [x] T202 `EvaluationClient` (espera no `503`), `EvaluationReport`,
   `EvaluationRunner` e a task `evaluate`.
 - [ ] T203 **D2:** avaliação nas regras completas, análise dos erros em
   `docs/avaliacao.md`.

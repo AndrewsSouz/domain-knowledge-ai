@@ -12,6 +12,9 @@ import lombok.Builder;
  *                      busca; nulo quando nenhum dos 5 é dela, ou quando a
  *                      pergunta não tem regra esperada
  * @param citedExpected alguma fonte da resposta é da regra esperada
+ * @param retrieved     os 5 trechos da busca pela pergunta (a reescrita, na
+ *                      continuação), pro relatório: nas recusas, mostram
+ *                      quão perto do limiar a pergunta chegou
  * @param sources       as fontes da resposta, pro relatório
  * @param rewrittenQuestion na continuação, a pergunta reescrita que foi pra busca
  * @param elapsed       tempo da resposta, medido por quem perguntou (na
@@ -27,6 +30,7 @@ public record QuestionOutcome(
         Integer retrievalRank,
         boolean answered,
         boolean citedExpected,
+        List<ReturnedSource> retrieved,
         List<ReturnedSource> sources,
         String rewrittenQuestion,
         Duration elapsed,
@@ -34,6 +38,7 @@ public record QuestionOutcome(
         String error) {
 
     public QuestionOutcome {
+        retrieved = retrieved == null ? List.of() : List.copyOf(retrieved);
         sources = sources == null ? List.of() : List.copyOf(sources);
     }
 

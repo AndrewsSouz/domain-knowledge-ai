@@ -143,3 +143,26 @@ tasks.named('test') {
     // Jaeger, e o exportador sem coletor atrasa os spans que os testes leem.
     systemProperty 'management.tracing.export.otlp.enabled', 'false'
 }
+
+// Avaliação das respostas contra a aplicação no ar (spec 007, RF13). Fora do
+// build: chama o provedor de verdade e depende das regras completas
+// indexadas. Relatório em build/evaluation/.
+//   ./gradlew evaluate [-PevaluationUrl=...] [-PevaluationUser=...] [-PevaluationGroups=...]
+tasks.register('evaluate', JavaExec) {
+    group = 'verification'
+    description = 'Avalia as respostas da aplicação rodando com o conjunto de perguntas.'
+    classpath = sourceSets.evaluation.runtimeClasspath
+    mainClass = 'com.domainknowledge.evaluation.EvaluationRunner'
+    args = [
+        "--url=${findProperty('evaluationUrl') ?: 'http://localhost:8080'}",
+        "--user=${findProperty('evaluationUser') ?: 'avaliacao'}",
+        "--groups=${findProperty('evaluationGroups') ?: 'todos'}",
+        "--application-config=${file('src/main/resources/application.yml')}",
+        "--env=${file('.env')}",
+        "--output=${layout.buildDirectory.dir('evaluation').get().asFile}",
+    ]
+    systemProperty 'org.slf4j.simpleLogger.showDateTime', 'true'
+    systemProperty 'org.slf4j.simpleLogger.dateTimeFormat', 'HH:mm:ss'
+    systemProperty 'org.slf4j.simpleLogger.showThreadName', 'false'
+    systemProperty 'org.slf4j.simpleLogger.showLogName', 'false'
+}

@@ -280,9 +280,11 @@ da aplicação fica pro `main` dela.
 O `build.gradle` cria o source set `evaluation` (depende só do Jackson e
 do YAML, não do código da aplicação: fala com ela pela API), põe a saída
 dele no classpath dos testes, e registra a task `evaluate` (`JavaExec`),
-fora do `build`. Argumentos: URL da aplicação (padrão
+fora do `build`. Argumentos (`-P`): URL da aplicação (padrão
 `http://localhost:8080`) e a pessoa e os grupos dos cabeçalhos (padrão
-`avaliacao`, grupo `todos`).
+`avaliacao`, grupo `todos`). O log vai pro console pelo `slf4j-simple`, só
+no runtime da avaliação: um Logback configurado no classpath dos testes
+trocaria o log da aplicação neles.
 
 ### 7.2 Como cada medida sai
 
@@ -291,7 +293,9 @@ fora do `build`. Argumentos: URL da aplicação (padrão
   `rewrittenQuestion` que a conversa devolveu (o que a aplicação de fato
   buscou). A posição do primeiro trecho da regra esperada dá o recall@5 e
   o MRR. A busca não aplica o limiar, então a recuperação é medida
-  separada dele; o efeito do limiar aparece no falso negativo.
+  separada dele; o efeito do limiar aparece no falso negativo. A busca
+  roda também nas perguntas sem resposta, só pro relatório: o score do
+  primeiro trecho mostra quão perto do limiar a pergunta chegou.
 - **Resposta:** `POST /v1/questions` (ou a conversa, nas continuações): a
   resposta "cita certo" quando alguma fonte é da regra esperada.
 - **Recusa:** nas sem resposta e sem relação, `answered: false` é acerto.
@@ -300,16 +304,23 @@ fora do `build`. Argumentos: URL da aplicação (padrão
   uma referência no meio do texto ("see rule 702.19"). `702.19` aceita
   `702.19`, `702.19a`, `702.19b`...; não aceita `702.190`. Conferido
   contra os trechos reais na task.
-- **Tempo e tokens:** tempo medido pelo cliente; tokens lidos do
-  `/actuator/prometheus` antes e depois (`gen_ai.client.token.usage`).
+- **Tempo e tokens:** tempo medido pelo cliente, só da requisição que
+  respondeu (sem as esperas do `503`); tokens lidos do
+  `/actuator/prometheus` antes e depois (`gen_ai.client.token.usage`, série
+  `total`). Na continuação, os dois contam a partir da pergunta anterior.
+- **Espera:** `503` com `Retry-After` espera e repete, até 10 tentativas;
+  sem `Retry-After` (cota do dia, provedor fora) e os outros erros, a
+  pergunta sai com o erro, fora das medidas, e a avaliação segue.
 
 ### 7.3 Relatório
 
 `build/evaluation/<data-hora>.md`: a configuração (modelos, limiar,
-top-k, janela do histórico, passados como argumento da task, iguais aos
-do `.env` da aplicação), os números por categoria, e uma linha por
-pergunta errada com o que voltou (fontes e scores, sem o texto da
-resposta inteira). A primeira execução, com a análise dos erros, é
+top-k, janela do histórico), lida do `application.yml` e do `.env` que a
+aplicação lê, com a variável de ambiente ganhando do `.env` como nela (um
+argumento repetiria valores que podem mudar); os números por categoria, e
+uma seção por pergunta errada com o que voltou (os trechos da busca e as
+fontes da resposta, com o score e as regras de cada um, sem o texto). LLM
+ou embedding fake marcam a execução como teste. A primeira execução, com a análise dos erros, é
 copiada pra `docs/avaliacao.md`.
 
 ### 7.4 Cota
