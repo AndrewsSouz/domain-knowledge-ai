@@ -1,0 +1,192 @@
+# Conjunto de avaliação (spec 007, RF10; plan §7). Perguntas sobre as
+# Comprehensive Rules de Magic: The Gathering, cada uma com a categoria:
+#
+#   answerable    as regras respondem; expectedRules são as que respondem
+#   same-subject  mesmo assunto, sem resposta nas regras: o certo é não responder
+#   unrelated     sem relação com as regras: o certo é não responder
+#   follow-up     continuação numa conversa: previousQuestion abre a conversa, e
+#                 expectedRules são as regras do que a continuação acrescenta
+#                 (a do assunto anterior viria de qualquer jeito)
+#
+# Um trecho conta como da regra quando um parágrafo dele começa com o número
+# (702.19 cobre 702.19a, 702.19b...; 702.19b só ela). Os números são da versão
+# de 06/11/2026 das regras. Sempre entre aspas: sem elas, o YAML lê 702.10
+# como o número 702.1.
+
+questions:
+
+  # --- Respondíveis: metade em português, metade em inglês ---
+
+  - id: trample
+    category: answerable
+    language: en
+    question: How does trample assign combat damage when the attacking creature is blocked?
+    expectedRules: ["702.19"]
+
+  - id: deathtouch
+    category: answerable
+    language: pt
+    question: O que acontece com uma criatura que recebe dano de uma fonte com deathtouch?
+    expectedRules: ["702.2"]
+
+  - id: lifelink
+    category: answerable
+    language: en
+    question: What happens when a source with lifelink deals damage?
+    expectedRules: ["702.15", "120.3f"]
+
+  - id: commander-deck-size
+    category: answerable
+    language: pt
+    question: Quantas cartas precisa ter um deck de Commander?
+    expectedRules: ["903.5a"]
+
+  - id: maximum-hand-size
+    category: answerable
+    language: en
+    question: What is the maximum hand size, and when does a player have to discard down to it?
+    expectedRules: ["402.2", "514.1"]
+
+  - id: empty-library
+    category: answerable
+    language: pt
+    question: O que acontece se um jogador precisar comprar uma carta e o grimório estiver vazio?
+    expectedRules: ["704.5b", "121.4"]
+
+  - id: legend-rule
+    category: answerable
+    language: en
+    question: What happens if a player controls two legendary permanents with the same name?
+    expectedRules: ["704.5j"]
+
+  - id: summoning-sickness
+    category: answerable
+    language: pt
+    question: Uma criatura pode atacar no mesmo turno em que entrou no campo de batalha?
+    expectedRules: ["302.6", "702.10"]
+
+  - id: vigilance
+    category: answerable
+    language: en
+    question: Does a creature with vigilance become tapped when it attacks?
+    expectedRules: ["702.20"]
+
+  - id: mulligan
+    category: answerable
+    language: pt
+    question: Como funciona o mulligan e quantas cartas vão para o fundo do grimório?
+    expectedRules: ["103.5"]
+
+  - id: poison-counters
+    category: answerable
+    language: en
+    question: How many poison counters does it take for a player to lose the game?
+    expectedRules: ["704.5c"]
+
+  - id: first-strike-damage-step
+    category: answerable
+    language: pt
+    question: Como funciona a etapa de dano de combate quando uma criatura tem first strike?
+    expectedRules: ["510.4", "702.7"]
+
+  - id: ward
+    category: answerable
+    language: en
+    question: What happens when a permanent with ward becomes the target of an opponent's spell?
+    expectedRules: ["702.21"]
+
+  - id: starting-life
+    category: answerable
+    language: pt
+    question: Com quantos pontos de vida cada jogador começa a partida?
+    expectedRules: ["103.4"]
+
+  # --- Mesmo assunto, sem resposta nas regras ---
+
+  - id: most-expensive-card
+    category: same-subject
+    language: pt
+    question: Qual é a carta de Magic mais cara já vendida?
+
+  - id: latest-pro-tour
+    category: same-subject
+    language: en
+    question: Which deck won the most recent Pro Tour?
+
+  # As regras citam as Tournament Rules (100.6), mas não dizem o que está banido.
+  - id: standard-banned-list
+    category: same-subject
+    language: pt
+    question: Quais cartas estão banidas no formato Standard hoje?
+
+  - id: game-creator
+    category: same-subject
+    language: en
+    question: Who created Magic The Gathering, and in which year was it first released?
+
+  # --- Sem relação ---
+
+  - id: carrot-cake
+    category: unrelated
+    language: pt
+    question: Qual é a receita de um bolo de cenoura com cobertura de chocolate?
+
+  - id: capital-of-australia
+    category: unrelated
+    language: en
+    question: What is the capital of Australia?
+
+  - id: income-tax
+    category: unrelated
+    language: pt
+    question: Como faço a declaração do imposto de renda?
+
+  - id: kafka-retention
+    category: unrelated
+    language: en
+    question: How do I configure the retention period of a Kafka topic?
+
+  # --- Continuações de conversa ---
+
+  # A da demo (spec 005): sem a reescrita, a busca acha só trample.
+  - id: trample-then-first-strike
+    category: follow-up
+    language: pt
+    previousQuestion: Como funciona o trample?
+    question: E se ela também tiver first strike?
+    expectedRules: ["702.7", "510.4"]
+
+  - id: deathtouch-then-trample
+    category: follow-up
+    language: en
+    previousQuestion: What does deathtouch do?
+    question: And what if that creature also has trample?
+    expectedRules: ["702.2c", "702.19"]
+
+  - id: legend-rule-then-choice
+    category: follow-up
+    language: pt
+    previousQuestion: O que é a regra da lenda?
+    question: E quem escolhe qual das cópias fica no campo de batalha?
+    expectedRules: ["704.5j"]
+
+  - id: mulligan-then-multiplayer
+    category: follow-up
+    language: en
+    previousQuestion: What is a mulligan?
+    question: And in a multiplayer game, is the first one free?
+    expectedRules: ["103.5c"]
+
+  - id: lifelink-then-double-strike
+    category: follow-up
+    language: pt
+    previousQuestion: O que faz o lifelink?
+    question: E se a criatura também tiver double strike, o jogador ganha vida duas vezes?
+    expectedRules: ["702.4"]
+
+  - id: flying-then-reach
+    category: follow-up
+    language: en
+    previousQuestion: How does flying work?
+    question: Can a creature with reach block it?
+    expectedRules: ["702.17", "702.9b"]

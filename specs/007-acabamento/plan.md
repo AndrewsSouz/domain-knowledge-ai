@@ -259,16 +259,23 @@ coisa a mudar num deploy de verdade, e o README diz isso.
 
 ```
 src/evaluation/java/com/domainknowledge/evaluation/
-  EvaluationRunner        main: lê o conjunto, faz as perguntas, calcula, escreve o relatório
-  EvaluationSet           record do YAML; valida (A9)
-  EvaluationClient        HTTP (cliente do JDK): /v1/questions, /v1/conversations, /v1/search;
-                          503 com Retry-After → espera e repete
-  RuleMatcher             o trecho é da regra esperada?
-  EvaluationMetrics       recall@5, MRR, citação, falso negativo, falso positivo, p50/p95 (A8)
-  EvaluationReport        relatório em Markdown
+  EvaluationRunner                  main: lê o conjunto, faz as perguntas, calcula, escreve o relatório
+  model/        EvaluationSet       record do YAML; valida (A9)
+                EvaluationQuestion, QuestionCategory, QuestionOutcome, ReturnedSource, MetricSummary
+  service/      EvaluationSetReader lê o YAML (campo desconhecido e regra sem aspas são erro)
+                EvaluationReport    relatório em Markdown
+  integration/  EvaluationClient    HTTP (cliente do JDK): /v1/questions, /v1/conversations, /v1/search;
+                                    503 com Retry-After → espera e repete
+  util/         RuleMatcher         o trecho é da regra esperada?
+                EvaluationMetrics   recall@5, MRR, citação, falso negativo, falso positivo, p50/p95 (A8)
 src/evaluation/resources/evaluation/questions.yaml
 src/test/java/com/domainknowledge/evaluation/   testes do RuleMatcher, das medidas e do conjunto
 ```
+
+Os pacotes seguem os papéis da tabela do `docs/sdd.md`, e o
+`ArchitectureTest` confere: as classes do source set entram no classpath
+dos testes. A raiz `evaluation` fica só pro `EvaluationRunner`, como a raiz
+da aplicação fica pro `main` dela.
 
 O `build.gradle` cria o source set `evaluation` (depende só do Jackson e
 do YAML, não do código da aplicação: fala com ela pela API), põe a saída

@@ -73,6 +73,12 @@ ponta a ponta de um domínio fica na raiz dele
 (`ObservabilityIntegrationTest`). Dublês, fixtures e configuração de teste
 ficam em `support/`.
 
+A avaliação das respostas (spec 007) é um programa à parte, no source set
+`evaluation` (`src/evaluation`): fala com a aplicação só pela API, não
+entra no jar e roda pelo `./gradlew evaluate`. Usa os mesmos papéis, em
+`com.domainknowledge.evaluation.<papel>`; os testes dela ficam em
+`src/test`, no pacote espelhado.
+
 ## Regras do código
 
 As de escrita e revisão (responsabilidade, interfaces, repetição, testes)

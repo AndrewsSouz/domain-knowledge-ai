@@ -1,0 +1,7 @@
+# expectedRule (sem o s) deixaria a pergunta sem regra esperada.
+questions:
+  - id: trample
+    category: answerable
+    language: en
+    question: How does trample work?
+    expectedRule: ["702.19"]

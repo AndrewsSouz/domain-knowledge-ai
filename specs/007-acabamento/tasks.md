@@ -98,7 +98,7 @@ Fim do bloco: métricas no `/actuator/prometheus`, um trace do upload ao
 Fim do bloco: `./gradlew evaluate` roda contra a aplicação e gera o
 relatório; linha de base em `docs/avaliacao.md`, versão 0.9.0.
 
-- [ ] T201 Source set `evaluation`, `EvaluationSet` com o conjunto em
+- [x] T201 Source set `evaluation`, `EvaluationSet` com o conjunto em
   YAML, `RuleMatcher` (conferido contra trechos reais), `EvaluationMetrics`.
   A8, A9.
 - [ ] T202 `EvaluationClient` (espera no `503`), `EvaluationReport`,

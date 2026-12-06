@@ -5,6 +5,16 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Adicionado
+
+- Conjunto de avaliação das respostas (spec 007, RF10): 28 perguntas sobre
+  as Comprehensive Rules, em português e em inglês, com a categoria e as
+  regras que respondem (14 respondíveis, 4 do mesmo assunto sem resposta,
+  4 sem relação, 6 continuações de conversa), e o cálculo das medidas
+  (recall@5, MRR, citação, falsos negativos e positivos, p50 e p95). Mora
+  no source set `evaluation`, fora do jar; um trecho conta como da regra
+  esperada quando um parágrafo dele começa com o número dela.
+
 ## [0.8.0] - 2026-12-05
 
 Fatia 7, bloco 2: métricas, traces e o painel num perfil opcional do

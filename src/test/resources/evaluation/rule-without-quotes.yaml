@@ -1,0 +1,7 @@
+# Regra sem aspas: o YAML lê 702.10 como o número 702.1.
+questions:
+  - id: haste
+    category: answerable
+    language: en
+    question: Can a creature with haste attack the turn it comes under your control?
+    expectedRules: [702.10]

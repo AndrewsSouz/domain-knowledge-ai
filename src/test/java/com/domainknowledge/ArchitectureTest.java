@@ -25,7 +25,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * Regras de organização do código ({@code docs/sdd.md}) conferidas no build:
  * quebrar uma delas falha o {@code ./gradlew build}, em vez de depender de
  * alguém lembrar na revisão. O ArchUnit lê os {@code .class} compilados; só
- * o código de produção entra.
+ * o código de produção entra, e com ele o da avaliação (source set
+ * {@code evaluation}, um programa à parte que fala com a aplicação pela API).
  */
 @AnalyzeClasses(packages = "com.domainknowledge", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -41,15 +42,17 @@ class ArchitectureTest {
 
     /**
      * Toda classe mora em {@code <domínio>.<papel>} ou
-     * {@code infrastructure.<sistema>.<papel>}, com o papel da tabela. Só a
-     * classe que sobe a aplicação fica na raiz.
+     * {@code infrastructure.<sistema>.<papel>}, com o papel da tabela; a
+     * avaliação, em {@code evaluation.<papel>}. Só a classe que sobe a
+     * aplicação e a que roda a avaliação ficam na raiz.
      */
     @ArchTest
     static final ArchRule everyClassHasARole = classes()
-            .that().resideOutsideOfPackage("com.domainknowledge")
+            .that().resideOutsideOfPackages("com.domainknowledge", "com.domainknowledge.evaluation")
             .should().resideInAnyPackage(Stream.of(ROLES)
                     .flatMap(role -> Stream.of(
-                            "com.domainknowledge.[document|ingestion|indexing|retrieval|chat|conversation|shared]." + role,
+                            "com.domainknowledge.[document|ingestion|indexing|retrieval|chat|conversation|shared|evaluation]."
+                                    + role,
                             "com.domainknowledge.infrastructure.*." + role))
                     .toArray(String[]::new))
             .because("o pacote diz o papel da classe (tabela no docs/sdd.md)");

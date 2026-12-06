@@ -36,10 +36,23 @@ dependencyManagement {
     }
 }
 
+// Avaliação das respostas (spec 007, bloco 3): um programa à parte, que fala
+// com a aplicação rodando só pela API. Fora do jar; compilada e testada no
+// build, executada só pela task evaluate.
+sourceSets {
+    evaluation
+}
+
 configurations {
     compileOnly {
         extendsFrom annotationProcessor
     }
+    evaluationCompileOnly {
+        extendsFrom evaluationAnnotationProcessor
+    }
+    // Os testes da avaliação (spec 007, A8 e A9) ficam em src/test e usam as
+    // mesmas dependências dela.
+    testImplementation.extendsFrom evaluationImplementation
     // Agente do Mockito carregado na subida da JVM de teste; sem isso ele se
     // anexa sozinho, e o Java avisa que vai bloquear isso por padrão.
     mockitoAgent
@@ -81,6 +94,15 @@ dependencies {
     implementation 'io.micrometer:micrometer-registry-prometheus'
     runtimeOnly 'org.postgresql:postgresql'
 
+    // Avaliação: lê o conjunto em YAML e as respostas da API em JSON. O log
+    // vai pro console pelo slf4j-simple, só na execução: um Logback
+    // configurado no classpath dos testes trocaria o log da aplicação neles.
+    evaluationImplementation 'tools.jackson.dataformat:jackson-dataformat-yaml'
+    evaluationImplementation 'org.slf4j:slf4j-api'
+    evaluationAnnotationProcessor 'org.projectlombok:lombok'
+    evaluationRuntimeOnly 'org.slf4j:slf4j-simple'
+
+    testImplementation sourceSets.evaluation.output
     testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'

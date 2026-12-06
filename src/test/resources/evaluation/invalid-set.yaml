@@ -1,0 +1,9 @@
+# Lido sem erro, mas não mede: respondível sem regra e pergunta sem categoria.
+questions:
+  - id: trample
+    category: answerable
+    language: en
+    question: How does trample work?
+  - id: cake
+    language: pt
+    question: Qual é a receita de bolo de cenoura?
