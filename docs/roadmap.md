@@ -52,6 +52,14 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
   use esta base como uma delas (o assistente decide quando consultar os
   documentos e quando consultar outro sistema).
 - Busca híbrida (texto + vetor) e reranking.
+- Trechos de texto igual em documentos diferentes contando uma vez só no
+  top-k: buscar mais candidatos e descartar os repetidos antes de cortar.
+  O mesmo arquivo enviado por duas pessoas (o duplicado só é detectado
+  pelo dono) ocupa várias vagas com o mesmo parágrafo e expulsa o trecho
+  que completaria a resposta. Visto na D1 da fatia 7: com o recorte 702
+  indexado três vezes, quatro das cinco vagas da continuação "e se ela
+  também tiver first strike?" eram o mesmo parágrafo de trample, e o LLM
+  respondeu que os trechos não bastavam.
 - OCR pra PDF escaneado.
 - Novas tentativas sem bloquear a partição (tópicos de espera) e DLQ pra
   mensagem que esgota as tentativas. Hoje são 3 tentativas na própria

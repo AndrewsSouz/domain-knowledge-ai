@@ -696,6 +696,9 @@ X-User-Groups: todos
 #   Prometheus  http://localhost:9090
 #   Memória do perfil: docker stats --no-stream
 #
+# Nos gráficos de duração, os pontos (exemplars) abrem o trace da medida no
+# Jaeger.
+#
 # No log, cada linha de requisição leva o id do trace depois de [userId]:
 # copiar e colar na busca do Jaeger leva direto ao trace.
 # ---------------------------------------------------------------------------
@@ -704,6 +707,13 @@ X-User-Groups: todos
 # No Jaeger, o trace do POST /v1/documents segue até o fim da indexação:
 # outbox publish, document-uploaded send, document-uploaded process, index
 # document, extract text, os lotes de embedding e write chunks.
+#
+# O recorte repete trechos das regras completas: com as duas indexadas, o
+# mesmo parágrafo ocupa duas vagas do top-k, e a continuação da 59 pode
+# ficar sem resposta (backlog do roadmap). Visto o trace, apagar a cópia
+# (o trace continua no Jaeger):
+#   docker compose exec postgres psql -U dka -d dka -c \
+#     "delete from document where title = 'Regras 702 (observabilidade)'"
 # @name observed
 POST {{baseUrl}}/v1/documents
 X-User-Id: obs

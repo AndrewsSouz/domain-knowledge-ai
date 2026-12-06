@@ -140,6 +140,24 @@ class TracingIntegrationTest {
         });
     }
 
+    /**
+     * D1 da fatia 7: a leitura das métricas pelo Prometheus (a cada 15 s) e o
+     * health não abrem trace, e os filtros do Spring Security não viram span.
+     */
+    @Test
+    void actuatorAndSecurityFiltersDoNotOpenSpans() {
+        RestClient actuator = RestClient.create("http://localhost:" + port);
+        actuator.get().uri("/actuator/prometheus").retrieve().toBodilessEntity();
+        actuator.get().uri("/actuator/health").retrieve().toBodilessEntity();
+        ApiClient.forPort(port).get().uri("/v1/documents").retrieve().toBodilessEntity();
+
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(spans.getFinishedSpanItems())
+                .extracting(SpanData::getName).contains("http get /v1/documents"));
+        assertThat(spans.getFinishedSpanItems()).extracting(SpanData::getName)
+                .noneMatch(name -> name.contains("/actuator"))
+                .noneMatch(name -> name.contains("security") || name.contains("authorize"));
+    }
+
     /** As tarefas agendadas (outbox, gauges) não abrem trace: seriam dezenas por minuto, vazios. */
     @Test
     void scheduledTasksDoNotOpenTraces() {

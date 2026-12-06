@@ -104,6 +104,22 @@ class MetricsIntegrationTest {
         assertThat(after).anyMatch(line -> line.startsWith("dka_question_retrieval_seconds_count"));
     }
 
+    /**
+     * D1 da fatia 7: no formato OpenMetrics, cada série diz quando nasceu
+     * ({@code _created}), pro Prometheus pôr um zero nesse instante. Sem
+     * isso, o contador que aparece já valendo 1 fica fora do {@code rate()}.
+     */
+    @Test
+    void openMetricsCarriesTheCreationOfEachSeries() {
+        ask("qual a receita de bolo de cenoura?");
+
+        String body = RestClient.create("http://localhost:" + port).get().uri("/actuator/prometheus")
+                .header("Accept", "application/openmetrics-text; version=1.0.0; charset=utf-8")
+                .retrieve().body(String.class);
+
+        assertThat(body).contains("dka_questions_created{kind=\"standalone\",outcome=\"below.threshold\"}");
+    }
+
     /** A4: nenhuma etiqueta das métricas dka.* com nome de id ou valor no formato de UUID (RNF1). */
     @Test
     void applicationMetricsCarryNoIds() {

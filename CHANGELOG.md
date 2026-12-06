@@ -25,6 +25,17 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 - Perfil `observability` do compose: Prometheus, Grafana com o painel da
   aplicação (sem login, só leitura) e Jaeger; parte 9 do `docs/demo.http`
   e a seção no README.
+- Exemplars: os pontos dos gráficos de duração abrem o trace da medida no
+  Jaeger.
+
+### Corrigido
+
+- O primeiro aumento de um contador depois da subida (a primeira
+  indexação, a primeira pergunta) ficava fora do `rate()` do painel: cada
+  série passa a dizer quando nasceu (`_created`), e o Prometheus põe um
+  zero nesse instante.
+- A leitura das métricas pelo Prometheus e os filtros do Spring Security
+  não abrem mais trace nem span.
 
 ## [0.7.0] - 2026-12-05
 

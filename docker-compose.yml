@@ -116,6 +116,9 @@ services:
     profiles: [observability]
     command:
       - --config.file=/etc/prometheus/prometheus.yml
+      # O zero no nascimento de cada contador (o rate() vê o primeiro
+      # aumento) e os exemplars (do ponto do gráfico pro trace).
+      - --enable-feature=created-timestamp-zero-ingestion,exemplar-storage
       # Dados só pra demo: dois dias, sem volume (somem no down).
       - --storage.tsdb.retention.time=2d
     extra_hosts:

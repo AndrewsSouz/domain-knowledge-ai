@@ -66,7 +66,30 @@ Fim do bloco: métricas no `/actuator/prometheus`, um trace do upload ao
   A4, A6.
 - [x] T105 Perfil `observability` do compose (Prometheus, Grafana com o
   painel, Jaeger), `.env.example`, README e `docs/demo.http`.
-- [ ] T106 **D1:** painel e traces com o recorte 702; memória do perfil.
+- [x] T106 **D1:** painel e traces com o recorte 702; memória do perfil.
+  *Rodada em 05/12/2026 ~20h–21h10 (Gemini no embedding, Groq no LLM,
+  parte 9 do `docs/demo.http`).* **Primeira rodada**, dois problemas
+  corrigidos: (1) 44 dos 50 traces eram a leitura do `/actuator/prometheus`
+  a cada 15 s, cada uma com 3 spans do Spring Security; o `/actuator` e os
+  filtros do Spring Security deixaram de ser observados; (2) o p50/p95 da
+  indexação ficou vazio: o timer nasce na primeira indexação, o Prometheus
+  já o lê valendo 1, e o `rate()` não vê o aumento. A aplicação passou a
+  expor o `_created` de cada série (OpenMetrics) e o Prometheus põe um zero
+  nesse instante (`created-timestamp-zero-ingestion`); junto, os exemplars
+  ligando os gráficos de duração ao trace no Jaeger. **Segunda rodada:**
+  p50/p95 da indexação ~3,5 s já no primeiro upload; documentos por status,
+  perguntas por resultado, duração por etapa, tokens e recusas no painel;
+  no Jaeger, só as requisições da API, o trace do upload até o fim da
+  indexação e o da continuação com histórico, reescrita, embedding, busca
+  e LLM. Recusas `rate.limit` do Groq (limite por minuto, ~15 mil tokens
+  por minuto no painel): traces de 20 spans com o `429` e a segunda
+  tentativa respondida; de 17 spans com o `503`. A continuação "e se ela
+  também tiver first strike?" ficou sem resposta com o recorte indexado
+  junto das regras completas (cada parágrafo de trample duas vezes no
+  top-5; item novo no backlog) e foi respondida, citando a 702.19 e a
+  702.4, só com as regras completas. Memória do perfil com dados: Grafana
+  ~159 MB, Prometheus ~60 MB, Jaeger ~22 MB (~240 MB; meta do RNF2, ~300
+  MB). **Confirmadas em 05/12/2026.**
 - [ ] T107 Revisão de coerência (spec, plan, tasks, roadmap, arquitetura,
   README, CHANGELOG), `VERSION` 0.8.0. Tag `v0.8.0`.
 
