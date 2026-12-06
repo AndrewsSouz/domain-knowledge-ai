@@ -283,6 +283,12 @@ Testes (unitários e de integração com Testcontainers):
 ./gradlew build
 ```
 
+Com a cobertura (`build/reports/jacoco/test/html/index.html`), como no CI:
+
+```bash
+./gradlew build jacocoTestReport
+```
+
 ### Avaliação das respostas
 
 Um conjunto de 28 perguntas sobre as regras (respondíveis, sem resposta,

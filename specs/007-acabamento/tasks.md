@@ -120,7 +120,9 @@ relatório; linha de base em `docs/avaliacao.md`, versão 0.9.0.
 Fim do bloco: CI verde com Dependency-Check e Sonar, README final, versão
 1.0.0.
 
-- [ ] T301 JaCoCo e `.github/workflows/ci.yml` com o job `build`. A10.
+- [~] T301 JaCoCo e `.github/workflows/ci.yml` com o job `build`. A10.
+  *Workflow e cobertura prontos (local: 93% das linhas); A10 fecha com o
+  CI verde no primeiro push.*
 - [ ] T302 Dependency-Check (plugin, job, cache, supressões); correção ou
   supressão das vulnerabilidades altas. A11. *Depende da chave do NVD.*
 - [ ] T303 Sonar (plugin, job); achados da primeira análise no

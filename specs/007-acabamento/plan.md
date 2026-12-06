@@ -337,12 +337,15 @@ Medido na D2: 8 min 18 s, ~2.200 tokens por pergunta.
 
 | Job | Quando | O que faz |
 | --- | --- | --- |
-| `build` | push e PR | JDK 25 (Temurin), cache do Gradle, `./gradlew build jacocoTestReport`; Testcontainers usa o Docker do runner |
+| `build` | push na `main` e PR | JDK 25 (Temurin), cache do Gradle, `./gradlew build jacocoTestReport`; Testcontainers usa o Docker do runner; relatório dos testes (se falharem) e da cobertura como artefatos |
 | `sonar` | depois do `build`, só em push na `main` e PR do próprio repositório | `./gradlew sonar` com o relatório do JaCoCo; `SONAR_TOKEN` nos secrets |
 | `dependency-check` | push na `main`, PR e semanal (cron) | `./gradlew dependencyCheckAnalyze`, `NVD_API_KEY` nos secrets, base do NVD em cache entre execuções; falha com CVSS ≥ 7 |
 
 O semanal existe porque vulnerabilidade nova aparece sem mudança no
-código.
+código. Push em outra branch roda pelo PR dela, sem execução repetida. As
+actions ficam fixadas pelo commit (com a versão no comentário), pra uma
+tag movida não trocar o código que roda no CI; o JaCoCo, na 0.8.16, cobre
+a aplicação e a avaliação.
 
 ### 8.2 Supressões
 

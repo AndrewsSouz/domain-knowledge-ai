@@ -1,5 +1,7 @@
 plugins {
     id 'java'
+    // Cobertura dos testes (spec 007, RF16): o relatório XML vai pro Sonar.
+    id 'jacoco'
     id 'org.springframework.boot' version '4.1.3'
     id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -127,6 +129,21 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     mockitoAgent('org.mockito:mockito-core') {
         transitive = false
+    }
+}
+
+jacoco {
+    toolVersion = '0.8.16'
+}
+
+// Cobertura da aplicação e da avaliação, as duas testadas no build. Roda
+// à parte (./gradlew build jacocoTestReport), como no CI.
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+    sourceSets sourceSets.main, sourceSets.evaluation
+    reports {
+        xml.required = true
+        html.required = true
     }
 }
 

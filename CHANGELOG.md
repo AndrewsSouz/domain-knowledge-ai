@@ -5,6 +5,12 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Adicionado
+
+- CI no GitHub Actions (`.github/workflows/ci.yml`): build com todos os
+  testes a cada push na `main` e a cada pull request, com o relatório da
+  cobertura (JaCoCo) e, se falharem, o dos testes.
+
 ## [0.9.0] - 2026-12-05
 
 Fatia 7, bloco 3: avaliação da qualidade das respostas (spec 007, RF10 a
