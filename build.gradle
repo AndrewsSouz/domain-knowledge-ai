@@ -117,4 +117,7 @@ tasks.named('test') {
     // Nem o LLM (spec 003, RNF1): sem provedor, o ChatModel é o fake.
     systemProperty 'spring.ai.model.chat', 'none'
     systemProperty 'spring.ai.openai.api-key', ''
+    // Nem exporta traces (spec 007, RNF3): o .env pode ligar a exportação pro
+    // Jaeger, e o exportador sem coletor atrasa os spans que os testes leem.
+    systemProperty 'management.tracing.export.otlp.enabled', 'false'
 }
