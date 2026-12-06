@@ -103,8 +103,15 @@ relatório; linha de base em `docs/avaliacao.md`, versão 0.9.0.
   A8, A9.
 - [x] T202 `EvaluationClient` (espera no `503`), `EvaluationReport`,
   `EvaluationRunner` e a task `evaluate`.
-- [ ] T203 **D2:** avaliação nas regras completas, análise dos erros em
+- [x] T203 **D2:** avaliação nas regras completas, análise dos erros em
   `docs/avaliacao.md`.
+  *Rodada em 05/12/2026 ~22h19 (Groq `gpt-oss-120b` no LLM, Gemini no
+  embedding, regras completas no grupo `todos`).* Recall@5 95%, MRR 0,74,
+  citou a regra em 18 de 20, nenhum falso negativo nem falso positivo.
+  Dois erros: gabarito incompleto no deathtouch (704.5h repete a 702.2b) e,
+  na continuação do first strike, uma frase que contradiz a fonte citada,
+  achada lendo a resposta (a medida não pega). **Confirmadas em
+  05/12/2026.**
 - [ ] T204 Revisão de coerência, `VERSION` 0.9.0. Tag `v0.9.0`.
 
 ## T3 — Segurança, qualidade e 1.0.0
