@@ -5,6 +5,13 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+### Alterado
+
+- Diagrama de arquitetura do README redesenhado: blocos da API síncrona e
+  da indexação assíncrona, cores por papel (serviço, armazenamento,
+  provedor de IA) legíveis nos temas claro e escuro, e o caminho do
+  documento e o da pergunta em cores separadas, sem setas cruzando.
+
 ## [1.0.1] - 2026-12-06
 
 ### Adicionado

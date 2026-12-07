@@ -36,17 +36,60 @@ público, longo e numerado, o que deixa conferir cada fonte.
 
 ```mermaid
 flowchart LR
-    client([Cliente]) -->|POST /v1/documents| api[API Spring Boot]
-    api -->|original| s3[(Storage S3)]
-    api -->|documento + evento, uma transação| pg[(PostgreSQL)]
-    pg -->|outbox| kafka{{Kafka}}
-    kafka --> worker[Indexação]
-    worker -->|trechos + embeddings| pgv[(pgvector)]
-    client -->|POST /v1/questions| api
-    api -->|busca, só no que a pessoa lê| pgv
-    api -->|prompt com os trechos| llm[(LLM)]
-    api -->|histórico| mongo[(MongoDB)]
+    client([Cliente])
+
+    subgraph api["API · síncrona"]
+        upload["Upload"]
+        ask["Pergunta"]
+    end
+
+    subgraph async["Indexação · assíncrona"]
+        pub["Publicador<br/>do outbox"]
+        kafka{{"Kafka"}}
+        indexer["Extrai, quebra<br/>em trechos e gera<br/>os embeddings"]
+    end
+
+    s3[("Storage S3<br/>original")]
+    pgdoc[("PostgreSQL<br/>documento + outbox")]
+    pgv[("PostgreSQL · pgvector<br/>trechos + vetores")]
+    mongo[("MongoDB<br/>histórico")]
+    emb["Embedding<br/>Gemini"]
+    llm["LLM<br/>Gemini ou Groq"]
+
+    client -->|"POST /v1/documents"| upload
+    upload -->|original| s3
+    upload -->|"documento + evento,<br/>uma transação"| pgdoc
+    pgdoc -->|"pendentes,<br/>a cada 2 s"| pub
+    pub --> kafka
+    kafka --> indexer
+    indexer --> emb
+    indexer -->|"trechos + vetores"| pgv
+
+    client -->|"POST /v1/questions"| ask
+    ask -->|histórico| mongo
+    ask -->|"prompt com os trechos"| llm
+    ask -->|"top-k só no que<br/>a pessoa pode ler"| pgv
+
+    classDef service fill:#dbeafe,stroke:#2563eb,color:#0b1f44
+    classDef store fill:#dcfce7,stroke:#16a34a,color:#052e16
+    classDef provider fill:#f3e8ff,stroke:#9333ea,color:#3b0764,stroke-dasharray:4 3
+    classDef actor fill:#f1f5f9,stroke:#64748b,color:#0f172a
+
+    class upload,ask,pub,indexer service
+    class kafka,s3,pgdoc,pgv,mongo store
+    class emb,llm provider
+    class client actor
+
+    style api fill:transparent,stroke:#2563eb,stroke-dasharray:6 4
+    style async fill:transparent,stroke:#2563eb,stroke-dasharray:6 4
+
+    linkStyle 0,1,2,3,4,5,6,7 stroke:#3b82f6,stroke-width:2px
+    linkStyle 8,9,10,11 stroke:#f59e0b,stroke-width:2px
 ```
+
+Em azul, o caminho do documento; em laranja, o da pergunta. Em verde, o
+que guarda dados; em lilás, os provedores de IA. Os dois PostgreSQL são o
+mesmo servidor, desenhados separados pelos dois papéis.
 
 Um monólito modular: os domínios (ingestão, indexação, recuperação,
 resposta, conversa) são pacotes com fronteiras conferidas no build pelo
