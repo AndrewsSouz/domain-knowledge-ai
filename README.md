@@ -10,27 +10,32 @@ API, são indexados de forma assíncrona, e a pergunta em linguagem natural
 volta respondida **com as fontes**, só a partir do que a pessoa tem
 permissão pra ler.
 
-```http
-POST /v1/questions
-X-User-Id: demo
-X-User-Groups: todos
+![A pergunta "o que faz lifelink?" feita à API no terminal: a resposta cita as fontes [1] e [4], e a lista de fontes traz as páginas 150 e 37 das Comprehensive Rules.](docs/imagens/pergunta.png)
 
-{ "question": "como funciona trample?" }
-```
+A resposta cita as fontes pelo número, e cada fonte aponta a página das
+regras de onde o trecho saiu. O corpus da demo são as regras oficiais de
+Magic: The Gathering, um documento público, longo e numerado, o que deixa
+conferir cada fonte.
 
-```json
-{
-  "answered": true,
-  "answer": "Trample permite que, ao atacar, o controlador da criatura primeiro atribua dano letal às criaturas que a bloqueiam. [...] qualquer dano excedente pode ser distribuído [...] ao jogador (ou planeswalker) que está sendo atacado. [1][2]",
-  "sources": [
-    { "number": 1, "documentTitle": "Comprehensive Rules", "pageStart": 152, "score": 0.76, "content": "[...] 702.19b The controller of an attacking creature with trample first assigns damage [...]" }
-  ]
-}
-```
+<details>
+<summary>Mais telas: a recusa, o trace no Jaeger e o painel no Grafana</summary>
 
-Sem trecho relevante, a resposta é "não encontrei", sem chamar o LLM. O
-corpus da demo são as regras oficiais de Magic: The Gathering, um documento
-público, longo e numerado, o que deixa conferir cada fonte.
+**Sem trecho relevante, a resposta é "não encontrei"**, sem chamar o LLM.
+
+![A pergunta "qual a capital da França?" feita à API no terminal volta com "Não encontrei essa informação nos documentos." e a lista de fontes vazia.](docs/imagens/recusa.png)
+
+**Um trace do upload ao `INDEXED`**: a requisição, a publicação pelo
+outbox, o Kafka e as etapas da indexação (extração, embeddings e gravação
+dos trechos).
+
+![Trace no Jaeger com 8 spans: http post /v1/documents, outbox publish, document-uploaded send, document-uploaded process, index document, extract text, embedding batch e write chunks, num total de 7,5 s.](docs/imagens/jaeger-trace.png)
+
+**O painel no Grafana**, no perfil de observabilidade do compose:
+perguntas por minuto, duração de cada etapa, tokens e recusas do provedor.
+
+![Painel do Grafana com as seções Perguntas e Provedor do LLM: perguntas por minuto respondidas e abaixo do limiar, duração p95 do embedding, da busca e do LLM, tokens por minuto e recusas do provedor, nenhuma no período.](docs/imagens/grafana.png)
+
+</details>
 
 ## Arquitetura
 

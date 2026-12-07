@@ -11,6 +11,10 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
   da indexação assíncrona, cores por papel (serviço, armazenamento,
   provedor de IA) legíveis nos temas claro e escuro, e o caminho do
   documento e o da pergunta em cores separadas, sem setas cruzando.
+- Exemplo de pergunta do README trocado por prints: a resposta com as
+  fontes à vista e, numa seção que expande, a recusa sem trecho relevante,
+  o trace no Jaeger do upload ao `INDEXED` e o painel no Grafana
+  (`docs/imagens/`).
 
 ## [1.0.1] - 2026-12-06
 
