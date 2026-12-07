@@ -46,6 +46,30 @@ Cada fatia termina em algo que roda ponta a ponta e vira um MINOR. Testes,
   citação, recusa), sem LLM como juiz, e roda pela API fora do build. CI
   no GitHub Actions com o OWASP Dependency-Check e o SonarCloud.
 
+## Limitações conhecidas
+
+- **A avaliação confere a citação, não o conteúdo.** Uma resposta que cita
+  a regra certa e erra um detalhe conta como acerto; a linha de base achou
+  uma assim, lendo as respostas. Um juiz que confira cada afirmação contra
+  as fontes está no backlog.
+- **Trecho repetido ocupa vagas do top-k.** O mesmo arquivo enviado por duas
+  pessoas aparece duas vezes na busca e pode tirar dos 5 o trecho que
+  completaria a resposta.
+- **A aplicação confia no gateway.** Ela não autentica: exposta sem o
+  gateway na frente, qualquer um forjaria `X-User-Id`. O `/actuator` fica
+  na porta da API; num deploy de verdade, iria pra uma porta própria.
+- **Indexação sem retomada nem fila de erro.** Uma queda no meio gera os
+  embeddings de novo; a mensagem que falha 3 vezes leva o documento pra
+  `FAILED`, sem DLQ. O outbox publica por polling (até 2 s de espera).
+- **Só PDF com texto e DOCX.** PDF escaneado precisaria de OCR.
+- **Trocar o modelo de embedding pede reenviar os documentos.** Vetores de
+  modelos diferentes não se comparam, e a busca filtra pelo modelo.
+- **Plano gratuito dos provedores.** As regras completas gastam metade da
+  cota diária de embedding; no plano gratuito, o Google pode usar o
+  conteúdo enviado. Um uso corporativo pediria o plano pago.
+
+O que ficou pra depois está no backlog, abaixo.
+
 ## Backlog
 
 - Expor a busca como servidor MCP, pra que um assistente com ferramentas

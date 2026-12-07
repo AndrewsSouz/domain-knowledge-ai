@@ -2,7 +2,10 @@ package com.domainknowledge.indexing.controller;
 
 import com.domainknowledge.indexing.model.Chunk;
 import com.domainknowledge.indexing.service.ChunkQueryService;
+import com.domainknowledge.shared.config.OpenApiConfiguration;
 import com.domainknowledge.shared.model.Caller;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code DocumentController}, mas aqui, no dono da tabela de trechos: assim o
  * pacote {@code document} não depende de {@code indexing}.
  */
+@Tag(name = OpenApiConfiguration.DOCUMENTS)
 @RestController
 @RequestMapping("/v1/documents")
 @RequiredArgsConstructor
@@ -30,6 +34,9 @@ class ChunkController {
      * Na ordem do documento: índice, texto e páginas; o vetor não sai.
      * Documento que a pessoa não lê dá {@code 404} (spec 004, RF5).
      */
+    @Operation(summary = "Ver os trechos de um documento indexado", description = """
+            Os pedaços em que o texto foi dividido pra busca, na ordem do documento e com as páginas de \
+            origem.""")
     @GetMapping("/{id}/chunks")
     PagedModel<Chunk> list(
             @PathVariable UUID id,

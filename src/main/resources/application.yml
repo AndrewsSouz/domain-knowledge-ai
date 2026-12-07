@@ -279,6 +279,14 @@ gateway:
   user-header: X-User-Id
   groups-header: X-User-Groups
 
+# Documentação da API (OpenAPI e Swagger UI): só os endpoints de /v1, sem o
+# /actuator e o /error.
+springdoc:
+  paths-to-match: /v1/**
+  swagger-ui:
+    # O "Authorize" continua preenchido de uma requisição pra outra.
+    persist-authorization: true
+
 retrieval:
   default-top-k: 5
   max-top-k: 20

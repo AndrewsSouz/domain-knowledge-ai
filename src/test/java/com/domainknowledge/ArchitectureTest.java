@@ -152,6 +152,13 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAPackage("io.opentelemetry..")
             .because("trocar o backend de tracing não pode mexer no domínio (plan 007 §6.1)");
 
+    /** A documentação da API fica na borda: nos controllers e na configuração, não na regra de negócio. */
+    @ArchTest
+    static final ArchRule openApiOnlyInControllersAndConfig = noClasses()
+            .that().resideOutsideOfPackages("..controller", "..config")
+            .should().dependOnClassesThat().resideInAnyPackage("io.swagger..", "org.springdoc..")
+            .because("a documentação da API descreve o HTTP, que é do controller");
+
     /** ADR 0010: a recuperação não sabe que existe LLM. */
     @ArchTest
     static final ArchRule retrievalDoesNotKnowChat = noClasses()

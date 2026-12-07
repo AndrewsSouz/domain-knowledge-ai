@@ -50,7 +50,9 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilter(headers)
                 .authorizeHttpRequests(requests -> requests
+                        // Fora de /v1: o gateway não os encaminha (ADR 0011).
                         .requestMatchers("/actuator/**", "/error").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/v1/**").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors

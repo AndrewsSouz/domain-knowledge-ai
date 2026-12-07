@@ -21,6 +21,11 @@ java {
     }
 }
 
+// A versão do build (META-INF/build-info.properties) aparece no Swagger.
+springBoot {
+    buildInfo()
+}
+
 // Só o jar executável do Boot; o jar "plain" não é usado.
 jar {
     enabled = false
@@ -103,6 +108,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
     // Métricas no formato do Prometheus, em /actuator/prometheus (spec 007, RF5).
     implementation 'io.micrometer:micrometer-registry-prometheus'
+    // Documentação da API: OpenAPI em /v3/api-docs e o Swagger UI em
+    // /swagger-ui.html. A linha 3.2 é a do Spring Boot 4.1.
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0'
     runtimeOnly 'org.postgresql:postgresql'
 
     // Avaliação: lê o conjunto em YAML e as respostas da API em JSON. O log

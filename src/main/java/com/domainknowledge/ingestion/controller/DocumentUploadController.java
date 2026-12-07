@@ -4,7 +4,11 @@ import com.domainknowledge.document.model.DocumentResponse;
 import com.domainknowledge.ingestion.model.UploadRequest;
 import com.domainknowledge.ingestion.model.UploadResult;
 import com.domainknowledge.ingestion.service.DocumentUploadService;
+import com.domainknowledge.shared.config.OpenApiConfiguration;
 import com.domainknowledge.shared.model.Caller;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.util.List;
@@ -21,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /** Upload de documento (spec 001, RF1 e RF2). Fino: monta o pedido, chama o serviço, escolhe o status HTTP. */
+@Tag(name = OpenApiConfiguration.DOCUMENTS)
 @RestController
 @RequestMapping("/v1/documents")
 @RequiredArgsConstructor
@@ -31,6 +36,15 @@ class DocumentUploadController {
 
     private final DocumentUploadService uploadService;
 
+    @Operation(summary = "Enviar um documento pra indexação", description = """
+            Recebe um PDF ou DOCX de até 20 MB e responde na hora, sem esperar a indexação. A extração do \
+            texto, a divisão em trechos e os embeddings rodam em segundo plano: acompanhe pelo status do \
+            documento. Se a mesma pessoa enviar o mesmo arquivo de novo, recebe o documento que já existe. \
+            Em groups, os grupos que podem ler o documento (só grupos de quem envia).""")
+    @ApiResponse(responseCode = "202", useReturnTypeSchema = true,
+            description = "Documento recebido e na fila de indexação")
+    @ApiResponse(responseCode = "200", useReturnTypeSchema = true,
+            description = "Arquivo já enviado pela mesma pessoa: o documento que já existe")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<DocumentResponse> upload(
             @RequestPart("file") MultipartFile file,

@@ -5,6 +5,26 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-06
+
+### Adicionado
+
+- Documentação da API com o springdoc: a spec OpenAPI em `/v3/api-docs` e o
+  Swagger UI em `/swagger-ui.html`, abertos como o `/actuator` (o gateway
+  só encaminha `/v1/**`). Cada endpoint com resumo, descrição e os status
+  de verdade (`202` no upload e no reprocesso, `201` na conversa); os
+  cabeçalhos do gateway como esquema de segurança, preenchidos no
+  "Authorize". Regra nova no `ArchitectureTest`: as anotações do Swagger só
+  nos controllers e na configuração.
+- `docs/configuracao.md`: os provedores de IA, a API, a demo, o perfil de
+  observabilidade, os testes e a avaliação, que saíram do README.
+
+### Alterado
+
+- README enxuto, pra quem chega: um exemplo de pergunta e resposta, a
+  arquitetura, os destaques com os ADRs, como rodar e os links. As
+  limitações conhecidas foram pro roadmap, junto do backlog.
+
 ## [1.0.0] - 2026-12-06
 
 Fatia 7, bloco 4: CI com a análise de dependências e de qualidade, e o
