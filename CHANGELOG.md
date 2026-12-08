@@ -5,6 +5,8 @@ versão em `VERSION`. Organização do projeto em `docs/sdd.md`.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-07
+
 ### Alterado
 
 - Diagrama de arquitetura do README redesenhado: blocos da API síncrona e
