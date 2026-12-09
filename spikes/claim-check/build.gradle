@@ -1,0 +1,45 @@
+// Teste descartável do Spring AI Agent 0.8.0 (experimental), isolado do build
+// da aplicação: a biblioteca pede o Spring AI 2.1 e o Spring Framework 7.1,
+// da linha do Spring Boot 4.2, e a aplicação está no 4.1.
+//
+//   ./gradlew -p spikes/claim-check test    o grafo com um LLM fake
+//   ./gradlew -p spikes/claim-check run     com o Groq e a aplicação no ar
+plugins {
+    id 'application'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
+    implementation 'org.springframework.experimental.ai:spring-ai-agent:0.8.0'
+    implementation 'org.springframework.ai:spring-ai-openai'
+    runtimeOnly 'org.slf4j:slf4j-nop:2.0.17'
+
+    compileOnly 'org.projectlombok:lombok:1.18.48'
+    annotationProcessor 'org.projectlombok:lombok:1.18.48'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:6.0.3'
+    testImplementation 'org.assertj:assertj-core:3.27.7'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.0.3'
+}
+
+application {
+    mainClass = 'com.domainknowledge.spike.claimcheck.ClaimCheckRunner'
+}
+
+tasks.named('run') {
+    workingDir = file('../..')
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
